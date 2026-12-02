@@ -26,6 +26,19 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.admin == true;
     }
 
+    // Fields that a client may never change after a document is created.
+    // memberUids is kept in sync by the joinLabel API (Admin SDK, bypasses rules).
+    function keepsOwnership() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'memberUids']);
+    }
+
+    // Sharing controls on a label: only the owner may change who is in it,
+    // the invite token, or whether it is shared.
+    function ownerOnlyLabelFields() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['members', 'inviteToken', 'isShared'])
+          || isOwner(resource.data.ownerId);
+    }
+
     // ─── SYSTEM PATHS ────────────────────────────────────────────────────────
     match /system_config/feature_flags {
       allow read: if true;
@@ -57,7 +70,7 @@ service cloud.firestore {
     match /labels/{labelId} {
       allow read: if isMember(resource.data) || isOwner(resource.data.ownerId);
       allow create: if isOwner(request.resource.data.ownerId);
-      allow update: if isMember(resource.data);
+      allow update: if isMember(resource.data) && keepsOwnership() && ownerOnlyLabelFields();
       allow delete: if isOwner(resource.data.ownerId);
     }
 
@@ -67,7 +80,7 @@ service cloud.firestore {
     match /links/{linkId} {
       allow read: if isMember(resource.data);
       allow create: if isOwner(request.resource.data.ownerId) && isMember(request.resource.data);
-      allow update: if isMember(resource.data);
+      allow update: if isMember(resource.data) && keepsOwnership();
       allow delete: if isMember(resource.data);
     }
 
@@ -77,7 +90,7 @@ service cloud.firestore {
     match /cart_items/{itemId} {
       allow read: if isMember(resource.data);
       allow create: if isOwner(request.resource.data.ownerId) && isMember(request.resource.data);
-      allow update: if isMember(resource.data);
+      allow update: if isMember(resource.data) && keepsOwnership();
       allow delete: if isMember(resource.data);
     }
 
@@ -87,7 +100,7 @@ service cloud.firestore {
     match /reminders/{reminderId} {
       allow read: if isMember(resource.data);
       allow create: if isOwner(request.resource.data.ownerId) && isMember(request.resource.data);
-      allow update: if isMember(resource.data);
+      allow update: if isMember(resource.data) && keepsOwnership();
       allow delete: if isMember(resource.data);
     }
 
@@ -97,18 +110,23 @@ service cloud.firestore {
     match /prompts/{promptId} {
       allow read: if isMember(resource.data);
       allow create: if isOwner(request.resource.data.ownerId) && isMember(request.resource.data);
-      allow update: if isMember(resource.data);
+      allow update: if isMember(resource.data) && keepsOwnership();
       allow delete: if isMember(resource.data);
     }
 
     // ─── OLD SCHEMA: SHARED LABELS & LINKS (kept for rollback safety) ────────
     match /shared_labels/{labelId} {
-      allow read, update, delete: if isMember(resource.data);
+      allow read, delete: if isMember(resource.data);
+      allow update: if isMember(resource.data)
+                    && request.resource.data.get('ownerId', null) == resource.data.get('ownerId', null)
+                    && ownerOnlyLabelFields();
       allow create: if isOwner(request.resource.data.ownerId) && isMember(request.resource.data);
     }
 
     match /shared_links/{linkId} {
-      allow read, update, delete: if isMember(resource.data);
+      allow read, delete: if isMember(resource.data);
+      allow update: if isMember(resource.data)
+                    && request.resource.data.get('ownerId', null) == resource.data.get('ownerId', null);
       allow create: if isOwner(request.resource.data.ownerId) && isMember(request.resource.data);
     }
   }
