@@ -144,5 +144,5 @@ The web application deploys to Vercel.
 
 ## Author and License
 
-Created by Vishal Muralidharan.
+Created by Vishal Muralidharan
 Distributed under the MIT License.
