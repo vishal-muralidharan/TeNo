@@ -9,6 +9,7 @@ dist/
 .agents/vendor/
 .agents/handoff/INDEX.md
 .agents/handoff/TASK-*
+firestore-debug.log
 __pycache__/
 *.pyc
 .env.*

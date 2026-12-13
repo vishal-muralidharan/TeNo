@@ -31,6 +31,8 @@ export default defineConfig({
     // stubs, window.matchMedia stubs, and Firebase mocks.
     setupFiles: ['./tests/setup.js'],
     include: ['tests/**/*.{test,spec}.{js,jsx}'],
+    // The rules tests need the Firestore emulator. Run them with npm run test:rules.
+    exclude: ['**/node_modules/**', 'tests/firebase/**'],
 
     // Expose vi, describe, it, expect, etc. globally (no explicit import needed).
     globals: true,
