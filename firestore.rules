@@ -39,6 +39,53 @@ service cloud.firestore {
           || isOwner(resource.data.ownerId);
     }
 
+    // ─── ROLES ───────────────────────────────────────────────────────────────
+
+    function labelPath(labelId) {
+      return /databases/$(database)/documents/labels/$(labelId);
+    }
+
+    // True when the item points at a label document. Private items use the
+    // default label id (default_UID), which has no document.
+    function hasLabel(item) {
+      return item.get('labelId', '') != '' && exists(labelPath(item.labelId));
+    }
+
+    // The caller's role in a label document: owner, editor or viewer.
+    // A member with no role entry is a viewer.
+    function roleIn(label) {
+      let entry = label.data.get('members', {}).get(request.auth.uid, null);
+      return label.data.get('ownerId', '') == request.auth.uid
+        ? 'owner'
+        : (entry is map ? entry.get('role', 'viewer') : (entry is string ? entry : 'viewer'));
+    }
+
+    function canEditLabel(label) {
+      return roleIn(label) in ['owner', 'editor'];
+    }
+
+    // May the caller change or delete this existing item? Private items: any
+    // member (the owner). Shared items: owners and editors only.
+    function canWriteItem(item) {
+      return isMember(item) && (!hasLabel(item) || canEditLabel(get(labelPath(item.labelId))));
+    }
+
+    // May the caller create this item? The member list may not name anyone
+    // outside the label, so nobody can push items into other people's views.
+    function canCreateItem(item) {
+      return isOwner(item.ownerId) && isMember(item) && (
+        hasLabel(item)
+          ? canEditLabel(get(labelPath(item.labelId)))
+            && item.memberUids.hasOnly(get(labelPath(item.labelId)).data.get('memberUids', []))
+          : item.memberUids == [request.auth.uid]
+      );
+    }
+
+    // Items never change their owner, their member list or their label.
+    function keepsItemFields() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'memberUids', 'labelId']);
+    }
+
     // ─── SYSTEM PATHS ────────────────────────────────────────────────────────
     match /system_config/feature_flags {
       allow read: if true;
@@ -63,25 +110,26 @@ service cloud.firestore {
     // A label doc may be type 'links' | 'cart' | 'reminders'.
     // Read: any member (memberUids array-contains or members map).
     // Create: owner creating their own label.
-    // Update: any member can update (covers ShareModal role changes, isShared toggle).
-    //         Sensitive fields (ownerId, type) should only be changed by owner — enforced
-    //         server-side in the joinLabel API function; Firestore rules keep it simple.
+    // Update: owner only (name, roles, isShared, invite token). Members change nothing.
     // Delete: owner only.
     match /labels/{labelId} {
       allow read: if isMember(resource.data) || isOwner(resource.data.ownerId);
-      allow create: if isOwner(request.resource.data.ownerId);
-      allow update: if isMember(resource.data) && keepsOwnership() && ownerOnlyLabelFields();
+      allow create: if isOwner(request.resource.data.ownerId)
+                    && request.resource.data.memberUids == [request.auth.uid]
+                    && request.resource.data.get('members', {}).keys().hasOnly([request.auth.uid]);
+      allow update: if isOwner(resource.data.ownerId) && keepsOwnership();
       allow delete: if isOwner(resource.data.ownerId);
     }
 
     // ─── UNIFIED SCHEMA: LINKS ───────────────────────────────────────────────
     // Root-level links collection. Used by both the private default label
     // (memberUids: [uid]) and shared labels.
+    // Roles: owners and editors write, viewers only read. See the ROLES functions.
     match /links/{linkId} {
       allow read: if isMember(resource.data);
-      allow create: if isOwner(request.resource.data.ownerId) && isMember(request.resource.data);
-      allow update: if isMember(resource.data) && keepsOwnership();
-      allow delete: if isMember(resource.data);
+      allow create: if canCreateItem(request.resource.data);
+      allow update: if canWriteItem(resource.data) && keepsItemFields();
+      allow delete: if canWriteItem(resource.data);
     }
 
     // ─── UNIFIED SCHEMA: CART ITEMS (root) ──────────────────────────────────
@@ -89,9 +137,9 @@ service cloud.firestore {
     // Private cart items remain in users/{uid}/cart_items subcollection.
     match /cart_items/{itemId} {
       allow read: if isMember(resource.data);
-      allow create: if isOwner(request.resource.data.ownerId) && isMember(request.resource.data);
-      allow update: if isMember(resource.data) && keepsOwnership();
-      allow delete: if isMember(resource.data);
+      allow create: if canCreateItem(request.resource.data);
+      allow update: if canWriteItem(resource.data) && keepsItemFields();
+      allow delete: if canWriteItem(resource.data);
     }
 
     // ─── UNIFIED SCHEMA: REMINDERS (root) ───────────────────────────────────
@@ -99,9 +147,9 @@ service cloud.firestore {
     // Private reminders remain in users/{uid}/reminders subcollection.
     match /reminders/{reminderId} {
       allow read: if isMember(resource.data);
-      allow create: if isOwner(request.resource.data.ownerId) && isMember(request.resource.data);
-      allow update: if isMember(resource.data) && keepsOwnership();
-      allow delete: if isMember(resource.data);
+      allow create: if canCreateItem(request.resource.data);
+      allow update: if canWriteItem(resource.data) && keepsItemFields();
+      allow delete: if canWriteItem(resource.data);
     }
 
     // ─── UNIFIED SCHEMA: PROMPTS (root) ─────────────────────────────────────
@@ -109,9 +157,9 @@ service cloud.firestore {
     // (memberUids: [uid]) and shared labels.
     match /prompts/{promptId} {
       allow read: if isMember(resource.data);
-      allow create: if isOwner(request.resource.data.ownerId) && isMember(request.resource.data);
-      allow update: if isMember(resource.data) && keepsOwnership();
-      allow delete: if isMember(resource.data);
+      allow create: if canCreateItem(request.resource.data);
+      allow update: if canWriteItem(resource.data) && keepsItemFields();
+      allow delete: if canWriteItem(resource.data);
     }
 
     // ─── OLD SCHEMA: SHARED LABELS & LINKS (kept for rollback safety) ────────
