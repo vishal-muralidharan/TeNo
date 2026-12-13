@@ -23,7 +23,7 @@ if (!getApps().length) {
  *
  * 1. Verifies the idToken and extracts uid.
  * 2. Finds the label doc by inviteToken (searches root `labels` collection).
- * 3. Atomically:
+ * 3. Writes are chunked, with the label update committed last:
  *    a. Adds uid to label.memberUids + label.members map.
  *    b. Adds uid to memberUids on ALL items associated with that labelId,
  *       across `links`, `cart_items`, and `reminders` root collections.
@@ -84,22 +84,10 @@ export default async function handler(req, res) {
       return res.status(403).json({ error: 'Sharing has been disabled for this label' });
     }
 
-    // 3. Batch update: label + all associated items across all three item collections
-    const batch = db.batch();
+    // 3. Write in chunks. A batch holds at most 500 writes. The label update goes last, so a failed join can be retried.
+    const CHUNK_SIZE = 450;
+    const ops = [];
 
-    // 3a. Add user to label doc
-    batch.update(labelDoc.ref, {
-      memberUids: FieldValue.arrayUnion(uid),
-      [`members.${uid}`]: {
-        role: 'editor', // new joiners default to editor
-        name,
-        email,
-        joinedAt: FieldValue.serverTimestamp(),
-      },
-      updatedAt: FieldValue.serverTimestamp(),
-    });
-
-    // 3b. Propagate uid to all existing items across all item collections
     const itemCollections = ['links', 'cart_items', 'reminders', 'prompts'];
 
     for (const colName of itemCollections) {
@@ -109,13 +97,34 @@ export default async function handler(req, res) {
         .get();
 
       itemsSnap.docs.forEach((itemDoc) => {
-        batch.update(itemDoc.ref, {
-          memberUids: FieldValue.arrayUnion(uid),
+        ops.push({
+          ref: itemDoc.ref,
+          data: {
+            memberUids: FieldValue.arrayUnion(uid),
+          },
         });
       });
     }
 
-    await batch.commit();
+    ops.push({
+      ref: labelDoc.ref,
+      data: {
+        memberUids: FieldValue.arrayUnion(uid),
+        [`members.${uid}`]: {
+          role: 'editor', // new joiners default to editor
+          name,
+          email,
+          joinedAt: FieldValue.serverTimestamp(),
+        },
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+    });
+
+    for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
+      const batch = db.batch();
+      ops.slice(i, i + CHUNK_SIZE).forEach((op) => batch.update(op.ref, op.data));
+      await batch.commit();
+    }
 
     return res.status(200).json({
       success: true,
