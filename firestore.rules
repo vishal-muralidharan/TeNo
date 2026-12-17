@@ -70,20 +70,21 @@ service cloud.firestore {
       return isMember(item) && (!hasLabel(item) || canEditLabel(get(labelPath(item.labelId))));
     }
 
-    // May the caller create this item? The member list may not name anyone
-    // outside the label, so nobody can push items into other people's views.
+    // May the caller create this item? Neither the member list nor the old members map may name anyone outside the label, so nobody can push items into other people's views or give a stranger read access.
     function canCreateItem(item) {
       return isOwner(item.ownerId) && isMember(item) && (
         hasLabel(item)
           ? canEditLabel(get(labelPath(item.labelId)))
             && item.memberUids.hasOnly(get(labelPath(item.labelId)).data.get('memberUids', []))
+            && item.get('members', {}).keys().hasOnly(get(labelPath(item.labelId)).data.get('memberUids', []))
           : item.memberUids == [request.auth.uid]
+            && item.get('members', {}).keys().hasOnly([request.auth.uid])
       );
     }
 
-    // Items never change their owner, their member list or their label.
+    // Items never change their owner, their member lists (memberUids and members) or their label.
     function keepsItemFields() {
-      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'memberUids', 'labelId']);
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'memberUids', 'labelId', 'members']);
     }
 
     // ─── SYSTEM PATHS ────────────────────────────────────────────────────────
