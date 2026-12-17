@@ -18,8 +18,8 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
-    "firebase": "^13.4.0",
-    "firebase-admin": "^14.4.0",
+    "firebase": "^13.5.1",
+    "firebase-admin": "^14.7.0",
     "lucide-react": "^1.72.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
