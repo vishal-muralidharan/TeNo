@@ -1,0 +1,3916 @@
+[
+  {
+    "id": "SEC-001",
+    "title": "Make kick and leave actually revoke label access by calling /api/removeMember",
+    "type": "Liability",
+    "category": "A. Security",
+    "severity": "P0",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/components/ShareModal.jsx:204-221",
+      "teno-web/src/components/MembersModal.jsx:125",
+      "firestore.rules:121",
+      "firestore.rules:32",
+      "teno-web/api/removeMember.js:32",
+      "Command: git grep -n removeMember -- teno-web/src teno-extension/src returns no caller (the API exists but no UI calls it)",
+      "teno-web/src/lib/db.js:372"
+    ],
+    "problem": "ShareModal removes a member only by deleting members.{uid} from the label document. The memberUids array on the label and on every item is never changed, and Firestore access is decided by memberUids. The server endpoint that does the full removal (api/removeMember.js) is not called from any UI. A non-owner who taps \"leave\" is also denied by the rules (label updates are owner-only), and the error is only logged.",
+    "impact": "A member the owner removes keeps read access to the label and to every item in it, including new items (new items copy label.memberUids). The owner sees the member disappear from the list, so they believe access is revoked. Leaving a label silently fails.",
+    "fix": "Add teno-web/src/api/labels.js with removeLabelMember(labelId, targetUid) that POSTs {labelId, targetUid, idToken} to /api/removeMember. In ShareModal.confirmRemove call it instead of dbApi.updateLabel with deleteField, and show the server error inside the confirm overlay. The server already allows the owner to remove anyone and a member to remove themself.",
+    "acceptance_criteria": [
+      "Removing a member in ShareModal sends one POST to /api/removeMember with labelId, targetUid and idToken",
+      "ShareModal no longer writes members.{uid} deletes through dbApi.updateLabel",
+      "After the call succeeds, the removed uid is absent from memberUids on the label and its items (covered by tests/api/removeMember.test.js, already passing)",
+      "A member who taps leave gets the modal closed on success and an error message on failure",
+      "npm run lint, test and build pass in teno-web"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-004",
+    "batch": 1,
+    "spec_path": "docs/audit/specs/TASK-004.md",
+    "execute": {
+      "branch": "fix/share-modal-remove-member-api",
+      "base": "master",
+      "commit_message": "fix(web): remove members through the removeMember API",
+      "files_you_may_touch": [
+        "teno-web/src/api/labels.js",
+        "teno-web/src/components/ShareModal.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/components/ShareModal.test.jsx",
+          "cases": [
+            "owner kick posts labelId, targetUid and idToken to /api/removeMember",
+            "kick never calls dbApi.updateLabel with a members.* key",
+            "member leave closes the modal after a successful response",
+            "a 403 response shows its error text with role alert and keeps the modal open"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "SEC-002",
+    "title": "Record the committed Firebase web config in git history and confirm key restrictions (brief rule 4)",
+    "type": "Liability",
+    "category": "A. Security",
+    "severity": "P0",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "c85a567:src/firebase.js:9 (2026-04-25, Initial commit): hardcoded apiKey matching the pattern AIza[0-9A-Za-z_-]{30,}. Secret type: Firebase web API key. Removed from the file by cf4f37f (2026-04-26, \"Security Fix\"), so it is in history only. Value not recorded.",
+      "7ea1b53:teno-web/.env:1 (2026-07-22): the line matching the same pattern, in a file that held 7 VITE_FIREBASE_* variables (API key, auth domain, project id, storage bucket, sender id, app id, measurement id). Secret type: Firebase web API key plus project identifiers. The file is never opened in the working tree; the line was located with a pattern match that prints only the line number. Value not recorded.",
+      "4e397e6:teno-web/.env:9 (2026-08-23): adds VITE_ADMIN_UID. Secret type: user identifier of the admin account. Value not recorded.",
+      "Commit 21d145b (2026-11-11) \"fix(security): stop tracking env files\" removed teno-web/.env from the tree (9 lines). It remains reachable in history on the public remote.",
+      "Command: git grep for AIza, BEGIN PRIVATE KEY, private_key, AKIA, ghp_ across the current tree: no matches. Same scan over git log -G for private keys, ghp_, sk-, xox, AKIA: no matches.",
+      ".gitignore:15"
+    ],
+    "problem": "A real .env and a hardcoded Firebase web API key were committed and remain reachable in history (the remote is public on GitHub). Firebase web keys are public identifiers by design, and no private key, service account, token or password was found in any commit or in the current tree. The brief marks every key P0, so this is P0 by rule. The practical risk is low if the key is restricted.",
+    "impact": "An unrestricted web API key can be used to call Identity Toolkit (sign-up, password reset email sends) against the project and drive quota and spam. Anyone can read the committed values from history.",
+    "fix": "Owner action in the Google Cloud and Firebase consoles: restrict the web API key to the production web origin and extension origin, enable App Check for Firestore and Auth, confirm no service account JSON was ever committed (the scans found none). A history rewrite is not needed for a public key and is an owner decision. The agent task that adds a secret scan to CI is CI-003.",
+    "acceptance_criteria": [
+      "Owner confirms the browser key has HTTP referrer restrictions",
+      "Owner confirms App Check enforcement status for Firestore and Auth",
+      "Owner records the decision on a history rewrite in the PR that closes this task"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": false,
+    "blocked_on_owner": true,
+    "handoff_id": null,
+    "owner_decision": "Needs console access to the production Firebase project. Not runnable by an agent."
+  },
+  {
+    "id": "SEC-003",
+    "title": "Stop the users/{userId} wildcard from overriding the protected-field and delete guards",
+    "type": "Liability",
+    "category": "A. Security",
+    "severity": "P1",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "firestore.rules:98",
+      "firestore.rules:100",
+      "firestore.rules:101",
+      "firestore.rules:105-106",
+      "Command (local Firestore emulator, project demo-audit-check, current rules): as user alice, create users/alice with {isAdmin:true, subscription:\"pro\", max_words:999999} -> ALLOWED; update words_left -> ALLOWED; delete users/alice -> ALLOWED.",
+      "Command (same run with the wildcard scoped to match /{sub}/{document=**}): update words_left -> DENIED, delete -> DENIED. Create with protected fields stays ALLOWED because the create rule has no field guard.",
+      "Command: git grep -n \"words_left\\|max_words\\|isAdmin\" -- teno-web/src returns only SettingsPage.jsx:51 (a UI gate), so no feature reads the protected fields today."
+    ],
+    "problem": "Inside match /users/{userId}, the nested match /{document=**} also matches the user document itself (rules version 2 recursive wildcards match zero or more segments). Its blanket owner read/write rule therefore overrides the update guard on subscription, isAdmin, words_left, words_used and max_words and overrides delete: if false. The create rule also has no guard.",
+    "impact": "Any signed-in user can write subscription, isAdmin, words_left, words_used or max_words on their own profile and can delete their own profile document. No feature reads these fields yet, so the damage is latent: the first quota or entitlement feature built on them would be forgeable.",
+    "fix": "In firestore.rules replace the nested match /{document=**} with match /{subcollection}/{document=**} so it covers only subcollections. Add a protectedUserFields() function and reject those keys on create. Add rules tests.",
+    "acceptance_criteria": [
+      "A user cannot create users/{uid} containing any protected field",
+      "A user cannot update or remove a protected field and cannot delete users/{uid}",
+      "A user can still read and write their own settings, cart_items, reminders and saved_links subcollection documents",
+      "npm run test:rules passes, including the existing 83 tests"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-005",
+    "batch": 1,
+    "spec_path": "docs/audit/specs/TASK-005.md",
+    "execute": {
+      "branch": "fix/users-rules-wildcard",
+      "base": "master",
+      "commit_message": "fix(firebase): scope the users wildcard rule to subcollections",
+      "files_you_may_touch": [
+        "firestore.rules"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/firebase/rules.users.test.js",
+          "cases": [
+            "create users/{uid} with isAdmin true is denied, and with subscription, words_left, words_used, max_words each",
+            "update of each protected field is denied",
+            "delete of users/{uid} is denied",
+            "update of preferences and name is allowed",
+            "read and write of users/{uid}/settings/ui, cart_items/x, reminders/x and saved_links/x is allowed"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run test:rules",
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "SEC-004",
+    "title": "Lock down the legacy shared_labels and shared_links rules",
+    "type": "Liability",
+    "category": "A. Security",
+    "severity": "P1",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "firestore.rules:167-172",
+      "firestore.rules:175-179",
+      "Command (local emulator, project demo-audit-check2): as a viewer-role member of a shared_labels doc: set memberUids to add an outsider -> ALLOWED; delete the label -> ALLOWED. As that viewer on shared_links: update url -> ALLOWED; delete -> ALLOWED.",
+      "teno-web/src/components/SharedLabelsTab.jsx:2"
+    ],
+    "problem": "The legacy rules let any member (including a viewer) rewrite memberUids, delete the label, and update or delete links. ownerOnlyLabelFields guards only members, inviteToken and isShared, not memberUids. The comment says these are kept for rollback safety, and the only UI that uses them (SharedLabelsTab and below) is never mounted.",
+    "impact": "If any legacy shared_labels or shared_links documents still exist in production, any member can add a stranger to them, wipe the label or its links, or destroy the owner data. Roles are not enforced.",
+    "fix": "Tighten both blocks: updates and deletes of shared_labels require the owner and must keep memberUids and ownerId unchanged; shared_links updates and deletes require the link owner and must keep memberUids unchanged. Keep read access for members. Add emulator tests.",
+    "acceptance_criteria": [
+      "A non-owner member cannot change memberUids, delete a legacy label, or update or delete a legacy link",
+      "The owner can still update a label (name, members, isShared, inviteToken) and delete it",
+      "Members can still read legacy labels and links",
+      "npm run test:rules passes"
+    ],
+    "depends_on": [
+      "SEC-003"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-009",
+    "batch": 2,
+    "spec_path": "docs/audit/specs/TASK-009.md",
+    "execute": {
+      "branch": "fix/legacy-shared-rules",
+      "base": "master",
+      "commit_message": "fix(firebase): restrict writes on the legacy shared collections",
+      "files_you_may_touch": [
+        "firestore.rules"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/firebase/rules.legacy.test.js",
+          "cases": [
+            "viewer cannot add a uid to shared_labels memberUids",
+            "viewer cannot delete a shared_labels doc",
+            "viewer cannot update or delete a shared_links doc",
+            "owner can update and delete both",
+            "members can read both"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run test:rules",
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test"
+      ],
+      "depends_on_handoff": [
+        "TASK-005"
+      ]
+    }
+  },
+  {
+    "id": "SEC-005",
+    "title": "Replace 32-bit and 48-bit invite tokens with 128-bit tokens and rotate them when sharing is switched off",
+    "type": "Liability",
+    "category": "A. Security",
+    "severity": "P1",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/components/ShareModal.jsx:177",
+      "teno-web/src/components/GenerateInvite.jsx:17",
+      "teno-web/src/components/SharedLabelsTab.jsx:37",
+      "teno-web/src/components/ShareModal.jsx:183",
+      "teno-web/api/joinLabel.js:56"
+    ],
+    "problem": "Invite tokens are the first UUID segment (8 hex characters, 32 bits) in two places and 12 hex characters (48 bits) in ShareModal. They never expire, are never regenerated, and stay on the label after sharing is turned off. api/joinLabel.js has no attempt limit, and a joiner becomes an editor.",
+    "impact": "Guessing a 32-bit token is feasible with a modest request rate from any signed-up account. A link that leaked once stays valid for the life of the label, even if the owner switches sharing off and on.",
+    "fix": "Add teno-web/src/lib/inviteToken.js with generateInviteToken() (16 random bytes from crypto.getRandomValues, base64url, 22 characters). Use it in ShareModal. On enable, replace any existing token shorter than 22 characters. On disable, set inviteToken to null so the next enable issues a new token. The two dead call sites are removed by ARCH-001.",
+    "acceptance_criteria": [
+      "generateInviteToken returns 22 base64url characters and never repeats over 10000 draws",
+      "Enabling sharing on a label with a short or missing token stores a 22 character token",
+      "Disabling sharing sets inviteToken to null",
+      "npm run lint, test and build pass in teno-web"
+    ],
+    "depends_on": [
+      "SEC-001"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-010",
+    "batch": 2,
+    "spec_path": "docs/audit/specs/TASK-010.md",
+    "execute": {
+      "branch": "fix/invite-token-entropy",
+      "base": "master",
+      "commit_message": "fix(web): issue 128-bit invite tokens and rotate on disable",
+      "files_you_may_touch": [
+        "teno-web/src/lib/inviteToken.js",
+        "teno-web/src/components/ShareModal.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/lib/inviteToken.test.js",
+          "cases": [
+            "returns a 22 character base64url string",
+            "10000 tokens are all distinct"
+          ]
+        },
+        {
+          "path": "teno-web/tests/components/ShareModal.token.test.jsx",
+          "cases": [
+            "enabling sharing with a 12 character token stores a new 22 character token",
+            "disabling sharing writes inviteToken null"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-004"
+      ]
+    }
+  },
+  {
+    "id": "SEC-006",
+    "title": "Store invite tokens in an owner-only document and let joinLabel read it (backend half)",
+    "type": "Liability",
+    "category": "A. Security",
+    "severity": "P1",
+    "effort": "M",
+    "confidence": "Medium",
+    "evidence": [
+      "teno-web/src/components/ShareModal.jsx:354",
+      "firestore.rules:117",
+      "Command (local emulator, project demo-audit-check2): a viewer-role member reads labels/N1 and receives the inviteToken field -> ALLOWED.",
+      "teno-web/api/joinLabel.js:114"
+    ],
+    "problem": "The label document, including inviteToken, is readable by every member, so any viewer or editor can copy the token and invite others. joinLabel gives every joiner the editor role.",
+    "impact": "A viewer can add anyone as an editor, so the owner cannot limit who edits. Roles are not enforceable while the token is readable.",
+    "fix": "Store the token in labels/{labelId}/private/invite (owner-only read and write in the rules). joinLabel looks it up with a collection-group query on private.token (add the index override) and falls back to the legacy label field, so old links keep working. The UI half is SEC-012. This backend half is safe to ship alone because nothing reads the new document yet.",
+    "acceptance_criteria": [
+      "A non-owner member cannot read labels/{id}/private/invite",
+      "The owner can create, rotate and read it",
+      "joinLabel joins by token for a label that has the private document and for a label that still holds the legacy inviteToken field",
+      "npm run test:rules, lint, test and build pass"
+    ],
+    "depends_on": [
+      "SEC-005",
+      "SEC-004"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-014",
+    "batch": 3,
+    "spec_path": "docs/audit/specs/TASK-014.md",
+    "execute": {
+      "branch": "feat/invite-token-private-doc",
+      "base": "master",
+      "commit_message": "feat(firebase): add an owner-only invite token document",
+      "files_you_may_touch": [
+        "firestore.rules",
+        "firestore.indexes.json",
+        "teno-web/api/joinLabel.js",
+        "teno-web/src/lib/db.js"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/firebase/rules.invite.test.js",
+          "cases": [
+            "owner can write and read labels/{id}/private/invite",
+            "editor and viewer members cannot read it",
+            "outsider cannot read it"
+          ]
+        },
+        {
+          "path": "teno-web/tests/api/joinLabel.invite.test.js",
+          "cases": [
+            "joins through a token stored in the private document",
+            "joins through a legacy inviteToken field when no private document matches"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run test:rules",
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test"
+      ],
+      "depends_on_handoff": [
+        "TASK-010",
+        "TASK-009"
+      ]
+    }
+  },
+  {
+    "id": "SEC-012",
+    "title": "Show and write the invite link in the owner-only document (UI half of SEC-006)",
+    "type": "Liability",
+    "category": "A. Security",
+    "severity": "P1",
+    "effort": "M",
+    "confidence": "Medium",
+    "evidence": [
+      "teno-web/src/components/ShareModal.jsx:354",
+      "teno-web/src/components/ShareModal.jsx:175"
+    ],
+    "problem": "After SEC-006 the private document exists, but ShareModal still writes inviteToken on the label and shows the invite link to every member, viewers included.",
+    "impact": "The token stays readable by all members until the UI stops writing it to the label.",
+    "fix": "Read the token with dbApi.getInviteToken when the modal opens as owner, write it with dbApi.setInviteToken on enable and rotate, stop writing inviteToken on the label, and render the invite section only for the owner.",
+    "acceptance_criteria": [
+      "Only the owner sees the invite link",
+      "Enable and rotate write labels/{id}/private/invite and no longer set inviteToken on the label",
+      "Disabling sharing deletes the private document",
+      "npm run lint, test and build pass"
+    ],
+    "depends_on": [
+      "SEC-006",
+      "SEC-001"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-019",
+    "batch": 4,
+    "spec_path": "docs/audit/specs/TASK-019.md",
+    "execute": {
+      "branch": "fix/invite-link-owner-only",
+      "base": "master",
+      "commit_message": "fix(web): show the invite link to the owner only",
+      "files_you_may_touch": [
+        "teno-web/src/components/ShareModal.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/components/ShareModal.invite.test.jsx",
+          "cases": [
+            "a viewer or editor member does not see the invite link",
+            "the owner sees the link after getInviteToken resolves",
+            "enable calls setInviteToken and updateLabel without an inviteToken key",
+            "disable calls setInviteToken with null"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-014",
+        "TASK-004"
+      ]
+    }
+  },
+  {
+    "id": "DATA-001",
+    "title": "Make account deletion remove all of the user's own data in pages and stop before deleting the Auth user if any step fails",
+    "type": "Liability",
+    "category": "B. Data and Privacy",
+    "severity": "P1",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/api/delete-account.js:32-39",
+      "teno-web/api/delete-account.js:44-47",
+      "teno-web/api/delete-account.js:61",
+      "teno-web/api/delete-account.js:50",
+      "teno-web/api/delete-account.js:78",
+      "Command: npm run test:coverage shows api/delete-account.js at 0% statements and lines (no test file exists).",
+      "teno-web/src/api/user.js:47"
+    ],
+    "problem": "deleteQueryBatch reads one snapshot and commits one batch, so more than 500 documents make the commit throw. Each step has its own try/catch that only logs, and the Auth user is deleted even when earlier steps failed. The code does not touch users/{uid}/saved_links, users/{uid}/settings, the root cart_items, reminders and prompts collections, or the user profile subtree beyond cart_items and reminders. The function has no tests.",
+    "impact": "A user who asks for deletion can end up with no account but with their saved links, settings, prompts and reminders still stored. They then cannot sign in to request deletion again. This is a privacy law failure (right to erasure) and cannot be retried.",
+    "fix": "Use db.recursiveDelete(db.collection(\"users\").doc(uid)) for the whole user subtree, then delete root documents owned by the user (links, cart_items, reminders, prompts, labels with isShared false) in loops of 450 until a query returns nothing. Any failure returns 500 and leaves the Auth user in place so the call can be retried. Add tests that mock firebase-admin the way tests/api/joinLabel.test.js does.",
+    "acceptance_criteria": [
+      "The user subtree (including saved_links and settings) is deleted with recursiveDelete",
+      "Root links, cart_items, reminders, prompts and non-shared labels owned by the user are deleted in loops of at most 450 documents until none remain",
+      "When any delete step throws, the handler returns 500 and deleteUser is not called",
+      "On success deleteUser is called once and the response is {success: true}",
+      "Statement coverage of api/delete-account.js is above 90%"
+    ],
+    "depends_on": [
+      "ARCH-003"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-034",
+    "batch": 7,
+    "spec_path": "docs/audit/specs/TASK-034.md",
+    "execute": {
+      "branch": "fix/delete-account-complete",
+      "base": "master",
+      "commit_message": "fix(web): delete all user data before removing the auth user",
+      "files_you_may_touch": [
+        "teno-web/api/delete-account.js"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/api/delete-account.test.js",
+          "cases": [
+            "405 for non-POST and 401 without a Bearer token",
+            "calls recursiveDelete on the user document",
+            "deletes owned documents in more than one loop when a query returns 450 documents",
+            "returns 500 and does not call deleteUser when recursiveDelete rejects",
+            "calls deleteUser once on success"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-033"
+      ]
+    }
+  },
+  {
+    "id": "DATA-002",
+    "title": "On account deletion, remove the user from other people's labels and handle shared labels they own",
+    "type": "Liability",
+    "category": "B. Data and Privacy",
+    "severity": "P1",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/api/delete-account.js:55",
+      "teno-web/api/joinLabel.js:113-116",
+      "Command: docs/features/settings-and-compliance.md says deletion removes documents where memberUids contains the uid; the code filters on ownerId only."
+    ],
+    "problem": "Labels the user owns that are shared (isShared true) are not deleted, and the uid, name and email stay in members.{uid} and memberUids of other owners' labels and on their items. The doc says deletion covers memberUids.",
+    "impact": "After deletion, collaborators still see the deleted user's name and email, and shared labels owned by the deleted user stay with no owner and no way to manage them.",
+    "fix": "After DATA-001: for labels the user is a member of but does not own, call the same logic as api/removeMember (arrayRemove on label and items, delete members.{uid}). For shared labels the user owns, delete the label and its items in all four item collections (decision recorded in OQ-4: delete, not transfer). Share the helper between removeMember.js and delete-account.js in api/_lib/labels.js.",
+    "acceptance_criteria": [
+      "No label or item in any collection lists the deleted uid in memberUids, and no label has members.{uid}",
+      "Shared labels owned by the user and their items are deleted",
+      "removeMember behaviour and tests are unchanged",
+      "npm run test and lint pass"
+    ],
+    "depends_on": [
+      "DATA-001"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-039",
+    "batch": 8,
+    "spec_path": "docs/audit/specs/TASK-039.md",
+    "execute": {
+      "branch": "fix/delete-account-memberships",
+      "base": "master",
+      "commit_message": "fix(web): scrub shared label memberships on account deletion",
+      "files_you_may_touch": [
+        "teno-web/api/_lib/labels.js",
+        "teno-web/api/delete-account.js",
+        "teno-web/api/removeMember.js"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/api/delete-account.memberships.test.js",
+          "cases": [
+            "a label owned by another user loses the uid from memberUids and members",
+            "items of that label lose the uid from memberUids",
+            "a shared label owned by the deleted user and its items are deleted",
+            "deleteUser runs after the scrub"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-034"
+      ]
+    }
+  },
+  {
+    "id": "DATA-003",
+    "title": "Make the data export include prompts, links in both schemas, settings and shared items",
+    "type": "Liability",
+    "category": "B. Data and Privacy",
+    "severity": "P1",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/api/user.js:31-37",
+      "teno-web/src/api/user.js:62",
+      "teno-web/src/pages/DPDPPage.jsx:68",
+      "Command: npm run test:coverage shows src/api/user.js at 0% (no test)."
+    ],
+    "problem": "exportUserData returns profile, private cart items, reminders, owned labels and owned links only. It omits prompts, users/{uid}/saved_links (the live link storage while new_db_schema is off), users/{uid}/settings, root cart_items and reminders, and labels where the user is a member. The page promises \"a complete copy of all your data\".",
+    "impact": "The DPDP and GDPR access right is not met, and the export of a user who has only old-schema links contains no links at all.",
+    "fix": "Extend exportUserData to read saved_links, settings, prompts where memberUids contains the uid and ownerId equals the uid, root cart_items and reminders, and labels the user belongs to (flagged with role). Keep failures from one source from hiding the rest by returning an errors array. Add tests with mocked Firestore.",
+    "acceptance_criteria": [
+      "The export JSON has keys profile, cart_items, reminders, saved_links, settings, links, prompts, labels, shared_cart_items, shared_reminders",
+      "A user with only old-schema links gets those links in the export",
+      "An error reading one source is reported in an errors array and the other sources are still exported",
+      "The page copy matches what is exported",
+      "npm run test passes"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-006",
+    "batch": 1,
+    "spec_path": "docs/audit/specs/TASK-006.md",
+    "execute": {
+      "branch": "fix/export-complete-data",
+      "base": "master",
+      "commit_message": "fix(web): export every collection that holds user data",
+      "files_you_may_touch": [
+        "teno-web/src/api/user.js"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/api/user.export.test.js",
+          "cases": [
+            "export contains saved_links, settings and prompts",
+            "one failing source adds an errors entry and the rest is returned",
+            "a profile read failure throws Failed to export user data."
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "BUG-001",
+    "title": "Make the new_db_schema flag reachable and read it from the same place in web and extension",
+    "type": "Liability",
+    "category": "C. Correctness and Bugs",
+    "severity": "P1",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/utils/featureFlags.js:15-31",
+      "teno-web/src/FeatureFlagContext.jsx:49-51",
+      "teno-web/src/App.jsx:58",
+      "teno-extension/src/App.jsx:61",
+      "teno-extension/src/App.jsx:94",
+      "CLAUDE.md \"Fragile areas\" states that new_db_schema switches getDb between the per-user and root collections."
+    ],
+    "problem": "FeatureFlagContext copies only keys that exist in DEFAULT_FEATURE_FLAGS, and new_db_schema is not one of them. The web app can therefore never turn the new schema on, whatever system_config/feature_flags says. The extension reads the same flag from a different document (users/{uid}/settings/flags), so it can use root collections while the web app reads users/{uid}/saved_links.",
+    "impact": "The documented switch does not work on the web. If the extension flag is ever set for a user, the extension and the web dashboard show different links for the same account and writes never sync.",
+    "fix": "Add new_db_schema: false to DEFAULT_FEATURE_FLAGS so the context merges it. In the extension App replace the users/{uid}/settings/flags listener with a listener on system_config/feature_flags and merge it the same way (reuse featureFlags.js through the lib symlink by moving the pure helpers to teno-web/src/lib/featureFlags.js if needed). Behaviour stays unchanged while the default is false.",
+    "acceptance_criteria": [
+      "DEFAULT_FEATURE_FLAGS contains new_db_schema false",
+      "A Firestore flags document with new_db_schema true makes the web isNewSchema true",
+      "The extension reads the global system_config/feature_flags document, not the per-user settings flags",
+      "With no remote document both apps behave exactly as today",
+      "npm run lint, test and build pass in teno-web, and lint and build pass in teno-extension"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-007",
+    "batch": 1,
+    "spec_path": "docs/audit/specs/TASK-007.md",
+    "execute": {
+      "branch": "fix/new-db-schema-flag",
+      "base": "master",
+      "commit_message": "fix(context): make the new_db_schema flag effective and shared",
+      "files_you_may_touch": [
+        "teno-web/src/utils/featureFlags.js",
+        "teno-extension/src/App.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/context/FeatureFlagContext.newschema.test.jsx",
+          "cases": [
+            "a remote new_db_schema true is merged into flags",
+            "with no remote document flags.new_db_schema is false",
+            "a non-boolean remote new_db_schema is ignored"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build",
+        "cd teno-extension && npm run lint",
+        "cd teno-extension && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "BUG-002",
+    "title": "Hide the share button on links, cart and reminders until their items can be shared",
+    "type": "Liability",
+    "category": "C. Correctness and Bugs",
+    "severity": "P1",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/components/Reminders.jsx:63",
+      "teno-web/src/lib/db.js:221",
+      "teno-web/src/lib/db.js:159",
+      "Command: git grep -nE \"addSharedReminder|addSharedCartItem|subscribeSharedReminders|subscribeSharedCartItems\" -- teno-web/src teno-extension/src returns only the definitions in db.js (no callers).",
+      "teno-web/src/lib/db.js:89",
+      "teno-web/src/components/PromptsTab.jsx:116",
+      "teno-web/src/components/Reminders.jsx:247"
+    ],
+    "problem": "Share buttons on links, cart and reminders create a label document and open ShareModal, but items in those sections are always written to the private users/{uid}/... paths with no labelId or memberUids. The shared helpers (addSharedReminder, addSharedCartItem, subscribeShared*) have no callers. Only prompts copy the label members onto items. Links would need the new schema flag, which cannot be turned on (BUG-001).",
+    "impact": "An owner shares a reminders or cart label, a collaborator accepts the invite and sees nothing. The owner believes the content is shared and it is not.",
+    "fix": "As a stopgap, render the share button only for the prompts section: remove the share control in Reminders.jsx and in LinkStorer.jsx (links and cart) behind a constant SHARING_SECTIONS = [\"prompts\"] in teno-web/src/lib/sharing.js. The full implementation is the owner-blocked task BUG-003.",
+    "acceptance_criteria": [
+      "No share button renders on the links, cart or reminders sections",
+      "The share button on prompts still works",
+      "The constant SHARING_SECTIONS is the only place that lists sharable sections",
+      "npm run lint, test and build pass in teno-web"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-008",
+    "batch": 1,
+    "spec_path": "docs/audit/specs/TASK-008.md",
+    "execute": {
+      "branch": "fix/hide-unsupported-sharing",
+      "base": "master",
+      "commit_message": "fix(web): show sharing only where items are shared",
+      "files_you_may_touch": [
+        "teno-web/src/lib/sharing.js",
+        "teno-web/src/components/Reminders.jsx",
+        "teno-web/src/components/LinkStorer.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/lib/sharing.test.js",
+          "cases": [
+            "canShareSection(\"prompts\") is true",
+            "canShareSection for links, cart and reminders is false"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "BUG-003",
+    "title": "Write shared reminders and cart items to the root collections when their label is shared",
+    "type": "Improvement",
+    "category": "C. Correctness and Bugs",
+    "severity": "P1",
+    "effort": "L",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/lib/db.js:159",
+      "teno-web/src/lib/db.js:221",
+      "teno-web/src/components/Reminders.jsx:63",
+      "Command: git grep for addSharedReminder and addSharedCartItem shows no callers."
+    ],
+    "problem": "The data layer has the helpers for shared cart items and reminders, but no component calls them, and the lists only subscribe to private paths.",
+    "impact": "Sharing is limited to prompts. If the product still wants shared reminders, cart and links, the feature has to be finished.",
+    "fix": "This task stays whole and is not runnable until the owner decides (OQ-2, OQ-5). When it is decided, split it into three tasks of at most one day each: (a) reminders, (b) cart items, (c) links with the flag and the data migration. Each part writes items with addShared* when the label is shared, subscribe to both paths and merge, and re-enable the share buttons removed by BUG-002. Links additionally need the new_db_schema flag on and a data migration.",
+    "acceptance_criteria": [
+      "An item added under a shared label carries labelId and the label memberUids",
+      "A collaborator sees the item without reloading",
+      "Viewers cannot add or delete",
+      "BUG-002 gating is removed for the sections that work"
+    ],
+    "depends_on": [
+      "BUG-001",
+      "BUG-002"
+    ],
+    "status": "todo",
+    "executable": false,
+    "blocked_on_owner": true,
+    "handoff_id": null,
+    "owner_decision": "Blocked on a product decision (finish or remove shared reminders, cart and links) and on the schema migration. See OQ-2 and OQ-5."
+  },
+  {
+    "id": "DEP-001",
+    "title": "Fix the high-severity npm audit findings in both apps",
+    "type": "Liability",
+    "category": "I. Dependencies and Supply Chain",
+    "severity": "P1",
+    "effort": "S",
+    "confidence": "Medium",
+    "evidence": [
+      "Command: cd teno-web && npm audit -> 11 vulnerabilities (7 moderate, 4 high), exit 1. High: firebase, @firebase/firestore, @firebase/firestore-compat, @grpc/grpc-js (<=1.13.5). Moderate: glob, minimatch, semver, uuid, gaxios, google-gax, rimraf.",
+      "Command: cd teno-extension && npm audit -> 5 vulnerabilities (1 low, 4 high), exit 1. High: firebase, @firebase/firestore, @firebase/firestore-compat, @grpc/grpc-js.",
+      "Command: npm outdated shows firebase 13.4.0 -> 13.5.1 and firebase-admin 14.4.0 -> 14.7.0 (fix available per npm audit).",
+      "teno-web/package.json:22"
+    ],
+    "problem": "npm audit fails in both apps with high-severity advisories that npm says are fixed by updating firebase (and firebase-admin for the server functions). The advisory on @grpc/grpc-js concerns error messages sent to clients by server handlers.",
+    "impact": "The serverless API runs firebase-admin on Node, which pulls the vulnerable grpc and google-gax chain. The browser bundle does not use grpc-js, so the exposure there is lower. CI does not run an audit, so this stayed unnoticed.",
+    "fix": "Update firebase to 13.5.1 in both apps and firebase-admin to 14.7.0, run npm audit fix for the moderate transitive items, rerun lint, test and build, and commit both lockfiles.",
+    "acceptance_criteria": [
+      "npm audit reports no high or critical findings in teno-web and teno-extension",
+      "npm run lint, test and build pass in teno-web, lint and build pass in teno-extension",
+      "Only dependency and lockfile changes are in the diff"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-011",
+    "batch": 2,
+    "spec_path": "docs/audit/specs/TASK-011.md",
+    "execute": {
+      "branch": "chore/audit-fix-deps",
+      "base": "master",
+      "commit_message": "chore(web): update firebase packages to clear npm audit",
+      "files_you_may_touch": [
+        "teno-web/package.json",
+        "teno-web/package-lock.json",
+        "teno-extension/package.json",
+        "teno-extension/package-lock.json"
+      ],
+      "tests_to_write_first": [],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build",
+        "cd teno-extension && npm run lint",
+        "cd teno-extension && npm run build",
+        "cd teno-web && npm audit --audit-level=high",
+        "cd teno-extension && npm audit --audit-level=high"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "CI-001",
+    "title": "Run the Firestore rules tests in CI and declare firebase-tools as a dev dependency",
+    "type": "Liability",
+    "category": "J. Build, CI/CD, and Deploy",
+    "severity": "P1",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/package.json:12",
+      "teno-web/package.json:29",
+      ".github/workflows/ci.yml:49",
+      "teno-web/vite.config.js:35",
+      "Command: which firebase java returned /opt/homebrew/bin/firebase and /opt/homebrew/bin/java (global tools); package.json has no firebase-tools entry."
+    ],
+    "problem": "The 83 rules tests are excluded from npm run test and need the firebase CLI and Java, which are neither declared nor installed in CI. The Firestore rules are the only access control of the app and the last four rules commits changed them.",
+    "impact": "A rules change can break or open access and still pass CI. Contributors without the global CLI cannot run test:rules.",
+    "fix": "Add firebase-tools to devDependencies of teno-web, make the test:rules script use the local binary, and add a CI job (setup-java temurin 21) that runs npm run test:rules in teno-web.",
+    "acceptance_criteria": [
+      "firebase-tools is in teno-web devDependencies and the lockfile",
+      "npm run test:rules works on a machine with only Java installed",
+      "ci.yml has a rules job that runs it and fails on test failure",
+      "The existing lint, test and build steps are unchanged"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-015",
+    "batch": 3,
+    "spec_path": "docs/audit/specs/TASK-015.md",
+    "execute": {
+      "branch": "chore/ci-rules-tests",
+      "base": "master",
+      "commit_message": "chore(firebase): run the rules tests in CI",
+      "files_you_may_touch": [
+        "teno-web/package.json",
+        "teno-web/package-lock.json",
+        ".github/workflows/ci.yml"
+      ],
+      "tests_to_write_first": [],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run test:rules",
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "CI-005",
+    "title": "Commit a Manifest V3 manifest so the extension build can be loaded in Chrome",
+    "type": "Liability",
+    "category": "J. Build, CI/CD, and Deploy",
+    "severity": "P1",
+    "effort": "M",
+    "confidence": "Medium",
+    "evidence": [
+      "Command: ls teno-extension/public shows only dollar-white.svg; git log --all -- \"*manifest.json\" shows only .agents/blueprints/manifest.json.",
+      "README.md:20",
+      "teno-extension/src/components/LinkStorer.jsx:105",
+      "teno-extension/src/components/LinkStorer.jsx:237",
+      "CLAUDE.md notes the README mentions an extension manifest.json that is not in the repo."
+    ],
+    "problem": "npm run build in teno-extension produces dist/index.html and assets but no manifest.json, so dist cannot be loaded as an unpacked extension or packaged. The code uses chrome.tabs, chrome.windows and chrome.storage.local and reads a pendingWebsiteAdd key from a background script that is not in the repo.",
+    "impact": "The extension cannot be rebuilt from the repository by anyone but the owner, and the background script behaviour is undocumented.",
+    "fix": "The permissions can be derived from the code (storage, tabs), but the background script that writes pendingWebsiteAdd is missing and only the owner knows what it does. Provide it or confirm it is intentionally absent, then commit manifest.json (and the script) under teno-extension/public.",
+    "acceptance_criteria": [
+      "teno-extension/dist/manifest.json exists after the build and is valid MV3 JSON",
+      "The README load steps work from a clean checkout"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": false,
+    "blocked_on_owner": true,
+    "handoff_id": null,
+    "owner_decision": "The background script and its permissions are missing from the repository. See OQ-6."
+  },
+  {
+    "id": "LEGAL-001",
+    "title": "Collect real terms consent at sign-up instead of writing agreed_to_terms true",
+    "type": "Liability",
+    "category": "R. Legal and Licensing",
+    "severity": "P1",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/pages/LoginPage.jsx:115",
+      "Command: git grep -niE \"terms|privacy|consent\" -- teno-web/src/pages/LoginPage.jsx returns no match, so the sign-up form has no consent control or legal links.",
+      "teno-web/src/components/TermsAgreementModal.jsx:53",
+      "teno-web/src/api/user.js:83"
+    ],
+    "problem": "Registration stores agreed_to_terms: true without showing the terms or asking the user. The only real consent control is the modal shown to users who have the field set to false. No version or time of consent is stored.",
+    "impact": "Consent records for every account created through sign-up are invalid, which weakens the DPDP and GDPR position, and the user never sees the terms before the account exists.",
+    "fix": "Add a required checkbox with links to /terms, /terms-and-conditions and /privacy to the register form, block submit until checked, and store agreed_to_terms true, termsAcceptedAt (ISO string) and termsVersion (constant in teno-web/src/lib/legal.js). Make acceptTermsAndConditions and TermsAgreementModal write the same three fields.",
+    "acceptance_criteria": [
+      "The register form has a required unchecked consent checkbox with the three links",
+      "Submitting without the checkbox shows an error and creates no account",
+      "The new user document has agreed_to_terms, termsAcceptedAt and termsVersion",
+      "The modal path writes the same fields",
+      "npm run lint, test and build pass"
+    ],
+    "depends_on": [
+      "BUG-008"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-024",
+    "batch": 5,
+    "spec_path": "docs/audit/specs/TASK-024.md",
+    "execute": {
+      "branch": "fix/signup-terms-consent",
+      "base": "master",
+      "commit_message": "fix(web): require terms consent at sign-up",
+      "files_you_may_touch": [
+        "teno-web/src/lib/legal.js",
+        "teno-web/src/pages/LoginPage.jsx",
+        "teno-web/src/api/user.js",
+        "teno-web/src/components/TermsAgreementModal.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/pages/LoginPage.test.jsx",
+          "cases": [
+            "register is blocked and no Firebase call is made without the checkbox",
+            "register with the checkbox writes agreed_to_terms, termsAcceptedAt and termsVersion",
+            "the three legal links are present"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-022"
+      ]
+    }
+  },
+  {
+    "id": "LEGAL-002",
+    "title": "Fill the legal placeholders that are shown to users",
+    "type": "Liability",
+    "category": "R. Legal and Licensing",
+    "severity": "P1",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/pages/DPDPPage.jsx:83",
+      "teno-web/src/pages/DPDPPage.jsx:85",
+      "teno-web/src/pages/PrivacyPage.jsx:47",
+      "teno-web/src/pages/TermsAndConditionsPage.jsx:27",
+      "teno-web/src/pages/SettingsPage.jsx:359"
+    ],
+    "problem": "Five placeholders in live pages: grievance officer name, designation and email, privacy contact email, governing-law jurisdiction and a support mailto link with a TODO as its address.",
+    "impact": "The published Privacy, DPDP and Terms pages lack the contact and jurisdiction details they are required to give. The support link opens a mail client addressed to a TODO string.",
+    "fix": "Needs the real values from the owner. Then move them into teno-web/src/lib/legal.js (one config object) and render them from there.",
+    "acceptance_criteria": [
+      "No page contains the text TODO",
+      "The grievance officer, contact email, jurisdiction and support email come from lib/legal.js",
+      "The support link is a valid mailto address"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": false,
+    "blocked_on_owner": true,
+    "handoff_id": null,
+    "owner_decision": "Needs legal facts (names, emails, jurisdiction) that only the owner can supply. See OQ-3."
+  },
+  {
+    "id": "SEC-007",
+    "title": "Refuse to open saved URLs that are not http or https",
+    "type": "Liability",
+    "category": "A. Security",
+    "severity": "P2",
+    "effort": "M",
+    "confidence": "Medium",
+    "evidence": [
+      "teno-web/src/components/LinkStorer.jsx:289",
+      "teno-extension/src/components/LinkStorer.jsx:239",
+      "teno-web/src/components/Terminal.jsx:306",
+      "firestore.rules:129-131"
+    ],
+    "problem": "The add and edit forms prefix https:// when the scheme is not http(s), but nothing checks the URL when it is opened, and the rules accept any string for url. A collaborator who writes to a shared links document with the Firebase SDK can store a javascript: URL. The web LinkStorer opens link.url with window.open and no noopener feature.",
+    "impact": "Opening a poisoned link in a shared label can run script in the app origin (session data and Firebase tokens are in that origin). The extension is protected by Chrome blocking javascript: in tabs.create, but the web dashboard is not.",
+    "fix": "Add teno-web/src/lib/url.js with isSafeHttpUrl(value). Guard every open site (web and extension LinkStorer handleOpen, both Terminal open commands) and pass noopener,noreferrer to window.open. Rules-side validation is done in DB-001.",
+    "acceptance_criteria": [
+      "isSafeHttpUrl is true only for absolute http and https URLs",
+      "handleOpen and the Terminal open command do nothing for javascript:, data: and vbscript: URLs",
+      "window.open is called with noopener,noreferrer",
+      "npm run lint, test and build pass in teno-web and lint and build pass in teno-extension"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-012",
+    "batch": 2,
+    "spec_path": "docs/audit/specs/TASK-012.md",
+    "execute": {
+      "branch": "fix/safe-open-urls",
+      "base": "master",
+      "commit_message": "fix(web): only open http and https links",
+      "files_you_may_touch": [
+        "teno-web/src/lib/url.js",
+        "teno-web/src/components/LinkStorer.jsx",
+        "teno-extension/src/components/LinkStorer.jsx",
+        "teno-web/src/components/Terminal.jsx",
+        "teno-extension/src/components/Terminal.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/lib/url.test.js",
+          "cases": [
+            "accepts https://a.com and http://a.com/x?y=1",
+            "rejects javascript:alert(1), data:text/html,x, vbscript:x, empty string, null and a relative path"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build",
+        "cd teno-extension && npm run lint",
+        "cd teno-extension && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "SEC-008",
+    "title": "Add security headers and a Content-Security-Policy (report-only first) to both Vercel configs",
+    "type": "Improvement",
+    "category": "A. Security",
+    "severity": "P2",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/vercel.json:2",
+      "teno-extension/vercel.json:2",
+      "teno-web/src/index.css:1",
+      "teno-web/src/components/LinkStorer.jsx:795"
+    ],
+    "problem": "Neither vercel.json sets any response header: no CSP, X-Content-Type-Options, Referrer-Policy, frame protection, Permissions-Policy or HSTS. The app loads fonts from Google and icons from icon.horse and talks to Firebase hosts, so a policy needs a known allowlist.",
+    "impact": "No defence in depth against XSS (see SEC-007), clickjacking of the delete-account and share screens, or MIME sniffing.",
+    "fix": "Add a headers block to teno-web/vercel.json and teno-extension/vercel.json. Ship the CSP as Content-Security-Policy-Report-Only first so nothing breaks, then enforce after checking a preview deploy. Allow: self; style-src self unsafe-inline https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src self data: https://icon.horse; connect-src self https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com; frame-src https://*.firebaseapp.com; frame-ancestors none; base-uri self; object-src none.",
+    "acceptance_criteria": [
+      "Both vercel.json files send X-Content-Type-Options nosniff, Referrer-Policy strict-origin-when-cross-origin, X-Frame-Options DENY and a Permissions-Policy",
+      "The CSP header is present as Report-Only with the allowlist above",
+      "Both files still parse as JSON and keep their rewrites"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-013",
+    "batch": 2,
+    "spec_path": "docs/audit/specs/TASK-013.md",
+    "execute": {
+      "branch": "chore/vercel-security-headers",
+      "base": "master",
+      "commit_message": "chore(web): add security headers to the Vercel config",
+      "files_you_may_touch": [
+        "teno-web/vercel.json",
+        "teno-extension/vercel.json"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/config/vercel.test.js",
+          "cases": [
+            "teno-web/vercel.json has the five security headers and a report-only CSP",
+            "teno-extension/vercel.json has the same",
+            "both keep their rewrites"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "SEC-009",
+    "title": "Ignore service account files and the migration credentials folder",
+    "type": "Liability",
+    "category": "A. Security",
+    "severity": "P2",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      ".gitignore:15",
+      "migrations/data/001_migrate_to_unified_schema.js:5",
+      "migrations/docs/ROLLOUT_PLAN.md:18",
+      "Command: test -e scripts/migration/service-account.json -> absent on the audited checkout. git check-ignore -v scripts/migration/service-account.json -> not ignored."
+    ],
+    "problem": "The migration script and the rollout plan tell the operator to place a Firebase service account key at scripts/migration/service-account.json, but .gitignore has no pattern for it (only .claude/settings.json denies reads of it).",
+    "impact": "One git add -A after running the migration would commit a key that grants full admin access to the production Firestore and Auth.",
+    "fix": "Add service-account*.json, *-adminsdk-*.json, scripts/migration/ and *.pem to the root .gitignore, and add a test in the existing rule-test style.",
+    "acceptance_criteria": [
+      "git check-ignore reports scripts/migration/service-account.json, serviceAccountKey.json style names and teno-adminsdk-x.json as ignored",
+      "The test passes",
+      "No tracked file is affected"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-016",
+    "batch": 3,
+    "spec_path": "docs/audit/specs/TASK-016.md",
+    "execute": {
+      "branch": "chore/ignore-service-accounts",
+      "base": "master",
+      "commit_message": "chore(agents): ignore service account key files",
+      "files_you_may_touch": [
+        ".gitignore"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/config/gitignore.test.js",
+          "cases": [
+            "git check-ignore matches scripts/migration/service-account.json, a file named x-adminsdk-1.json and key.pem",
+            ".env.example is still not ignored"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "SEC-010",
+    "title": "Require a fresh sign-in and a non-revoked token for account deletion",
+    "type": "Liability",
+    "category": "A. Security",
+    "severity": "P2",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/api/delete-account.js:27",
+      "teno-web/src/api/user.js:8",
+      "teno-web/src/pages/SettingsPage.jsx:179"
+    ],
+    "problem": "delete-account only checks that the bearer token is valid. It does not pass checkRevoked, does not check auth_time, and the client only forces a token refresh (which does not re-authenticate). The only confirmation is typing DELETE.",
+    "impact": "A stolen or long-lived session in a browser left open can delete the account and all data irreversibly.",
+    "fix": "Server: verifyIdToken(idToken, true) and reject with 401 {error: \"recent-login-required\"} when auth_time is older than 5 minutes. Client: ask for the current password in the danger zone and reauthenticate with EmailAuthProvider before calling the API.",
+    "acceptance_criteria": [
+      "A token whose auth_time is older than 300 seconds gets 401 recent-login-required",
+      "A revoked token gets 401",
+      "The settings page asks for the password and a wrong password blocks deletion",
+      "npm run lint, test and build pass"
+    ],
+    "depends_on": [
+      "DATA-002"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-044",
+    "batch": 9,
+    "spec_path": "docs/audit/specs/TASK-044.md",
+    "execute": {
+      "branch": "fix/delete-account-reauth",
+      "base": "master",
+      "commit_message": "fix(web): require recent sign-in to delete an account",
+      "files_you_may_touch": [
+        "teno-web/api/delete-account.js",
+        "teno-web/src/api/user.js",
+        "teno-web/src/pages/SettingsPage.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/api/delete-account.reauth.test.js",
+          "cases": [
+            "auth_time 10 minutes old returns 401 recent-login-required and deletes nothing",
+            "revoked token returns 401",
+            "auth_time 1 minute old proceeds"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-039"
+      ]
+    }
+  },
+  {
+    "id": "SEC-011",
+    "title": "Limit failed invite-token attempts per user on /api/joinLabel",
+    "type": "Improvement",
+    "category": "A. Security",
+    "severity": "P2",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/api/joinLabel.js:61",
+      "teno-web/api/joinLabel.js:33",
+      "Command: git grep -niE \"rate|throttle|429\" -- teno-web/api teno-web/vercel.json returns no match."
+    ],
+    "problem": "No endpoint limits requests. joinLabel answers 404 for a wrong token as fast as the caller can send, and any signed-up account can call it.",
+    "impact": "Token guessing (see SEC-005) and cost abuse (each call runs a Firestore query) are unbounded.",
+    "fix": "Add api/_lib/rateLimit.js with a Firestore-backed counter (document rate_limits/{uid}_{bucket}, transaction, Admin SDK only; rules already deny it). In joinLabel, count a failed lookup and answer 429 after 10 failures in 15 minutes.",
+    "acceptance_criteria": [
+      "The 11th failed lookup in 15 minutes returns 429 with a Retry-After header",
+      "A successful join does not count",
+      "The counter document is not readable or writable by clients (rules default deny)",
+      "npm run test passes"
+    ],
+    "depends_on": [
+      "ARCH-003",
+      "API-001"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-049",
+    "batch": 10,
+    "spec_path": "docs/audit/specs/TASK-049.md",
+    "execute": {
+      "branch": "feat/join-label-rate-limit",
+      "base": "master",
+      "commit_message": "feat(web): rate limit failed invite lookups",
+      "files_you_may_touch": [
+        "teno-web/api/_lib/rateLimit.js",
+        "teno-web/api/joinLabel.js"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/api/joinLabel.ratelimit.test.js",
+          "cases": [
+            "10 failures then the 11th call returns 429 with Retry-After",
+            "a stale window resets the counter",
+            "a successful join does not increment the counter"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-033",
+        "TASK-045"
+      ]
+    }
+  },
+  {
+    "id": "BUG-005",
+    "title": "Stop overwriting createdAt with sort positions; use a separate sortKey (web)",
+    "type": "Liability",
+    "category": "B. Data and Privacy",
+    "severity": "P2",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/components/LinkStorer.jsx:316",
+      "teno-web/src/components/LinkStorer.jsx:441",
+      "teno-web/src/components/LinkStorer.jsx:485",
+      "teno-web/src/components/LinkStorer.jsx:521"
+    ],
+    "problem": "createdAt doubles as the manual order key. Unstarring sets it to the epoch, move up and down swap it between neighbours, and reorder writes ISO strings into it. The original creation time is lost on the first reorder, and a Firestore Timestamp becomes a string.",
+    "impact": "Creation dates cannot be shown or trusted, and the mixed Timestamp and string values are why every sort function needs a normaliser.",
+    "fix": "Add teno-web/src/lib/linkOrder.js with getSortKey(link) (numeric sortKey when present, else the old createdAt in ms). Write sortKey (a number) instead of createdAt in unstar, move up, move down and reorder, and sort with getSortKey. The extension follows in BUG-006.",
+    "acceptance_criteria": [
+      "No call in LinkStorer writes createdAt",
+      "Unstar puts the link first in its label group",
+      "Move up and down and drag reorder keep the same visual behaviour",
+      "Links without sortKey sort exactly as before"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-017",
+    "batch": 3,
+    "spec_path": "docs/audit/specs/TASK-017.md",
+    "execute": {
+      "branch": "fix/link-sort-key",
+      "base": "master",
+      "commit_message": "fix(web): keep createdAt intact and sort by sortKey",
+      "files_you_may_touch": [
+        "teno-web/src/lib/linkOrder.js",
+        "teno-web/src/components/LinkStorer.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/lib/linkOrder.test.js",
+          "cases": [
+            "getSortKey prefers sortKey, then Timestamp, ISO string and number createdAt, else 0"
+          ]
+        },
+        {
+          "path": "teno-web/tests/components/LinkStorer.order.test.jsx",
+          "cases": [
+            "unstar updates isFavorite false, favoritedAt null and sortKey 0 and never createdAt",
+            "move up swaps sortKey and never writes createdAt",
+            "reorder writes numeric sortKey values"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "BUG-004",
+    "title": "Unsubscribe the user-profile listener when the user changes or signs out",
+    "type": "Liability",
+    "category": "C. Correctness and Bugs",
+    "severity": "P2",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/App.jsx:99",
+      "teno-web/src/App.jsx:115",
+      "teno-web/src/App.jsx:124"
+    ],
+    "problem": "The onAuthStateChanged callback returns unsubProfile, but Firebase ignores the callback return value, so the users/{uid} snapshot listener is never removed. Every sign-in adds another listener and the old ones keep writing teno_session into localStorage.",
+    "impact": "After sign-out and sign-in as another user, a stale listener for the first user can still write that user's profile (name, email, preferences) into localStorage and into userProfile state. It also leaks listeners and reads.",
+    "fix": "Hold the unsubscribe function in a variable of the effect, call it before subscribing again and on sign-out, and in the effect cleanup.",
+    "acceptance_criteria": [
+      "A second sign-in unsubscribes the first profile listener",
+      "Sign-out unsubscribes it",
+      "Unmounting App unsubscribes it"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-018",
+    "batch": 3,
+    "spec_path": "docs/audit/specs/TASK-018.md",
+    "execute": {
+      "branch": "fix/profile-listener-leak",
+      "base": "master",
+      "commit_message": "fix(web): unsubscribe the profile listener on auth change",
+      "files_you_may_touch": [
+        "teno-web/src/App.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/App.profileListener.test.jsx",
+          "cases": [
+            "signing in twice unsubscribes the first profile listener",
+            "signing out unsubscribes the profile listener and clears teno_session",
+            "unmount unsubscribes both listeners"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "BUG-006",
+    "title": "Use sortKey in the extension LinkStorer and align the favorite timestamp type",
+    "type": "Inconsistency",
+    "category": "C. Correctness and Bugs",
+    "severity": "P2",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "teno-extension/src/components/LinkStorer.jsx:382",
+      "teno-extension/src/components/LinkStorer.jsx:487",
+      "teno-extension/src/components/LinkStorer.jsx:257",
+      "teno-web/src/components/LinkStorer.jsx:308"
+    ],
+    "problem": "The extension has the same createdAt overwrite as the web app, and it stamps favoritedAt with serverTimestamp while the web app writes an ISO string.",
+    "impact": "The same link can carry a Timestamp or a string in the same field depending on which client touched it last.",
+    "fix": "After BUG-005 apply the same sortKey change in teno-extension LinkStorer through the shared lib/linkOrder.js. The favoritedAt type is aligned to serverTimestamp in the web by INC-003 (the sort helpers already accept both).",
+    "acceptance_criteria": [
+      "No createdAt write remains in the extension LinkStorer",
+      "Extension lint and build pass",
+      "Web tests pass"
+    ],
+    "depends_on": [
+      "BUG-005"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-020",
+    "batch": 4,
+    "spec_path": "docs/audit/specs/TASK-020.md",
+    "execute": {
+      "branch": "fix/extension-link-sort-key",
+      "base": "master",
+      "commit_message": "fix(extension): keep createdAt intact and sort by sortKey",
+      "files_you_may_touch": [
+        "teno-extension/src/components/LinkStorer.jsx"
+      ],
+      "tests_to_write_first": [],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-extension && npm run lint",
+        "cd teno-extension && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-017"
+      ]
+    }
+  },
+  {
+    "id": "BUG-007",
+    "title": "Record link clicks for cart items on the right path",
+    "type": "Liability",
+    "category": "C. Correctness and Bugs",
+    "severity": "P2",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/App.jsx:219",
+      "teno-web/src/App.jsx:223",
+      "teno-web/src/pages/DashboardPage.jsx:48",
+      "teno-web/src/lib/db.js:532"
+    ],
+    "problem": "recordLinkOpen ignores collectionName and always calls updateLink, so a click on a cart item updates a document in the links collection with the cart item id. That document does not exist, updateDoc rejects, and the error is only logged.",
+    "impact": "Click counts for cart items are never stored (Settings stats read clickCount from cartItems) and every cart click logs an error.",
+    "fix": "Call dbApi.updateEntry(collectionName, link.id, ...) in both Apps.",
+    "acceptance_criteria": [
+      "Opening a cart item updates users/{uid}/cart_items/{id} clickCount",
+      "Opening a link still updates the link",
+      "No error is logged for cart clicks"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-021",
+    "batch": 4,
+    "spec_path": "docs/audit/specs/TASK-021.md",
+    "execute": {
+      "branch": "fix/cart-click-count-path",
+      "base": "master",
+      "commit_message": "fix(web): count cart clicks on the cart path",
+      "files_you_may_touch": [
+        "teno-web/src/App.jsx",
+        "teno-extension/src/App.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/App.recordLinkOpen.test.jsx",
+          "cases": [
+            "an open from collection cart_items calls updateEntry with cart_items",
+            "an open from saved_links calls updateEntry with saved_links"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build",
+        "cd teno-extension && npm run lint",
+        "cd teno-extension && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "BUG-008",
+    "title": "Create the user profile safely so accepting the terms cannot fail on a missing document",
+    "type": "Liability",
+    "category": "C. Correctness and Bugs",
+    "severity": "P2",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/api/user.js:82",
+      "teno-web/src/components/TermsAgreementModal.jsx:18",
+      "teno-web/src/App.jsx:109",
+      "teno-web/src/pages/LoginPage.jsx:110"
+    ],
+    "problem": "Sign-up creates the Auth user, then updates the profile, then writes users/{uid}. If the last write fails the account exists with no document; App then treats the profile as agreed_to_terms false, and the modal calls updateDoc, which fails on a missing document. The user is stuck behind an unclosable modal.",
+    "impact": "A failed or interrupted sign-up leaves an account that cannot get past the terms modal.",
+    "fix": "Use setDoc(ref, fields, { merge: true }) in TermsAgreementModal and acceptTermsAndConditions so they create the document when it is missing, and write uid, email and name in that call.",
+    "acceptance_criteria": [
+      "Accepting the terms for a user without a profile document creates it",
+      "Accepting for an existing profile keeps other fields",
+      "The modal shows an error text when the write fails"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-022",
+    "batch": 4,
+    "spec_path": "docs/audit/specs/TASK-022.md",
+    "execute": {
+      "branch": "fix/terms-accept-missing-profile",
+      "base": "master",
+      "commit_message": "fix(web): accept terms with merge so a missing profile is created",
+      "files_you_may_touch": [
+        "teno-web/src/api/user.js",
+        "teno-web/src/components/TermsAgreementModal.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/components/TermsAgreementModal.test.jsx",
+          "cases": [
+            "accept calls setDoc with merge true and the uid",
+            "a rejected write shows the error text and re-enables the button"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "BUG-009",
+    "title": "Remove the extension migrateExistingData that queries whole root collections at every login",
+    "type": "Liability",
+    "category": "C. Correctness and Bugs",
+    "severity": "P2",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "teno-extension/src/App.jsx:179",
+      "teno-extension/src/App.jsx:184",
+      "teno-extension/src/App.jsx:78",
+      "firestore.rules:139"
+    ],
+    "problem": "On every sign-in the extension reads the entire root saved_links, cart_items and reminders collections without a filter. Firestore rules are not filters, so these reads are rejected (saved_links has no rule at all), the error is logged and the work repeats on every login.",
+    "impact": "One failed round trip per collection per login, console noise, and the sync code reads like a data migration that never worked.",
+    "fix": "Delete migrateExistingData and its call, and the unused imports (getDocs, writeBatch, query, collection) if nothing else uses them.",
+    "acceptance_criteria": [
+      "No query without a user filter remains in the extension App",
+      "No permission-denied error on sign-in",
+      "Extension lint and build pass"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-025",
+    "batch": 5,
+    "spec_path": "docs/audit/specs/TASK-025.md",
+    "execute": {
+      "branch": "fix/extension-remove-legacy-migration",
+      "base": "master",
+      "commit_message": "fix(extension): remove the legacy migration at login",
+      "files_you_may_touch": [
+        "teno-extension/src/App.jsx"
+      ],
+      "tests_to_write_first": [],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-extension && npm run lint",
+        "cd teno-extension && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "BUG-010",
+    "title": "Do not send labelId and memberUids when updating an existing prompt",
+    "type": "Liability",
+    "category": "C. Correctness and Bugs",
+    "severity": "P2",
+    "effort": "S",
+    "confidence": "Medium",
+    "evidence": [
+      "teno-web/src/components/PromptsTab.jsx:116",
+      "teno-web/src/components/PromptsTab.jsx:121",
+      "firestore.rules:87"
+    ],
+    "problem": "handleSavePrompt builds one payload for create and update. On update it includes labelId and memberUids from the parent label found by the label name typed in the form. The rules forbid changing labelId and memberUids on an existing item, so editing a prompt and typing a different shared label name fails, and a stale local memberUids list can differ in order from the stored one.",
+    "impact": "Saving fails with a generic \"Failed to save prompt\" toast for prompts that were moved to or edited under another label.",
+    "fix": "Add labelId and memberUids to the payload only when creating (no data.id). On update send only title, content, label, versions and currentVersionId.",
+    "acceptance_criteria": [
+      "An update call payload has no labelId or memberUids",
+      "A create call under a shared label keeps both",
+      "Existing PromptsTab tests pass"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-023",
+    "batch": 4,
+    "spec_path": "docs/audit/specs/TASK-023.md",
+    "execute": {
+      "branch": "fix/prompt-update-payload",
+      "base": "master",
+      "commit_message": "fix(prompts): do not resend label membership on prompt updates",
+      "files_you_may_touch": [
+        "teno-web/src/components/PromptsTab.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/components/PromptsTab.payload.test.jsx",
+          "cases": [
+            "editing a prompt calls updatePrompt without labelId or memberUids",
+            "creating under a shared label calls addPrompt with labelId and memberUids"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "BUG-011",
+    "title": "Make prompt version writes atomic and bounded",
+    "type": "Liability",
+    "category": "C. Correctness and Bugs",
+    "severity": "P2",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/lib/db.js:309",
+      "teno-web/src/lib/db.js:319",
+      "teno-web/src/lib/db.js:328"
+    ],
+    "problem": "addPromptVersion builds the new array from versions the caller read earlier and writes the whole array. Two collaborators saving at once overwrite each other, and a stale tab drops versions. Every version holds its full text inside the one prompt document, which is limited to 1 MiB, and nothing caps the count.",
+    "impact": "Prompt history is lost in shared labels, and a long-lived prompt eventually cannot be saved.",
+    "fix": "Read the current document inside runTransaction, append the new version, and refuse to add past 200 versions with a clear error. Do the same for restore. The rules side is DB-002.",
+    "acceptance_criteria": [
+      "Two concurrent addPromptVersion calls produce both versions",
+      "The 201st version is refused with an error message",
+      "restorePromptVersion reads versions from the stored document"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-026",
+    "batch": 5,
+    "spec_path": "docs/audit/specs/TASK-026.md",
+    "execute": {
+      "branch": "fix/prompt-versions-transaction",
+      "base": "master",
+      "commit_message": "fix(prompts): append prompt versions in a transaction",
+      "files_you_may_touch": [
+        "teno-web/src/lib/db.js"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/lib/db.versions.test.js",
+          "cases": [
+            "addPromptVersion reads inside a transaction and appends to the stored versions",
+            "a stored list of 200 versions rejects with Version limit reached",
+            "restorePromptVersion uses the stored versions, not the argument"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "ERR-001",
+    "title": "Add an error boundary so a render error does not blank the whole app",
+    "type": "Improvement",
+    "category": "D. Error Handling and Resilience",
+    "severity": "P2",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "Command: git grep -nE \"ErrorBoundary|componentDidCatch|getDerivedStateFromError\" -- teno-web/src teno-extension/src returns no match.",
+      "teno-web/src/main.jsx:14",
+      "teno-extension/src/main.jsx:8"
+    ],
+    "problem": "There is no error boundary. An exception while rendering any component unmounts the whole React tree.",
+    "impact": "One bad document (for example a null where a string is expected) shows a blank page to the user, in the popup as well.",
+    "fix": "Add teno-web/src/components/ErrorBoundary.jsx (class component with fallback text and a reload button) and wrap App in both main.jsx files.",
+    "acceptance_criteria": [
+      "A child that throws renders the fallback instead of an empty page",
+      "The fallback has a reload button",
+      "Both apps wrap App"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-027",
+    "batch": 5,
+    "spec_path": "docs/audit/specs/TASK-027.md",
+    "execute": {
+      "branch": "feat/error-boundary",
+      "base": "master",
+      "commit_message": "feat(web): add an error boundary",
+      "files_you_may_touch": [
+        "teno-web/src/components/ErrorBoundary.jsx",
+        "teno-web/src/main.jsx",
+        "teno-extension/src/main.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/components/ErrorBoundary.test.jsx",
+          "cases": [
+            "renders children when nothing throws",
+            "renders the fallback with a reload button when a child throws"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build",
+        "cd teno-extension && npm run lint",
+        "cd teno-extension && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "ERR-002",
+    "title": "Handle failures when adding links and reminders and when the share modal saves",
+    "type": "Liability",
+    "category": "D. Error Handling and Resilience",
+    "severity": "P2",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/components/LinkStorer.jsx:254",
+      "teno-web/src/components/Reminders.jsx:63",
+      "teno-web/src/components/ShareModal.jsx:187",
+      "teno-web/src/components/ShareModal.jsx:206",
+      "teno-web/src/components/PromptsTab.jsx:147"
+    ],
+    "problem": "handleSubmit in LinkStorer and Reminders awaits the write with no try/catch, so a permission or network error is an unhandled rejection, isSubmitting stays true, and the form stays disabled. ShareModal toggle and role changes and the prompt delete only log to the console and show nothing.",
+    "impact": "Users see a stuck form or no reaction, with no message. This is the usual state for an offline or denied write.",
+    "fix": "Wrap those writes in try/catch/finally, reset isSubmitting in finally, and show a role=\"alert\" message. Use the toast in PromptsTab and an inline message in the others.",
+    "acceptance_criteria": [
+      "A rejected add keeps the typed text, re-enables the button and shows an error",
+      "A rejected toggle or role change shows an error in the modal",
+      "A rejected prompt delete shows the toast"
+    ],
+    "depends_on": [
+      "SEC-001"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-028",
+    "batch": 5,
+    "spec_path": "docs/audit/specs/TASK-028.md",
+    "execute": {
+      "branch": "fix/surface-write-errors",
+      "base": "master",
+      "commit_message": "fix(web): show errors when writes fail",
+      "files_you_may_touch": [
+        "teno-web/src/components/LinkStorer.jsx",
+        "teno-web/src/components/Reminders.jsx",
+        "teno-web/src/components/ShareModal.jsx",
+        "teno-web/src/components/PromptsTab.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/components/writeErrors.test.jsx",
+          "cases": [
+            "LinkStorer add form shows an error and re-enables the button when addEntry rejects",
+            "Reminders add form does the same for addReminder",
+            "ShareModal shows an error when updateLabel rejects",
+            "PromptsTab shows a toast when deletePrompt rejects"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-004"
+      ]
+    }
+  },
+  {
+    "id": "ARCH-004",
+    "title": "Share the App helper functions that web and extension both copy",
+    "type": "Inconsistency",
+    "category": "E. Inconsistencies",
+    "severity": "P2",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/App.jsx:29",
+      "teno-extension/src/App.jsx:22",
+      "teno-web/src/App.jsx:46",
+      "teno-extension/src/App.jsx:39",
+      "Command: diff of teno-web and teno-extension Timer.jsx shows 0 differing lines; typingCaret.js and firebase.js are identical; Terminal.jsx differs in 35 lines."
+    ],
+    "problem": "toTimestamp, sortLinks, sortCartItems, sortReminders, formatTimerMs and normalizeText exist twice, byte for byte. Timer.jsx, typingCaret.js and firebase.js are also duplicated (not changed here).",
+    "impact": "A fix in one app (such as BUG-005) must be repeated by hand in the other and drifts.",
+    "fix": "Move the six helpers into teno-web/src/lib/appHelpers.js (shared through the symlink) and import them in both App.jsx files.",
+    "acceptance_criteria": [
+      "Both App.jsx files import the helpers and define none of them",
+      "Behaviour and tests unchanged"
+    ],
+    "depends_on": [
+      "BUG-004",
+      "BUG-007",
+      "BUG-009"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-029",
+    "batch": 6,
+    "spec_path": "docs/audit/specs/TASK-029.md",
+    "execute": {
+      "branch": "chore/share-app-helpers",
+      "base": "master",
+      "commit_message": "chore(web): share the app helper functions with the extension",
+      "files_you_may_touch": [
+        "teno-web/src/lib/appHelpers.js",
+        "teno-web/src/App.jsx",
+        "teno-extension/src/App.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/lib/appHelpers.test.js",
+          "cases": [
+            "toTimestamp handles Timestamp, number, ISO string and null",
+            "sortLinks puts favorites first then oldest first",
+            "formatTimerMs formats 3723450 as 01:02:03.45"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build",
+        "cd teno-extension && npm run lint",
+        "cd teno-extension && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-018",
+        "TASK-021",
+        "TASK-025"
+      ]
+    }
+  },
+  {
+    "id": "INC-001",
+    "title": "Apply the same password policy on sign-up and in the settings page",
+    "type": "Inconsistency",
+    "category": "E. Inconsistencies",
+    "severity": "P2",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/pages/LoginPage.jsx:31-37",
+      "teno-web/src/pages/SettingsPage.jsx:126",
+      "Command: git grep -n \"isStrongPassword\" -- teno-extension/src returns no match; the extension sign-up checks are separate."
+    ],
+    "problem": "Sign-up demands upper, lower, digit and special character; changing the password in settings accepts any 8 characters.",
+    "impact": "A user can replace a strong password with a weak one, and the policy is not enforced by the server either.",
+    "fix": "Move isStrongPassword and its message into teno-web/src/lib/password.js and use it in LoginPage and SettingsPage (and the extension pages through the symlink).",
+    "acceptance_criteria": [
+      "One function and one message are used in all three places",
+      "Changing the password to abcdefgh is rejected"
+    ],
+    "depends_on": [
+      "LEGAL-001",
+      "SEC-010"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-050",
+    "batch": 10,
+    "spec_path": "docs/audit/specs/TASK-050.md",
+    "execute": {
+      "branch": "fix/shared-password-policy",
+      "base": "master",
+      "commit_message": "fix(web): share one password policy",
+      "files_you_may_touch": [
+        "teno-web/src/lib/password.js",
+        "teno-web/src/pages/LoginPage.jsx",
+        "teno-web/src/pages/SettingsPage.jsx",
+        "teno-extension/src/pages/LoginPage.jsx",
+        "teno-extension/src/pages/SettingsPage.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/lib/password.test.js",
+          "cases": [
+            "abcdefgh is rejected",
+            "Abcdef1! is accepted",
+            "a 7 character strong string is rejected"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build",
+        "cd teno-extension && npm run lint",
+        "cd teno-extension && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-024",
+        "TASK-044"
+      ]
+    }
+  },
+  {
+    "id": "ARCH-001",
+    "title": "Delete the unmounted shared-label components and the dead status branches",
+    "type": "Improvement",
+    "category": "F. Architecture and Maintainability",
+    "severity": "P2",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/components/SharedLabelsTab.jsx:2",
+      "Command: git grep -n SharedLabelsTab -- teno-web/src returns only its own file, so no route or page mounts it.",
+      "teno-web/src/components/SharedLabelGroup.jsx:7",
+      "teno-web/src/components/MembersModal.jsx:36",
+      "Command: ls teno-web/api shows delete-account.js, joinLabel.js, removeMember.js only (no getUserProfiles).",
+      "teno-web/src/pages/JoinSharedLabelPage.jsx:102",
+      "Command: npm run test:coverage shows 0% for SharedLabelGroup, SharedLabelsTab, MembersModal and GenerateInvite."
+    ],
+    "problem": "SharedLabelsTab, SharedLabelGroup, MembersModal and GenerateInvite (about 940 lines) are not reachable from any route. They use the legacy schema, call /api/getUserProfiles which does not exist, and implement a pendingMembers approval flow that joinLabel no longer creates. JoinSharedLabelPage also has a status branch that can never run.",
+    "impact": "Dead code with live-looking security flows (the same SEC-001 mistake exists in it) misleads maintainers and audits and keeps old invite generation code around.",
+    "fix": "Delete the four component files and the dead branch in JoinSharedLabelPage.",
+    "acceptance_criteria": [
+      "The four files are gone and the build passes",
+      "No import of them remains",
+      "JoinSharedLabelPage has no \"Access requested\" branch"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-030",
+    "batch": 6,
+    "spec_path": "docs/audit/specs/TASK-030.md",
+    "execute": {
+      "branch": "chore/remove-dead-shared-components",
+      "base": "master",
+      "commit_message": "chore(web): remove unmounted shared label components",
+      "files_you_may_touch": [
+        "teno-web/src/components/SharedLabelsTab.jsx",
+        "teno-web/src/components/SharedLabelGroup.jsx",
+        "teno-web/src/components/MembersModal.jsx",
+        "teno-web/src/components/GenerateInvite.jsx",
+        "teno-web/src/pages/JoinSharedLabelPage.jsx"
+      ],
+      "tests_to_write_first": [],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "PERF-001",
+    "title": "Stop re-rendering the whole app 25 times a second while the timer runs",
+    "type": "Improvement",
+    "category": "G. Performance",
+    "severity": "P2",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/App.jsx:203",
+      "teno-web/src/App.jsx:419",
+      "teno-web/src/App.jsx:199"
+    ],
+    "problem": "While a timer runs, App sets timerDisplayMs every 40 ms, which re-renders App and every child, and builds a new timerApi object each time. The display is needed only on the timer tab and in the terminal.",
+    "impact": "Continuous CPU and battery use while a timer runs in the background tab or while the user works in other tabs.",
+    "fix": "Use a 40 ms interval only while the timer tab or the terminal is visible and a 1000 ms interval otherwise (enough to end a countdown), and memoise timerApi with useMemo.",
+    "acceptance_criteria": [
+      "While running on another tab the interval is 1000 ms",
+      "On the timer tab or with the terminal open it is 40 ms",
+      "timerApi is memoised"
+    ],
+    "depends_on": [
+      "BUG-004",
+      "BUG-007",
+      "ARCH-004"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-035",
+    "batch": 7,
+    "spec_path": "docs/audit/specs/TASK-035.md",
+    "execute": {
+      "branch": "perf/timer-tick-rate",
+      "base": "master",
+      "commit_message": "perf(web): slow the timer tick when it is not visible",
+      "files_you_may_touch": [
+        "teno-web/src/App.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/App.timerTick.test.jsx",
+          "cases": [
+            "with a running timer on the links tab the interval delay is 1000",
+            "with the timer tab active the delay is 40"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-018",
+        "TASK-021",
+        "TASK-029"
+      ]
+    }
+  },
+  {
+    "id": "TEST-001",
+    "title": "Make the coverage gate real: set achievable thresholds and run them in CI",
+    "type": "Inconsistency",
+    "category": "H. Testing",
+    "severity": "P2",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/vite.config.js:50-55",
+      "Command: npm run test:coverage -> statements 39.77%, branches 33.99%, functions 38.15%, lines 41.35%; \"ERROR: Coverage for lines (41.35%) does not meet global threshold (100%)\", exit 1.",
+      ".github/workflows/ci.yml:53",
+      "Command: 0% coverage for App.jsx, api/delete-account.js, src/api/user.js, ShareModal, Reminders, LoginPage, SettingsPage, DashboardPage, JoinSharedLabelPage."
+    ],
+    "problem": "The config demands 100% coverage but the real number is about 41% and CI runs plain npm run test, so the gate is never evaluated. AGENTS-level docs mention 100% as if it holds. The most critical files (auth, deletion, sharing, settings) have no tests at all.",
+    "impact": "Nothing stops coverage from falling, and the 100% figure tells contributors the code is covered.",
+    "fix": "Set thresholds to the current values rounded down (lines 41, statements 39, functions 38, branches 33), run test:coverage in CI instead of test, and add coverage/ to .gitignore (the folder is created untracked by a coverage run). Raise the numbers as the TEST and fix tasks land.",
+    "acceptance_criteria": [
+      "npm run test:coverage exits 0",
+      "CI runs test:coverage",
+      "coverage/ is ignored by git"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-031",
+    "batch": 6,
+    "spec_path": "docs/audit/specs/TASK-031.md",
+    "execute": {
+      "branch": "chore/coverage-gate",
+      "base": "master",
+      "commit_message": "chore(web): set realistic coverage thresholds and enforce them",
+      "files_you_may_touch": [
+        "teno-web/vite.config.js",
+        ".github/workflows/ci.yml",
+        "teno-web/.gitignore"
+      ],
+      "tests_to_write_first": [],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build",
+        "cd teno-web && npm run test:coverage"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "TEST-002",
+    "title": "Add tests for the settings page: password change and account deletion",
+    "type": "Improvement",
+    "category": "H. Testing",
+    "severity": "P2",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "Command: npm run test:coverage -> pages/SettingsPage.jsx 0% (586 lines).",
+      "teno-web/src/pages/SettingsPage.jsx:111",
+      "teno-web/src/pages/SettingsPage.jsx:178"
+    ],
+    "problem": "The page that changes passwords, deletes accounts and gates the admin panel has no test.",
+    "impact": "Regressions in the destructive flow (SEC-010, DATA-001) would ship unnoticed.",
+    "fix": "Add tests that render SettingsPage with mocked auth, user api and theme providers and cover the password and deletion flows.",
+    "acceptance_criteria": [
+      "The test file passes",
+      "SettingsPage statements coverage is at least 60%"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-032",
+    "batch": 6,
+    "spec_path": "docs/audit/specs/TASK-032.md",
+    "execute": {
+      "branch": "test/settings-page",
+      "base": "master",
+      "commit_message": "test(web): cover the settings page flows",
+      "files_you_may_touch": [
+        "teno-web/tests/pages/SettingsPage.test.jsx"
+      ],
+      "tests_to_write_first": [],
+      "tests_written_by_executor": [
+        {
+          "path": "teno-web/tests/pages/SettingsPage.test.jsx",
+          "cases": [
+            "empty password fields show an error",
+            "mismatched new passwords show an error",
+            "new password under 8 characters shows an error",
+            "valid input reauthenticates and updates the password",
+            "the delete button stays disabled until DELETE is typed",
+            "a failed delete shows an error and re-enables the button"
+          ]
+        }
+      ],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "CI-003",
+    "title": "Add a secret scan and a dependency audit to CI",
+    "type": "Improvement",
+    "category": "J. Build, CI/CD, and Deploy",
+    "severity": "P2",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      ".github/workflows/ci.yml:15",
+      "Command: npm audit exits 1 in both apps (see DEP-001) and nothing in CI runs it. History contains committed Firebase web config (see SEC-002)."
+    ],
+    "problem": "CI runs lint, test and build only. A committed key or a new high advisory is not caught.",
+    "impact": "The same leak and the same vulnerabilities can come back unnoticed.",
+    "fix": "Add a job that runs gitleaks with a config that allows the already-public Firebase web key pattern in history, and a step that runs npm audit --audit-level=high in both apps.",
+    "acceptance_criteria": [
+      "CI has a gitleaks step and two audit steps",
+      "The job fails when a private key pattern is added"
+    ],
+    "depends_on": [
+      "DEP-001"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-036",
+    "batch": 7,
+    "spec_path": "docs/audit/specs/TASK-036.md",
+    "execute": {
+      "branch": "ci/secret-scan-and-audit",
+      "base": "master",
+      "commit_message": "ci(agents): scan for secrets and audit dependencies",
+      "files_you_may_touch": [
+        ".github/workflows/ci.yml",
+        ".gitleaks.toml"
+      ],
+      "tests_to_write_first": [],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-011"
+      ]
+    }
+  },
+  {
+    "id": "ARCH-003",
+    "title": "Share one Firebase Admin initialiser across the API functions and fail clearly when it is misconfigured",
+    "type": "Improvement",
+    "category": "K. Configuration",
+    "severity": "P2",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/api/joinLabel.js:11",
+      "teno-web/api/removeMember.js:11",
+      "teno-web/api/delete-account.js:6",
+      "teno-web/api/joinLabel.js:1",
+      "teno-web/package.json:37",
+      "teno-web/api/removeMember.js:20",
+      "teno-web/api/joinLabel.js:88"
+    ],
+    "problem": "Three functions repeat the same init block. When FIREBASE_SERVICE_ACCOUNT is missing or invalid the error is only logged and every request then fails later with a generic 500. delete-account uses the default firebase-admin import while the others use the modular one. dotenv is a devDependency imported at run time, and CHUNK_SIZE is defined twice.",
+    "impact": "A misconfigured deploy gives no clear signal. dotenv works on Vercel only because dev dependencies are installed at build time.",
+    "fix": "Create api/_lib/admin.js that validates and parses the variable once, throws a clear error without printing its value, and exports getAdminAuth, getAdminDb and FieldValue. Handlers return 500 {error: \"Server misconfigured\"} when it throws. Remove dotenv from the handlers and from devDependencies and move CHUNK_SIZE into the helper.",
+    "acceptance_criteria": [
+      "A missing or invalid variable returns 500 Server misconfigured and logs the problem without the value",
+      "The three handlers import the helper and no longer import dotenv",
+      "dotenv is no longer used by api code",
+      "Existing API tests pass"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-033",
+    "batch": 6,
+    "spec_path": "docs/audit/specs/TASK-033.md",
+    "execute": {
+      "branch": "chore/api-shared-admin-init",
+      "base": "master",
+      "commit_message": "chore(web): share the Firebase Admin initialiser",
+      "files_you_may_touch": [
+        "teno-web/api/_lib/admin.js",
+        "teno-web/api/joinLabel.js",
+        "teno-web/api/removeMember.js",
+        "teno-web/api/delete-account.js",
+        "teno-web/package.json"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/api/admin-init.test.js",
+          "cases": [
+            "a missing variable makes the handlers return 500 Server misconfigured",
+            "invalid JSON makes the handlers return 500 and the logged message does not contain the variable value",
+            "a valid variable initialises once"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "CFG-001",
+    "title": "Fail early with a clear message when the Firebase client config is missing",
+    "type": "Improvement",
+    "category": "K. Configuration",
+    "severity": "P2",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/firebase.js:5-13",
+      "teno-extension/src/firebase.js:5-13",
+      "teno-web/.env.example:1"
+    ],
+    "problem": "firebase.js initialises the app from import.meta.env values with no check. A missing variable produces auth/invalid-api-key or a blank page at run time. Both firebase.js files are byte-identical copies.",
+    "impact": "A new contributor or a misconfigured preview deploy gets an obscure error.",
+    "fix": "Add teno-web/src/lib/firebaseConfig.js with requireFirebaseConfig(env) that lists the missing required names (apiKey, authDomain, projectId, appId) and throws one clear error. Use it in both firebase.js files.",
+    "acceptance_criteria": [
+      "A missing VITE_FIREBASE_API_KEY throws an error naming it",
+      "No value is printed in the error",
+      "Both apps build"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-037",
+    "batch": 7,
+    "spec_path": "docs/audit/specs/TASK-037.md",
+    "execute": {
+      "branch": "fix/firebase-config-check",
+      "base": "master",
+      "commit_message": "fix(web): check the Firebase config at start up",
+      "files_you_may_touch": [
+        "teno-web/src/lib/firebaseConfig.js",
+        "teno-web/src/firebase.js",
+        "teno-extension/src/firebase.js"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/lib/firebaseConfig.test.js",
+          "cases": [
+            "missing api key names VITE_FIREBASE_API_KEY in the error",
+            "all four required values present returns the config",
+            "the error never contains a value"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build",
+        "cd teno-extension && npm run lint",
+        "cd teno-extension && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "CFG-002",
+    "title": "Document and script how the admin custom claim is granted",
+    "type": "Inconsistency",
+    "category": "K. Configuration",
+    "severity": "P2",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/pages/SettingsPage.jsx:51",
+      "firestore.rules:26",
+      "Command: git grep -n \"setCustomUserClaims\" -- . returns no match outside vendored skills, so no script grants the claim."
+    ],
+    "problem": "The admin panel is shown to the user whose uid equals VITE_ADMIN_UID (a client bundle value), but the rules allow feature flag writes only for tokens with the admin custom claim. Nothing in the repo sets that claim.",
+    "impact": "The toggles show but their writes fail with permission-denied, and the failure is only logged (FeatureFlagContext.setFlag).",
+    "fix": "Add scripts/set-admin-claim.js (Admin SDK, reads FIREBASE_SERVICE_ACCOUNT from the environment, takes a uid, supports --dry-run, never run by the audit) and a short section in README. Show an error message in the admin panel when setFlag fails.",
+    "acceptance_criteria": [
+      "The script sets {admin: true} for a uid and supports --dry-run",
+      "README explains the one-time grant and token refresh",
+      "The admin panel shows an error when a flag write is denied"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-038",
+    "batch": 7,
+    "spec_path": "docs/audit/specs/TASK-038.md",
+    "execute": {
+      "branch": "feat/admin-claim-script",
+      "base": "master",
+      "commit_message": "feat(firebase): add a script to grant the admin claim",
+      "files_you_may_touch": [
+        "scripts/set-admin-claim.js",
+        "README.md"
+      ],
+      "tests_to_write_first": [],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build",
+        "node --check scripts/set-admin-claim.js"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "OBS-001",
+    "title": "Add a health endpoint and structured JSON logs with a request id to the API",
+    "type": "Improvement",
+    "category": "L. Observability",
+    "severity": "P2",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "Command: ls teno-web/api shows no health endpoint.",
+      "teno-web/api/joinLabel.js:138",
+      "teno-web/api/delete-account.js:74",
+      "Command: git grep -nE \"Sentry|logger|requestId|x-request-id\" -- teno-web returns no match."
+    ],
+    "problem": "API errors are free-text console.error lines with no request id, no uid and no endpoint name. There is no health check and no error tracking in the client.",
+    "impact": "A user report (\"my account deletion failed\") cannot be traced to a log line, and an outage is noticed only when someone complains.",
+    "fix": "Add api/health.js returning {status:\"ok\"} and api/_lib/log.js that writes one JSON line per event with level, event, requestId (x-vercel-id or a random id), uid and message. Use it in the three handlers and return the request id in error responses as requestId.",
+    "acceptance_criteria": [
+      "GET /api/health returns 200 {status: \"ok\"}",
+      "Handler errors are logged as one JSON line with requestId and uid",
+      "Error responses include requestId"
+    ],
+    "depends_on": [
+      "ARCH-003",
+      "DATA-002",
+      "API-001",
+      "SEC-010",
+      "SEC-011"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-054",
+    "batch": 11,
+    "spec_path": "docs/audit/specs/TASK-054.md",
+    "execute": {
+      "branch": "feat/api-health-and-logs",
+      "base": "master",
+      "commit_message": "feat(web): add a health endpoint and structured API logs",
+      "files_you_may_touch": [
+        "teno-web/api/health.js",
+        "teno-web/api/_lib/log.js",
+        "teno-web/api/joinLabel.js",
+        "teno-web/api/removeMember.js",
+        "teno-web/api/delete-account.js"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/api/health.test.js",
+          "cases": [
+            "GET returns 200 with status ok",
+            "POST returns 405"
+          ]
+        },
+        {
+          "path": "teno-web/tests/api/logging.test.js",
+          "cases": [
+            "a failing joinLabel call logs one JSON line with requestId and no token",
+            "the 500 body contains requestId"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-033",
+        "TASK-039",
+        "TASK-045",
+        "TASK-044",
+        "TASK-049"
+      ]
+    }
+  },
+  {
+    "id": "UX-001",
+    "title": "Label the login and sign-up fields and add autocomplete attributes",
+    "type": "Improvement",
+    "category": "M. Frontend, UX, and Accessibility",
+    "severity": "P2",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/pages/LoginPage.jsx:174",
+      "Command: git grep -nE \"<label|htmlFor|aria-label|autoComplete\" -- teno-web/src/pages/LoginPage.jsx returns no match.",
+      "teno-web/src/pages/LoginPage.jsx:75"
+    ],
+    "problem": "The five inputs on the login page have only placeholders: no label, aria-label or autocomplete attribute. The password reset message claims the link is valid for 5 minutes, which is a project console setting not defined in the repo.",
+    "impact": "Screen readers announce unnamed fields, and password managers do not fill or offer to save reliably.",
+    "fix": "Add aria-label to every input and autoComplete (name, username/email, current-password, new-password). Remove the hard-coded validity claim or make it generic.",
+    "acceptance_criteria": [
+      "Every input on the login page has an accessible name",
+      "Sign-in uses current-password and register uses new-password",
+      "No claim of \"5 minutes\" remains"
+    ],
+    "depends_on": [
+      "LEGAL-001"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-040",
+    "batch": 8,
+    "spec_path": "docs/audit/specs/TASK-040.md",
+    "execute": {
+      "branch": "fix/login-form-a11y",
+      "base": "master",
+      "commit_message": "fix(web): label the login form fields",
+      "files_you_may_touch": [
+        "teno-web/src/pages/LoginPage.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/pages/LoginPage.a11y.test.jsx",
+          "cases": [
+            "every textbox is found by getByRole with a name",
+            "password inputs carry the right autocomplete values"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-024"
+      ]
+    }
+  },
+  {
+    "id": "UX-002",
+    "title": "Give the modals dialog semantics, Escape to close and focus handling",
+    "type": "Improvement",
+    "category": "M. Frontend, UX, and Accessibility",
+    "severity": "P2",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "Command: git grep -nE \"role=\\\"dialog\\\"|aria-modal\" -- teno-web/src returns only PromptEditorModal.jsx:241-242.",
+      "teno-web/src/components/ShareModal.jsx:284",
+      "teno-web/src/components/ConfirmModal.jsx:15",
+      "teno-web/src/components/TermsAgreementModal.jsx:30"
+    ],
+    "problem": "ShareModal, ConfirmModal and TermsAgreementModal have no role dialog, no aria-modal, no accessible name, no Escape handling and do not move or restore focus.",
+    "impact": "Keyboard and screen reader users cannot use or leave the dialogs reliably.",
+    "fix": "Add teno-web/src/lib/useDialog.js (Escape handler, focus the dialog on open, restore focus on close) and apply role, aria-modal and aria-labelledby in the three modals. TermsAgreementModal does not close on Escape because consent is mandatory.",
+    "acceptance_criteria": [
+      "The three modals expose role dialog with an accessible name",
+      "Escape closes ShareModal and ConfirmModal",
+      "Focus returns to the opener after close"
+    ],
+    "depends_on": [
+      "SEC-005",
+      "ERR-002",
+      "BUG-008",
+      "LEGAL-001"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-041",
+    "batch": 8,
+    "spec_path": "docs/audit/specs/TASK-041.md",
+    "execute": {
+      "branch": "fix/modal-a11y",
+      "base": "master",
+      "commit_message": "fix(web): add dialog semantics and keyboard handling to the modals",
+      "files_you_may_touch": [
+        "teno-web/src/lib/useDialog.js",
+        "teno-web/src/components/ShareModal.jsx",
+        "teno-web/src/components/ConfirmModal.jsx",
+        "teno-web/src/components/TermsAgreementModal.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/components/modalA11y.test.jsx",
+          "cases": [
+            "each modal has role dialog and an accessible name",
+            "Escape calls onClose for ShareModal and ConfirmModal but not for TermsAgreementModal",
+            "focus returns to the opener on unmount"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-010",
+        "TASK-028",
+        "TASK-022",
+        "TASK-024"
+      ]
+    }
+  },
+  {
+    "id": "API-001",
+    "title": "Validate request bodies in joinLabel and removeMember and stop trusting client name and email",
+    "type": "Liability",
+    "category": "N. API and Contracts",
+    "severity": "P2",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/api/joinLabel.js:38",
+      "teno-web/api/joinLabel.js:48",
+      "teno-web/api/removeMember.js:51"
+    ],
+    "problem": "joinLabel destructures req.body with no fallback, so a request with no body throws outside the try block. inviteToken, labelId and targetUid are never checked to be strings, and a labelId containing a slash throws inside doc() and returns 500. joinLabel stores a client-supplied name and email on the label when the token has none.",
+    "impact": "Bad input produces 500s instead of 400s and noisy errors. A member can show any display name and email to the label owner.",
+    "fix": "Add api/_lib/validate.js with isNonEmptyString(value, max) and isDocId(value). Return 400 for invalid inputs in both handlers, use req.body || {} in joinLabel, and take name and email from the token or from admin.auth().getUser(uid), never from the body.",
+    "acceptance_criteria": [
+      "No body returns 400 in joinLabel",
+      "labelId \"a/b\" returns 400 in removeMember",
+      "A body name or email is ignored; the stored name and email come from the verified account",
+      "Existing API tests pass"
+    ],
+    "depends_on": [
+      "ARCH-003"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-045",
+    "batch": 9,
+    "spec_path": "docs/audit/specs/TASK-045.md",
+    "execute": {
+      "branch": "fix/api-input-validation",
+      "base": "master",
+      "commit_message": "fix(web): validate request bodies in the label endpoints",
+      "files_you_may_touch": [
+        "teno-web/api/_lib/validate.js",
+        "teno-web/api/joinLabel.js",
+        "teno-web/api/removeMember.js",
+        "teno-web/src/pages/JoinSharedLabelPage.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/api/validation.test.js",
+          "cases": [
+            "joinLabel with no body returns 400",
+            "joinLabel with an object inviteToken returns 400",
+            "removeMember with labelId a/b returns 400",
+            "joinLabel stores the name from the verified token, not from the body"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-033"
+      ]
+    }
+  },
+  {
+    "id": "DB-001",
+    "title": "Validate item field types and sizes in the Firestore rules",
+    "type": "Improvement",
+    "category": "O. Database",
+    "severity": "P2",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "firestore.rules:74",
+      "firestore.rules:86",
+      "teno-web/src/components/LinkStorer.jsx:229-231",
+      "Command: git grep -c \"maxLength\" -- teno-web/src teno-extension/src returns no match, so no input has a length limit."
+    ],
+    "problem": "Rules check ownership and membership but never the shape of the data. Any string of any length can be written to url, nickname, content or label, and any type to any field. No input in the UI has a maxLength either.",
+    "impact": "A member can store megabytes in one field (a document is limited to 1 MiB) or a javascript: URL (see SEC-007), breaking the list for every other member. Bad types crash components that assume strings.",
+    "fix": "Add validString(item, field, max) and validHttpUrl(item) helpers, require them in canCreateItem and the item update rules for links (url, altUrl, nickname, description, label) and prompts (title, content, label). Add maxLength to the matching form inputs from one constants file.",
+    "acceptance_criteria": [
+      "Creating or updating a link with a non-http(s) url, or a nickname over 200 characters, is denied",
+      "Creating a prompt with content over 100000 characters is denied",
+      "Existing documents without the new constraints can still be read and deleted",
+      "The 83 existing rules tests still pass"
+    ],
+    "depends_on": [
+      "SEC-004"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-042",
+    "batch": 8,
+    "spec_path": "docs/audit/specs/TASK-042.md",
+    "execute": {
+      "branch": "feat/rules-field-validation",
+      "base": "master",
+      "commit_message": "feat(firebase): validate item fields in the rules",
+      "files_you_may_touch": [
+        "firestore.rules"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/firebase/rules.validation.test.js",
+          "cases": [
+            "link with url javascript:alert(1) is denied on create and update",
+            "link with a 201 character nickname is denied",
+            "link with a normal https url is allowed",
+            "prompt with 100001 characters of content is denied",
+            "prompt with 201 versions is denied"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run test:rules",
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test"
+      ],
+      "depends_on_handoff": [
+        "TASK-009"
+      ]
+    }
+  },
+  {
+    "id": "DB-002",
+    "title": "Enforce prompt version immutability and fixed label member keys in the rules",
+    "type": "Liability",
+    "category": "O. Database",
+    "severity": "P2",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/lib/db.js:297",
+      "firestore.rules:159-162",
+      "firestore.rules:121",
+      "CLAUDE.md \"Fragile areas\": prompt versions are immutable once saved. The rules do not enforce it."
+    ],
+    "problem": "Any editor can overwrite the versions array of a prompt with a shorter or edited one, and the owner can add or remove keys of the label members map from the client (which diverges from memberUids, see SEC-001).",
+    "impact": "Version history can be silently rewritten or lost. A members map edited by the client can grant read access (isMember also reads the members map) to a user who is not in memberUids.",
+    "fix": "Prompt update must keep every existing version unchanged and only append. Label update by the owner must keep the same set of member keys and may only set role to editor or viewer.",
+    "acceptance_criteria": [
+      "An update that removes or edits an existing version is denied; appending a version is allowed",
+      "An owner update that adds or removes a members key is denied; changing a role to viewer or editor is allowed; role owner for someone else is denied",
+      "Existing tests still pass"
+    ],
+    "depends_on": [
+      "DB-001"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-046",
+    "batch": 9,
+    "spec_path": "docs/audit/specs/TASK-046.md",
+    "execute": {
+      "branch": "feat/rules-prompt-immutability",
+      "base": "master",
+      "commit_message": "feat(firebase): enforce append-only prompt versions",
+      "files_you_may_touch": [
+        "firestore.rules"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/firebase/rules.immutability.test.js",
+          "cases": [
+            "editor cannot drop or edit an existing prompt version",
+            "editor can append a version",
+            "owner cannot add or remove a key in labels members",
+            "owner can change a role between editor and viewer"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run test:rules",
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test"
+      ],
+      "depends_on_handoff": [
+        "TASK-042"
+      ]
+    }
+  },
+  {
+    "id": "DB-003",
+    "title": "Fix the data migration script: reuse of a committed batch, no idempotency, exit code 0 on failure",
+    "type": "Liability",
+    "category": "O. Database",
+    "severity": "P2",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "migrations/data/001_migrate_to_unified_schema.js:84-87",
+      "migrations/data/001_migrate_to_unified_schema.js:108",
+      "migrations/data/001_migrate_to_unified_schema.js:45",
+      "migrations/docs/COLLAB_MIGRATION.md:18"
+    ],
+    "problem": "After batch.commit() at 499 documents the loop keeps adding to the same batch object, which Firestore rejects. A user with 499 or more links aborts the whole run (the error is caught, logged, and the process exits 0). Re-running creates a second label and a second copy of every link. The new label has no type field, which the app filters on. The collaboration migration doc points to a script path that does not exist.",
+    "impact": "Rerunning the documented procedure duplicates data or stops half way while reporting success. This was written for a production run, so a repeat is likely.",
+    "fix": "Create a new batch after each commit, skip users that already have a label with isDefaultMigrationLabel true, set type \"links\" on the label, support a --dry-run flag that commits nothing, and exit non-zero on error. Do not run it against a real project.",
+    "acceptance_criteria": [
+      "node --check passes",
+      "With --dry-run nothing is written",
+      "A user already migrated is skipped",
+      "Batches are recreated after each commit",
+      "The process exits 1 on error"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-043",
+    "batch": 8,
+    "spec_path": "docs/audit/specs/TASK-043.md",
+    "execute": {
+      "branch": "fix/migration-001-batches",
+      "base": "master",
+      "commit_message": "fix(firebase): make the 001 migration safe to rerun",
+      "files_you_may_touch": [
+        "migrations/data/001_migrate_to_unified_schema.js"
+      ],
+      "tests_to_write_first": [],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build",
+        "node --check migrations/data/001_migrate_to_unified_schema.js"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "DOC-001",
+    "title": "Correct the README and feature docs so they match the code",
+    "type": "Inconsistency",
+    "category": "Q. Documentation",
+    "severity": "P2",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "README.md:112",
+      "README.md:13",
+      "README.md:126",
+      "README.md:148",
+      "docs/features/core-modules.md:12",
+      "docs/features/dual-theme-system.md:23",
+      "docs/features/settings-and-compliance.md:18",
+      "docs/features/settings-and-compliance.md:11",
+      "Command: git grep -niE \"Notification\\(|chrome.alarms\" -- teno-web/src teno-extension/src returns no match. Actual: 15 test files, 443 tests."
+    ],
+    "problem": "The README lists native desktop alert timers and a background service worker that the code does not have, states 13 test files and about 342 tests (actual 15 and 443), a manifest in public that does not exist, and MIT while package.json says ISC and no LICENSE file exists. The feature docs name components and files that do not exist (LinkList, CartList, base.css, api/deleteAccount.js, teno-export.json), and the README omits test:rules, test:coverage, Java and the Firebase CLI.",
+    "impact": "New contributors follow steps that fail, and reviewers rely on wrong claims about features.",
+    "fix": "Rewrite those statements to match the code (LinkStorer, index.css tokens, api/delete-account.js, teno-data-export-DATE.json from the DPDP page), document test:rules and test:coverage and the needed tools, remove the notification claim, and link docs/api.md once it exists.",
+    "acceptance_criteria": [
+      "Every file name and command in README.md and docs/features exists",
+      "The README test counts match npm run test",
+      "The extension section no longer claims features the code lacks"
+    ],
+    "depends_on": [
+      "CI-001",
+      "CI-002",
+      "TEST-001"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-055",
+    "batch": 11,
+    "spec_path": "docs/audit/specs/TASK-055.md",
+    "execute": {
+      "branch": "docs/readme-and-features-accuracy",
+      "base": "master",
+      "commit_message": "docs(agents): align the README and feature docs with the code",
+      "files_you_may_touch": [
+        "README.md",
+        "docs/features/core-modules.md",
+        "docs/features/dual-theme-system.md",
+        "docs/features/settings-and-compliance.md"
+      ],
+      "tests_to_write_first": [],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-015",
+        "TASK-052",
+        "TASK-031"
+      ]
+    }
+  },
+  {
+    "id": "LEGAL-003",
+    "title": "Make the privacy policy and DPDP page match what the app really collects and loads",
+    "type": "Liability",
+    "category": "R. Legal and Licensing",
+    "severity": "P2",
+    "effort": "M",
+    "confidence": "Medium",
+    "evidence": [
+      "teno-web/src/pages/PrivacyPage.jsx:42",
+      "teno-web/src/App.jsx:107",
+      "teno-web/src/components/LinkStorer.jsx:795",
+      "teno-web/src/index.css:3",
+      "teno-web/src/pages/DPDPPage.jsx:60",
+      "teno-web/src/pages/DPDPPage.jsx:52",
+      "teno-web/src/pages/SettingsPage.jsx:261",
+      "teno-web/api/joinLabel.js:115"
+    ],
+    "problem": "The policy says nothing about browser storage of the profile (name, email, preferences are cached in localStorage), the Google Fonts requests, or the icon.horse request that sends every saved link domain to a third party. The DPDP page lists name, email, links, labels and reminders but not prompts, cart items, click counts, theme preferences, or that a member's name and email are shown to other members of a shared label. It promises profile edits in Settings, which has no such control. The policy gives no retention, cross-border transfer (Firebase and Vercel regions), breach, or children information, and its date is fixed text. Terms of Service and Terms and Conditions exist as two separate pages.",
+    "impact": "Disclosures that do not match behaviour weaken the legal basis for processing and mislead users about who sees their data.",
+    "fix": "Update the copy to state each item above. Whether to self-host fonts and drop icon.horse, and the retention and region facts, are owner decisions (OQ-3); this task fixes the statements that are provably wrong or missing from the code.",
+    "acceptance_criteria": [
+      "The policy mentions localStorage profile caching, Google Fonts, icon.horse, prompts, cart items, click counts and preferences",
+      "Shared label member name and email visibility is disclosed",
+      "The DPDP page no longer promises profile editing",
+      "The policy date is a constant in lib/legal.js"
+    ],
+    "depends_on": [
+      "LEGAL-001"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-047",
+    "batch": 9,
+    "spec_path": "docs/audit/specs/TASK-047.md",
+    "execute": {
+      "branch": "docs/privacy-policy-accuracy",
+      "base": "master",
+      "commit_message": "docs(web): align the privacy policy and DPDP page with the app",
+      "files_you_may_touch": [
+        "teno-web/src/pages/PrivacyPage.jsx",
+        "teno-web/src/pages/DPDPPage.jsx",
+        "teno-web/src/lib/legal.js"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/pages/PrivacyPage.test.jsx",
+          "cases": [
+            "the policy mentions localStorage, Google Fonts and icon.horse",
+            "the DPDP page lists prompts and cart items"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-024"
+      ]
+    }
+  },
+  {
+    "id": "LEGAL-004",
+    "title": "Add a LICENSE file and make the license field consistent",
+    "type": "Inconsistency",
+    "category": "R. Legal and Licensing",
+    "severity": "P2",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "Command: git ls-files | grep -i license returns nothing (no LICENSE file).",
+      "README.md:148",
+      "teno-web/package.json:18",
+      "teno-extension/package.json:14"
+    ],
+    "problem": "The README says MIT, both package.json files say ISC, and there is no LICENSE file.",
+    "impact": "Without a license text nobody can legally reuse the code, and the two statements conflict.",
+    "fix": "Add the standard MIT LICENSE text with the holder \"Vishal Muralidharan\" (the README author) and the year 2026, and set license to MIT in both package.json files. The choice of MIT over ISC is an owner decision (OQ-7); the README is the evidence.",
+    "acceptance_criteria": [
+      "LICENSE exists at the root",
+      "Both package.json say MIT",
+      "README and files agree"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-048",
+    "batch": 9,
+    "spec_path": "docs/audit/specs/TASK-048.md",
+    "execute": {
+      "branch": "chore/add-license",
+      "base": "master",
+      "commit_message": "chore(agents): add the MIT license",
+      "files_you_may_touch": [
+        "LICENSE",
+        "teno-web/package.json",
+        "teno-extension/package.json"
+      ],
+      "tests_to_write_first": [],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build",
+        "cd teno-extension && npm run lint",
+        "cd teno-extension && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "INC-003",
+    "title": "Write every timestamp as a Firestore Timestamp",
+    "type": "Inconsistency",
+    "category": "B. Data and Privacy",
+    "severity": "P3",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/App.jsx:225",
+      "teno-web/src/api/user.js:84",
+      "teno-web/src/pages/LoginPage.jsx:114",
+      "teno-web/src/components/LinkStorer.jsx:308",
+      "teno-web/src/lib/db.js:101"
+    ],
+    "problem": "createdAt on items is serverTimestamp, but lastClickedAt, favoritedAt, updatedAt on users and createdAt on users use client ISO strings. Every consumer needs a normaliser (toTimestamp in two places, toMs in LinkStorer, inline blocks in LinkStorer sorting).",
+    "impact": "Client clocks decide order and times, date queries and rules cannot compare them, and the formats differ across documents.",
+    "fix": "Write serverTimestamp() in these five places and keep the read normalisers for old data.",
+    "acceptance_criteria": [
+      "No new Date().toISOString() is written to Firestore in src",
+      "Old string values still sort correctly"
+    ],
+    "depends_on": [
+      "BUG-004",
+      "BUG-005",
+      "BUG-007",
+      "BUG-008",
+      "LEGAL-001",
+      "ARCH-004",
+      "PERF-001"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-056",
+    "batch": 11,
+    "spec_path": "docs/audit/specs/TASK-056.md",
+    "execute": {
+      "branch": "fix/server-timestamps",
+      "base": "master",
+      "commit_message": "fix(web): write server timestamps",
+      "files_you_may_touch": [
+        "teno-web/src/App.jsx",
+        "teno-web/src/api/user.js",
+        "teno-web/src/pages/LoginPage.jsx",
+        "teno-web/src/components/LinkStorer.jsx",
+        "teno-web/src/components/TermsAgreementModal.jsx"
+      ],
+      "tests_to_write_first": [],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-018",
+        "TASK-017",
+        "TASK-021",
+        "TASK-022",
+        "TASK-024",
+        "TASK-029",
+        "TASK-035"
+      ]
+    }
+  },
+  {
+    "id": "BUG-012",
+    "title": "Chunk bulk deletes in db.js and delete every item type of a shared label",
+    "type": "Liability",
+    "category": "C. Correctness and Bugs",
+    "severity": "P3",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/lib/db.js:247-252",
+      "teno-web/src/lib/db.js:345-351"
+    ],
+    "problem": "deleteAllReminders and the two batchDelete* methods put every document in one writeBatch, which accepts 500 writes. The shared-label deletes also delete only prompts or links, so cart items and reminders that belong to the label stay behind with stale memberUids.",
+    "impact": "The terminal command that clears all reminders fails for more than 500. Deleting a label leaves readable orphans.",
+    "fix": "Add a private commitInChunks(operations, size = 450) and use it in the three methods.",
+    "acceptance_criteria": [
+      "600 reminders are deleted in two batches",
+      "No method in db.js builds an unbounded batch"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-051",
+    "batch": 10,
+    "spec_path": "docs/audit/specs/TASK-051.md",
+    "execute": {
+      "branch": "fix/db-chunked-deletes",
+      "base": "master",
+      "commit_message": "fix(web): chunk bulk deletes",
+      "files_you_may_touch": [
+        "teno-web/src/lib/db.js"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/lib/db.chunks.test.js",
+          "cases": [
+            "600 ids make two commits of 450 and 150 operations",
+            "the label delete is in the last batch"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "ERR-003",
+    "title": "Add timeouts and tolerate non-JSON responses in the API calls from the client",
+    "type": "Improvement",
+    "category": "D. Error Handling and Resilience",
+    "severity": "P3",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/pages/JoinSharedLabelPage.jsx:24",
+      "teno-web/src/pages/JoinSharedLabelPage.jsx:35",
+      "teno-web/src/api/user.js:10",
+      "teno-web/vercel.json:3"
+    ],
+    "problem": "No fetch has a timeout or AbortController. The join page calls response.json() without a catch, and the SPA rewrite answers an unknown /api path with index.html and status 200, so a missing function shows as a JSON syntax error.",
+    "impact": "The join and delete screens hang forever on a stalled request and show cryptic errors on a bad deploy.",
+    "fix": "Add teno-web/src/lib/fetchJson.js (fetchJson(url, options, timeoutMs = 15000)) with AbortController, content-type check and clean error messages; use it in JoinSharedLabelPage, user.js and labels.js. Exclude /api from the SPA rewrite in vercel.json.",
+    "acceptance_criteria": [
+      "A request that exceeds 15 s fails with \"request timed out\"",
+      "An HTML response gives \"unexpected server response\"",
+      "/api/* is not rewritten to index.html"
+    ],
+    "depends_on": [
+      "SEC-001",
+      "API-001",
+      "DATA-003",
+      "SEC-010",
+      "SEC-008",
+      "API-002"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-064",
+    "batch": 13,
+    "spec_path": "docs/audit/specs/TASK-064.md",
+    "execute": {
+      "branch": "fix/fetch-timeouts",
+      "base": "master",
+      "commit_message": "fix(web): time out and validate API responses",
+      "files_you_may_touch": [
+        "teno-web/src/lib/fetchJson.js",
+        "teno-web/src/pages/JoinSharedLabelPage.jsx",
+        "teno-web/src/api/user.js",
+        "teno-web/src/api/labels.js",
+        "teno-web/vercel.json"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/lib/fetchJson.test.js",
+          "cases": [
+            "aborts after the timeout with request timed out",
+            "html content type throws unexpected server response",
+            "an error body message is thrown"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-004",
+        "TASK-045",
+        "TASK-006",
+        "TASK-044",
+        "TASK-013",
+        "TASK-063"
+      ]
+    }
+  },
+  {
+    "id": "CI-002",
+    "title": "Pin the Node version (.nvmrc and engines) to what the dependencies require",
+    "type": "Inconsistency",
+    "category": "E. Inconsistencies",
+    "severity": "P3",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "Command: firebase-admin 14.4.0 engines {\"node\":\">=22\"}; vite 8.4.0 engines {\"node\":\"^20.19.0 || >=22.12.0\"}; eslint 10.15.0 engines {\"node\":\"^20.19.0 || ^22.13.0 || >=24\"}.",
+      "README.md:29",
+      ".github/workflows/ci.yml:23",
+      "Command: no .nvmrc, .node-version or engines field exists in either package.json."
+    ],
+    "problem": "The README says Node 18+, CI uses the latest LTS, and the dependencies need Node 22 or at least 20.19. No file pins a version and Vercel picks its own default.",
+    "impact": "A contributor on Node 18 gets install and build errors, and the deployed runtime of the API functions is not tied to what CI tests.",
+    "fix": "Add .nvmrc with 22 at the root, add engines {\"node\": \">=22\"} to both package.json files, set the README to Node 22, and use node-version-file in CI.",
+    "acceptance_criteria": [
+      ".nvmrc exists and CI reads it",
+      "Both package.json have engines node >=22",
+      "README says Node 22"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-052",
+    "batch": 10,
+    "spec_path": "docs/audit/specs/TASK-052.md",
+    "execute": {
+      "branch": "chore/pin-node-version",
+      "base": "master",
+      "commit_message": "chore(agents): pin Node 22",
+      "files_you_may_touch": [
+        ".nvmrc",
+        "teno-web/package.json",
+        "teno-extension/package.json",
+        ".github/workflows/ci.yml",
+        "README.md"
+      ],
+      "tests_to_write_first": [],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build",
+        "cd teno-extension && npm run lint",
+        "cd teno-extension && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "INC-002",
+    "title": "Make the share modal follow the minimalist theme rules",
+    "type": "Inconsistency",
+    "category": "E. Inconsistencies",
+    "severity": "P3",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/components/ShareModal.jsx:56",
+      "teno-web/src/components/ShareModal.jsx:336",
+      "teno-web/src/components/ShareModal.jsx:310",
+      "teno-web/src/components/ShareModal.jsx:332",
+      "teno-web/src/components/TermsAgreementModal.jsx:40",
+      "CLAUDE.md: Minimalist theme has zero border radius, bracketed text buttons, lowercase text and no graphical icons."
+    ],
+    "problem": "ShareModal renders circular avatars, a rounded pill toggle, and lucide icons in every theme, and uses sentence-case text in titles. TermsAgreementModal, JoinSharedLabelPage and the login loading text use title case and fixed colours.",
+    "impact": "The minimalist theme looks broken in the sharing flow and rule-enforcing review comments will recur.",
+    "fix": "Branch on isModern for radius and icons in ShareModal and render bracketed text buttons in minimal (use ui.share strings). Lowercase the title strings for minimal in the other two files through uiConfig.",
+    "acceptance_criteria": [
+      "In minimal mode ShareModal shows no svg, no border radius above 0, and lowercase text",
+      "Modern mode looks unchanged"
+    ],
+    "depends_on": [
+      "SEC-005",
+      "ERR-002",
+      "UX-002"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-053",
+    "batch": 10,
+    "spec_path": "docs/audit/specs/TASK-053.md",
+    "execute": {
+      "branch": "fix/share-modal-minimal-theme",
+      "base": "master",
+      "commit_message": "fix(styles): apply the minimalist rules to the share modal",
+      "files_you_may_touch": [
+        "teno-web/src/components/ShareModal.jsx",
+        "teno-web/src/utils/uiConfig.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/components/ShareModal.theme.test.jsx",
+          "cases": [
+            "in minimal mode the modal contains no svg elements",
+            "in minimal mode the avatar and toggle have borderRadius 0",
+            "in modern mode the icons are rendered"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-010",
+        "TASK-028",
+        "TASK-041"
+      ]
+    }
+  },
+  {
+    "id": "ARCH-002",
+    "title": "Remove the db.js methods nobody calls",
+    "type": "Improvement",
+    "category": "F. Architecture and Maintainability",
+    "severity": "P3",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/lib/db.js:138",
+      "teno-web/src/lib/db.js:383",
+      "teno-web/src/lib/db.js:420",
+      "Command: git grep for each of subscribeSharedCartItems, subscribeSharedReminders, addSharedCartItem, addSharedReminder, addSharedLabel, updateSharedLabel, addSharedLink, updateSharedLink, deleteSharedLink, subscribeSharedLinks, subscribeSharedLabels, batchDeleteShared* outside db.js and tests returns only the removed components (ARCH-001)."
+    ],
+    "problem": "About 20 methods in the 546-line data layer have no remaining caller after ARCH-001. addSharedLink contains an empty if block and a comment instead of code.",
+    "impact": "The data layer looks like it supports sharing for cart, reminders and links when it does not (see BUG-002).",
+    "fix": "Delete the unused methods and their tests, keeping the ones BUG-003 would need only if the owner decides to finish them (see OQ-5).",
+    "acceptance_criteria": [
+      "No method without a caller remains",
+      "db.test.js passes with the matching tests removed"
+    ],
+    "depends_on": [
+      "ARCH-001",
+      "BUG-012",
+      "BUG-011"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-057",
+    "batch": 11,
+    "spec_path": "docs/audit/specs/TASK-057.md",
+    "execute": {
+      "branch": "chore/db-remove-unused-methods",
+      "base": "master",
+      "commit_message": "chore(web): remove unused data layer methods",
+      "files_you_may_touch": [
+        "teno-web/src/lib/db.js",
+        "teno-web/tests/lib/db.test.js"
+      ],
+      "tests_to_write_first": [],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build",
+        "cd teno-extension && npm run lint",
+        "cd teno-extension && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-030",
+        "TASK-051",
+        "TASK-026"
+      ]
+    }
+  },
+  {
+    "id": "ARCH-005",
+    "title": "Split the files over 400 lines and remove the duplicated web and extension components",
+    "type": "Improvement",
+    "category": "F. Architecture and Maintainability",
+    "severity": "P3",
+    "effort": "L",
+    "confidence": "High",
+    "evidence": [
+      "Command: wc -l shows teno-web/src/index.css 3069, teno-extension/src/index.css 1517, teno-web/src/components/LinkStorer.jsx 1278, teno-extension/src/components/LinkStorer.jsx 907, teno-web/src/pages/SettingsPage.jsx 586, teno-web/tests/lib/db.test.js 570, teno-web/src/components/Terminal.jsx 553, teno-web/src/lib/db.js 546, teno-extension/src/components/Terminal.jsx 534, teno-web/src/components/PromptEditorModal.jsx 504, teno-web/src/App.jsx 469.",
+      "teno-web/src/components/LinkStorer.jsx:8",
+      "Command: Timer.jsx identical, Terminal.jsx 35 differing lines, LinkStorer 1278 vs 907 lines between the two apps."
+    ],
+    "problem": "LinkStorer.jsx holds forms, list, sections, sharing and drag logic in one component of over 1000 lines. The extension keeps its own divergent copy. CSS is one 3069-line file per app.",
+    "impact": "Changes need edits in two large files, and bugs such as SEC-007 and BUG-005 had to be found in both.",
+    "fix": "This task stays whole and is not runnable until a design pass is done; when it is, split it into one task per extracted component (each at most one day). Design the split first: extract LinkForm, LinkItem and LabelSection, then a shared package for components used by both apps. This is too large and too ambiguous for a literal spec.",
+    "acceptance_criteria": [
+      "No component file over 400 lines",
+      "Terminal and Timer exist once",
+      "All tests, lint and builds pass"
+    ],
+    "depends_on": [
+      "ARCH-004",
+      "BUG-005",
+      "SEC-007"
+    ],
+    "status": "todo",
+    "executable": false,
+    "blocked_on_owner": true,
+    "handoff_id": null,
+    "owner_decision": "Needs a design pass (component boundaries and a shared package layout) before it can be cut into 5-file specs. Run /handoff to plan it."
+  },
+  {
+    "id": "PERF-002",
+    "title": "Remove the fixed 2 second minimum loading screen",
+    "type": "Improvement",
+    "category": "G. Performance",
+    "severity": "P3",
+    "effort": "S",
+    "confidence": "Medium",
+    "evidence": [
+      "teno-web/src/App.jsx:91",
+      "teno-web/src/App.jsx:94",
+      "teno-web/src/ThemeContext.jsx:104"
+    ],
+    "problem": "App keeps the loading screen for at least 2000 ms on every load, and switching the style mode shows it again for 1800 ms, whether or not the data is ready.",
+    "impact": "About two seconds are added to every cold start for people who open the dashboard many times a day. This may be a deliberate brand moment (OQ-8).",
+    "fix": "Replace the fixed timers by waiting for auth and theme only, and keep a minimum of 300 ms to avoid flicker. Put the numbers in teno-web/src/lib/timing.js.",
+    "acceptance_criteria": [
+      "The loading screen ends as soon as auth and theme are ready after at least 300 ms",
+      "Existing ThemeContext and App behaviour tests pass"
+    ],
+    "depends_on": [
+      "PERF-001",
+      "BUG-004",
+      "BUG-007",
+      "ARCH-004",
+      "INC-003"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-059",
+    "batch": 12,
+    "spec_path": "docs/audit/specs/TASK-059.md",
+    "execute": {
+      "branch": "perf/shorter-loading-screen",
+      "base": "master",
+      "commit_message": "perf(web): shorten the minimum loading time",
+      "files_you_may_touch": [
+        "teno-web/src/lib/timing.js",
+        "teno-web/src/App.jsx",
+        "teno-web/src/ThemeContext.jsx"
+      ],
+      "tests_to_write_first": [],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-035",
+        "TASK-018",
+        "TASK-021",
+        "TASK-029",
+        "TASK-056"
+      ]
+    }
+  },
+  {
+    "id": "TEST-003",
+    "title": "Add a smoke test for the extension so its build and shared lib are exercised",
+    "type": "Improvement",
+    "category": "H. Testing",
+    "severity": "P3",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "teno-extension/package.json:6",
+      "Command: teno-extension has no test script, no test dependency and no tests; CLAUDE.md states the extension has no tests.",
+      ".github/workflows/ci.yml:34"
+    ],
+    "problem": "The extension has its own App, LinkStorer, Reminders, Prompts, Terminal and settings code with 3200 lines and no test at all; it only passes lint and a build in CI.",
+    "impact": "Extension regressions (BUG-006, BUG-007, BUG-009) are found by hand.",
+    "fix": "Add vitest, jsdom and Testing Library as dev dependencies, a vitest config and one test that renders the App with mocked firebase and checks the login page. Run it in CI.",
+    "acceptance_criteria": [
+      "npm run test passes in teno-extension",
+      "CI runs it"
+    ],
+    "depends_on": [
+      "DEP-001",
+      "BUG-009",
+      "BUG-007",
+      "ERR-001",
+      "ARCH-004"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-058",
+    "batch": 11,
+    "spec_path": "docs/audit/specs/TASK-058.md",
+    "execute": {
+      "branch": "test/extension-smoke",
+      "base": "master",
+      "commit_message": "test(extension): add a smoke test",
+      "files_you_may_touch": [
+        "teno-extension/package.json",
+        "teno-extension/package-lock.json",
+        "teno-extension/vitest.config.js",
+        "teno-extension/tests/smoke.test.jsx",
+        ".github/workflows/ci.yml"
+      ],
+      "tests_to_write_first": [],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-extension && npm run lint",
+        "cd teno-extension && npm run build",
+        "cd teno-extension && npm run test"
+      ],
+      "depends_on_handoff": [
+        "TASK-011",
+        "TASK-025",
+        "TASK-021",
+        "TASK-027",
+        "TASK-029"
+      ]
+    }
+  },
+  {
+    "id": "DEP-002",
+    "title": "Apply the patch and minor updates reported by npm outdated",
+    "type": "Improvement",
+    "category": "I. Dependencies and Supply Chain",
+    "severity": "P3",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "Command: cd teno-web && npm outdated -> 14 packages behind (vite 8.4.0 -> 8.4.4, vitest 5.1.0 -> 5.1.2, react-router-dom 7.18.5 -> 7.18.8, lucide-react 1.72.0 -> 1.94.0, jsdom 31.0.1 -> 31.3.0, eslint 10.15.0 -> 10.17.0 and others).",
+      "Command: cd teno-extension && npm outdated -> 7 packages behind (vite 8.4.0 -> 8.4.4, lucide-react 1.82.0 -> 1.94.0, eslint 10.16.0 -> 10.17.0 and others).",
+      "Command: npm ci warns about deprecated node-domexception@1.0.0, uuid@9.0.1 and glob@10.5.0 (transitive through firebase-admin).",
+      ".github/dependabot.yml:6"
+    ],
+    "problem": "Both apps are one to several minor versions behind. The two lucide-react versions differ (1.72.0 and 1.82.0) and so do react (^19.3.1 and ^19.2.5), and the web app depends on firebase-admin only for the API folder.",
+    "impact": "Low risk now; it grows as updates pile up between monthly Dependabot runs.",
+    "fix": "Run npm update in both folders for the listed packages, align lucide-react and react ranges in the two package.json files, and rerun all checks.",
+    "acceptance_criteria": [
+      "npm outdated shows nothing but major bumps",
+      "The two package.json files use the same range for react, react-dom, lucide-react, vite and eslint"
+    ],
+    "depends_on": [
+      "DEP-001",
+      "CI-001",
+      "CI-002",
+      "TEST-003",
+      "SEC-010",
+      "ARCH-003",
+      "TEST-001"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-060",
+    "batch": 12,
+    "spec_path": "docs/audit/specs/TASK-060.md",
+    "execute": {
+      "branch": "chore/update-dependencies",
+      "base": "master",
+      "commit_message": "chore(web): update patch and minor dependencies",
+      "files_you_may_touch": [
+        "teno-web/package.json",
+        "teno-web/package-lock.json",
+        "teno-extension/package.json",
+        "teno-extension/package-lock.json"
+      ],
+      "tests_to_write_first": [],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build",
+        "cd teno-extension && npm run lint",
+        "cd teno-extension && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-011",
+        "TASK-015",
+        "TASK-052",
+        "TASK-058",
+        "TASK-044",
+        "TASK-033",
+        "TASK-031"
+      ]
+    }
+  },
+  {
+    "id": "CI-004",
+    "title": "Remove the dynamic imports of firebase.js that Vite reports as ineffective",
+    "type": "Improvement",
+    "category": "J. Build, CI/CD, and Deploy",
+    "severity": "P3",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "Command: npm run build prints \"[INEFFECTIVE_DYNAMIC_IMPORT] src/firebase.js is dynamically imported by src/components/LinkStorer.jsx, src/components/PromptsTab.jsx, src/components/Reminders.jsx but also statically imported ...\"",
+      "teno-web/src/components/LinkStorer.jsx:1130",
+      "teno-web/src/components/PromptsTab.jsx:169",
+      "teno-web/src/components/Reminders.jsx:252"
+    ],
+    "problem": "Three components import firebase.js and firebase/firestore dynamically although both are already in the main bundle, so the dynamic import does nothing and the build warns.",
+    "impact": "Build noise hides real warnings, and the code is harder to read.",
+    "fix": "Import db, doc and getDoc statically at the top of the three components.",
+    "acceptance_criteria": [
+      "npm run build prints no INEFFECTIVE_DYNAMIC_IMPORT warning",
+      "Share button behaviour unchanged"
+    ],
+    "depends_on": [
+      "BUG-002",
+      "ERR-002",
+      "SEC-007",
+      "BUG-005"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-061",
+    "batch": 12,
+    "spec_path": "docs/audit/specs/TASK-061.md",
+    "execute": {
+      "branch": "chore/static-firebase-imports",
+      "base": "master",
+      "commit_message": "chore(web): import firebase statically in the label share code",
+      "files_you_may_touch": [
+        "teno-web/src/components/LinkStorer.jsx",
+        "teno-web/src/components/PromptsTab.jsx",
+        "teno-web/src/components/Reminders.jsx"
+      ],
+      "tests_to_write_first": [],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-008",
+        "TASK-028",
+        "TASK-012",
+        "TASK-017"
+      ]
+    }
+  },
+  {
+    "id": "UX-003",
+    "title": "Respect reduced motion and make the single-key tab shortcut safe",
+    "type": "Improvement",
+    "category": "M. Frontend, UX, and Accessibility",
+    "severity": "P3",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/pages/DashboardPage.jsx:97",
+      "Command: git grep -c \"prefers-reduced-motion\" -- teno-web/src/index.css teno-extension/src/index.css returns no match."
+    ],
+    "problem": "Pressing s anywhere outside INPUT and TEXTAREA switches the tab, including in selects, contenteditable areas and with Ctrl or Cmd held (Cmd+S). Animations ignore the reduced-motion setting.",
+    "impact": "Keyboard users and people with motion sensitivity cannot use or control the app comfortably.",
+    "fix": "Ignore the shortcut when a modifier key is held or the target is a SELECT or contenteditable element, and add a prefers-reduced-motion block that disables transitions and animations.",
+    "acceptance_criteria": [
+      "Cmd+S and Ctrl+S do not switch tabs",
+      "The shortcut is ignored in selects",
+      "index.css has a prefers-reduced-motion block"
+    ],
+    "depends_on": [],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-062",
+    "batch": 12,
+    "spec_path": "docs/audit/specs/TASK-062.md",
+    "execute": {
+      "branch": "fix/shortcut-and-reduced-motion",
+      "base": "master",
+      "commit_message": "fix(styles): respect reduced motion and ignore modified shortcuts",
+      "files_you_may_touch": [
+        "teno-web/src/pages/DashboardPage.jsx",
+        "teno-web/src/index.css"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/pages/DashboardPage.shortcut.test.jsx",
+          "cases": [
+            "pressing s switches the tab",
+            "pressing Cmd+S does not",
+            "pressing s inside a select does not"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": []
+    }
+  },
+  {
+    "id": "API-002",
+    "title": "Send the ID token in the Authorization header on every API call",
+    "type": "Inconsistency",
+    "category": "N. API and Contracts",
+    "severity": "P3",
+    "effort": "M",
+    "confidence": "High",
+    "evidence": [
+      "teno-web/src/api/user.js:13",
+      "teno-web/src/pages/JoinSharedLabelPage.jsx:29",
+      "teno-web/api/removeMember.js:37",
+      "Command: api files are delete-account.js (kebab case), joinLabel.js and removeMember.js (camel case). No API documentation exists in the repo."
+    ],
+    "problem": "delete-account reads the token from the Authorization header; joinLabel and removeMember read idToken from the JSON body. Two conventions, and tokens in bodies are more likely to end up in logs and request dumps.",
+    "impact": "Harder to add shared middleware and easy to leak tokens in logs.",
+    "fix": "Add api/_lib/auth.js with getBearerToken(req) that reads the header first and falls back to body.idToken, use it in joinLabel and removeMember, and send the header from the clients (SEC-001 helper and JoinSharedLabelPage). Keep the body fallback for old clients. The endpoint documentation is DOC-003.",
+    "acceptance_criteria": [
+      "Both handlers accept the header",
+      "Old body-token requests still work",
+      "The client calls send the header",
+      "npm run lint, test and build pass"
+    ],
+    "depends_on": [
+      "API-001",
+      "SEC-001",
+      "ARCH-003",
+      "OBS-001"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-063",
+    "batch": 12,
+    "spec_path": "docs/audit/specs/TASK-063.md",
+    "execute": {
+      "branch": "refactor/api-bearer-auth",
+      "base": "master",
+      "commit_message": "refactor(web): accept the bearer token header in all endpoints",
+      "files_you_may_touch": [
+        "teno-web/api/_lib/auth.js",
+        "teno-web/api/joinLabel.js",
+        "teno-web/api/removeMember.js",
+        "teno-web/src/api/labels.js",
+        "teno-web/src/pages/JoinSharedLabelPage.jsx"
+      ],
+      "tests_to_write_first": [
+        {
+          "path": "teno-web/tests/api/auth-header.test.js",
+          "cases": [
+            "joinLabel accepts the Authorization header",
+            "removeMember accepts the Authorization header",
+            "a body idToken still works"
+          ]
+        }
+      ],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-045",
+        "TASK-004",
+        "TASK-033",
+        "TASK-054"
+      ]
+    }
+  },
+  {
+    "id": "DB-004",
+    "title": "Drop Firestore indexes that no query uses",
+    "type": "Improvement",
+    "category": "O. Database",
+    "severity": "P3",
+    "effort": "S",
+    "confidence": "Medium",
+    "evidence": [
+      "firestore.indexes.json:26",
+      "firestore.indexes.json:64",
+      "Command: git grep -nE \"orderBy\\(\" -- teno-web/src teno-extension/src returns no call (orderBy is only imported in two extension files)."
+    ],
+    "problem": "Four composite indexes involve fields no query orders by (order, isFavorite with createdAt) and one is for the legacy shared_links collection. Sorting happens on the client.",
+    "impact": "Each index adds write cost and storage with no read benefit.",
+    "fix": "Remove the unused index entries after confirming in the Firebase console that none is used. The agent removes them from the file; deployment is the owner's step.",
+    "acceptance_criteria": [
+      "firestore.indexes.json is valid JSON",
+      "Only indexes used by a current query remain"
+    ],
+    "depends_on": [
+      "SEC-006"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-065",
+    "batch": 13,
+    "spec_path": "docs/audit/specs/TASK-065.md",
+    "execute": {
+      "branch": "chore/prune-indexes",
+      "base": "master",
+      "commit_message": "chore(firebase): remove unused indexes",
+      "files_you_may_touch": [
+        "firestore.indexes.json"
+      ],
+      "tests_to_write_first": [],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build",
+        "node -e \"JSON.parse(require('fs').readFileSync('firestore.indexes.json','utf8'))\""
+      ],
+      "depends_on_handoff": [
+        "TASK-014"
+      ]
+    }
+  },
+  {
+    "id": "DOC-002",
+    "title": "Fix the migration documents: paths, branch name and hosting",
+    "type": "Inconsistency",
+    "category": "Q. Documentation",
+    "severity": "P3",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "migrations/docs/COLLAB_MIGRATION.md:18",
+      "migrations/docs/ROLLOUT_PLAN.md:49",
+      "migrations/docs/ROLLOUT_PLAN.md:47",
+      "Command: ls migrations shows data, docs and rules; the default branch is master; hosting is Vercel (teno-web/vercel.json)."
+    ],
+    "problem": "The collaboration guide names a script path that does not exist, the rollout plan says main and Firebase Hosting while the repo uses master and Vercel, and both describe the migration as safe to rerun (see DB-003).",
+    "impact": "An operator following the guide runs commands that fail or deploy to the wrong place.",
+    "fix": "Correct the three statements, add the add_label_type script as migrations/data/002_add_label_type.js content or say it was run inline, and link the --dry-run flag from DB-003.",
+    "acceptance_criteria": [
+      "No path in the two documents points to a missing file",
+      "Branch and hosting names match the repo"
+    ],
+    "depends_on": [
+      "DB-003"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-066",
+    "batch": 13,
+    "spec_path": "docs/audit/specs/TASK-066.md",
+    "execute": {
+      "branch": "docs/migration-docs-accuracy",
+      "base": "master",
+      "commit_message": "docs(firebase): correct the migration guides",
+      "files_you_may_touch": [
+        "migrations/docs/COLLAB_MIGRATION.md",
+        "migrations/docs/ROLLOUT_PLAN.md"
+      ],
+      "tests_to_write_first": [],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-043"
+      ]
+    }
+  },
+  {
+    "id": "DOC-003",
+    "title": "Document the three API endpoints and the health endpoint in docs/api.md",
+    "type": "Improvement",
+    "category": "Q. Documentation",
+    "severity": "P3",
+    "effort": "S",
+    "confidence": "High",
+    "evidence": [
+      "Command: git ls-files docs returns no API document; the endpoints are teno-web/api/joinLabel.js, removeMember.js, delete-account.js.",
+      "teno-web/api/removeMember.js:32"
+    ],
+    "problem": "The request and response contract of each serverless function exists only in its source. The README does not list them and docs/features names a file (api/deleteAccount.js) that does not exist.",
+    "impact": "New contributors and the extension author must read the handlers to learn the inputs and errors.",
+    "fix": "Create docs/api.md with one section per endpoint: method, auth (Authorization bearer header, with the body idToken fallback), request fields, success body and every error status.",
+    "acceptance_criteria": [
+      "docs/api.md lists POST /api/joinLabel, POST /api/removeMember, POST /api/delete-account and GET /api/health",
+      "Each lists method, auth, request fields, success body and error codes that match the handler source"
+    ],
+    "depends_on": [
+      "API-002"
+    ],
+    "status": "todo",
+    "executable": true,
+    "blocked_on_owner": false,
+    "handoff_id": "TASK-067",
+    "batch": 13,
+    "spec_path": "docs/audit/specs/TASK-067.md",
+    "execute": {
+      "branch": "docs/api-endpoints",
+      "base": "master",
+      "commit_message": "docs(web): document the API endpoints",
+      "files_you_may_touch": [
+        "docs/api.md"
+      ],
+      "tests_to_write_first": [],
+      "tests_written_by_executor": [],
+      "acceptance_checks": [
+        "cd teno-web && npm run lint",
+        "cd teno-web && npm run test",
+        "cd teno-web && npm run build"
+      ],
+      "depends_on_handoff": [
+        "TASK-063"
+      ]
+    }
+  }
+]
