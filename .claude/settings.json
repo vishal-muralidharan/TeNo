@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.development)",
+      "Read(**/.env.production)",
+      "Read(**/.env.test)",
+      "Read(**/.env.*.local)",
+      "Read(**/service-account*.json)",
+      "Read(**/node_modules/**)",
+      "Read(teno-web/dist/**)",
+      "Read(teno-extension/dist/**)",
+      "Read(teno-web/.vercel/**)",
+      "Read(.agents/vendor/**)",
+      "Read(**/firestore-debug.log)"
+    ]
+  }
+}
