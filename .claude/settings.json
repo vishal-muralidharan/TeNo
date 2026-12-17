@@ -1,4 +1,6 @@
 {
+  "model": "sonnet",
+  "advisorModel": "opus",
   "permissions": {
     "deny": [
       "Read(**/.env)",
@@ -15,5 +17,8 @@
       "Read(.agents/vendor/**)",
       "Read(**/firestore-debug.log)"
     ]
+  },
+  "env": {
+    "CLAUDE_CODE_SUBAGENT_MODEL": "haiku"
   }
 }
