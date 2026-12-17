@@ -106,7 +106,7 @@ describe('FeatureFlagProvider — boot with defaults', () => {
     expect(screen.getByTestId('is-enabled').textContent).toBe('true')
   })
 
-  it('all default flags are true on initial render', () => {
+  it('all default flags are true on initial render, except new_db_schema', () => {
     const { unmount } = render(
       <FeatureFlagProvider>
         {Object.keys(DEFAULT_FEATURE_FLAGS).map((key) => (
@@ -117,7 +117,9 @@ describe('FeatureFlagProvider — boot with defaults', () => {
       </FeatureFlagProvider>
     )
     for (const key of Object.keys(DEFAULT_FEATURE_FLAGS)) {
-      expect(screen.getByTestId(`flag-${key}`).textContent).toBe('true')
+      expect(screen.getByTestId(`flag-${key}`).textContent).toBe(
+        key === 'new_db_schema' ? 'false' : 'true'
+      )
     }
     unmount()
   })

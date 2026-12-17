@@ -28,10 +28,15 @@ describe('DEFAULT_FEATURE_FLAGS', () => {
     expect(Array.isArray(DEFAULT_FEATURE_FLAGS)).toBe(false)
   })
 
-  it('contains exactly the expected 11 keys', () => {
+  it('contains exactly the expected 12 keys', () => {
+    const allKeys = [...EXPECTED_KEYS, 'new_db_schema']
     const keys = Object.keys(DEFAULT_FEATURE_FLAGS)
-    expect(keys).toHaveLength(EXPECTED_KEYS.length)
-    expect(keys).toEqual(expect.arrayContaining(EXPECTED_KEYS))
+    expect(keys).toHaveLength(allKeys.length)
+    expect(keys).toEqual(expect.arrayContaining(allKeys))
+  })
+
+  it('"new_db_schema" defaults to false', () => {
+    expect(DEFAULT_FEATURE_FLAGS.new_db_schema).toBe(false)
   })
 
   it.each(EXPECTED_KEYS)('"%s" defaults to true', (key) => {
@@ -55,9 +60,9 @@ describe('isEnabled(flags, key)', () => {
     expect(isEnabled({ links: true }, 'links')).toBe(true)
   })
 
-  it('returns true for all default flags via DEFAULT_FEATURE_FLAGS', () => {
+  it('returns true for all default flags via DEFAULT_FEATURE_FLAGS, except new_db_schema', () => {
     for (const key of Object.keys(DEFAULT_FEATURE_FLAGS)) {
-      expect(isEnabled(DEFAULT_FEATURE_FLAGS, key)).toBe(true)
+      expect(isEnabled(DEFAULT_FEATURE_FLAGS, key)).toBe(key !== 'new_db_schema')
     }
   })
 
