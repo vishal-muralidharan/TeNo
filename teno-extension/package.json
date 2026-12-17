@@ -14,7 +14,7 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
-    "firebase": "^13.4.0",
+    "firebase": "^13.5.1",
     "lucide-react": "^1.82.0",
     "react": "^19.2.5",
     "react-dom": "^19.3.1",
