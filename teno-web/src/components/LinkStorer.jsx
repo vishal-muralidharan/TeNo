@@ -4,6 +4,7 @@ import { ExternalLink, MoreVertical, Trash2, Globe, Star, Edit2, ChevronUp, Chev
 import { useTheme } from '../ThemeContext';
 import { getUiConfig } from '../utils/uiConfig';
 import ShareModal from './ShareModal';
+import { canShareSection } from '../lib/sharing';
 
 export default function LinkStorer({ collectionName = 'saved_links', title = 'Saved Links', isActive = true, user, dbApi, openFormSignal, terminalVisible = false, terminalHeight = 0, onLinkOpen }) {
   const { styleMode } = useTheme();
@@ -920,6 +921,8 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     );
   };
 
+  const shareSectionType = { saved_links: 'links', links: 'links', cart_items: 'cart', reminders: 'reminders' }[collectionName] || 'links';
+
   return (
     <div className="tab-pane">
       <button 
@@ -1097,6 +1100,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                   </button>
 
                   {/* Share button */}
+                  {canShareSection(shareSectionType) && (
                   <button
                     className="icon-btn share-trigger"
                     title={ui.share.btn}
@@ -1141,6 +1145,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                   >
                     <UserPlus size={14} />
                   </button>
+                  )}
                 </div>
               </h3>
               {renderLinkCells(section.items, 0, false, section.key, 'label-links-grid')}
