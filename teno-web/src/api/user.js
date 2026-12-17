@@ -32,40 +32,107 @@ export async function exportUserData() {
     profile: null,
     cart_items: [],
     reminders: [],
+    saved_links: [],
+    settings: [],
+    prompts: [],
+    shared_cart_items: [],
+    shared_reminders: [],
     labels: [],
-    links: []
+    links: [],
+    errors: []
   };
 
   try {
-    // 1. Profile
+    // 1. Profile (a failure here fails the whole export)
     const profileSnap = await getDoc(doc(db, 'users', uid));
     if (profileSnap.exists()) {
       exportData.profile = profileSnap.data();
     }
 
     // 2. Private subcollections
-    const cartSnap = await getDocs(collection(db, 'users', uid, 'cart_items'));
-    cartSnap.forEach(doc => exportData.cart_items.push({ id: doc.id, ...doc.data() }));
+    try {
+      const cartSnap = await getDocs(collection(db, 'users', uid, 'cart_items'));
+      cartSnap.forEach(item => exportData.cart_items.push({ id: item.id, ...item.data() }));
+    } catch (error) {
+      exportData.errors.push({ source: 'cart_items', message: error.message });
+    }
 
-    const remindersSnap = await getDocs(collection(db, 'users', uid, 'reminders'));
-    remindersSnap.forEach(doc => exportData.reminders.push({ id: doc.id, ...doc.data() }));
+    try {
+      const remindersSnap = await getDocs(collection(db, 'users', uid, 'reminders'));
+      remindersSnap.forEach(item => exportData.reminders.push({ id: item.id, ...item.data() }));
+    } catch (error) {
+      exportData.errors.push({ source: 'reminders', message: error.message });
+    }
 
-    // 3. Shared/global collections where ownerId == uid
-    const labelsQuery = query(collection(db, 'labels'), where('memberUids', 'array-contains', uid));
-    const labelsSnap = await getDocs(labelsQuery);
-    labelsSnap.forEach(doc => {
-      if (doc.data().ownerId === uid) {
-        exportData.labels.push({ id: doc.id, ...doc.data() });
-      }
-    });
+    try {
+      const savedLinksSnap = await getDocs(collection(db, 'users', uid, 'saved_links'));
+      savedLinksSnap.forEach(item => exportData.saved_links.push({ id: item.id, ...item.data() }));
+    } catch (error) {
+      exportData.errors.push({ source: 'saved_links', message: error.message });
+    }
 
-    const linksQuery = query(collection(db, 'links'), where('memberUids', 'array-contains', uid));
-    const linksSnap = await getDocs(linksQuery);
-    linksSnap.forEach(doc => {
-      if (doc.data().ownerId === uid) {
-        exportData.links.push({ id: doc.id, ...doc.data() });
-      }
-    });
+    try {
+      const settingsSnap = await getDocs(collection(db, 'users', uid, 'settings'));
+      settingsSnap.forEach(item => exportData.settings.push({ id: item.id, ...item.data() }));
+    } catch (error) {
+      exportData.errors.push({ source: 'settings', message: error.message });
+    }
+
+    // 3. Shared/global collections
+    try {
+      const promptsQuery = query(collection(db, 'prompts'), where('memberUids', 'array-contains', uid));
+      const promptsSnap = await getDocs(promptsQuery);
+      promptsSnap.forEach(item => {
+        if (item.data().ownerId === uid) {
+          exportData.prompts.push({ id: item.id, ...item.data() });
+        }
+      });
+    } catch (error) {
+      exportData.errors.push({ source: 'prompts', message: error.message });
+    }
+
+    try {
+      const sharedCartQuery = query(collection(db, 'cart_items'), where('memberUids', 'array-contains', uid));
+      const sharedCartSnap = await getDocs(sharedCartQuery);
+      sharedCartSnap.forEach(item => exportData.shared_cart_items.push({ id: item.id, ...item.data() }));
+    } catch (error) {
+      exportData.errors.push({ source: 'shared_cart_items', message: error.message });
+    }
+
+    try {
+      const sharedRemindersQuery = query(collection(db, 'reminders'), where('memberUids', 'array-contains', uid));
+      const sharedRemindersSnap = await getDocs(sharedRemindersQuery);
+      sharedRemindersSnap.forEach(item => exportData.shared_reminders.push({ id: item.id, ...item.data() }));
+    } catch (error) {
+      exportData.errors.push({ source: 'shared_reminders', message: error.message });
+    }
+
+    try {
+      const labelsQuery = query(collection(db, 'labels'), where('memberUids', 'array-contains', uid));
+      const labelsSnap = await getDocs(labelsQuery);
+      labelsSnap.forEach(item => {
+        const data = item.data();
+        exportData.labels.push({
+          id: item.id,
+          ...data,
+          exportRole: data.ownerId === uid ? 'owner' : 'member'
+        });
+      });
+    } catch (error) {
+      exportData.errors.push({ source: 'labels', message: error.message });
+    }
+
+    try {
+      const linksQuery = query(collection(db, 'links'), where('memberUids', 'array-contains', uid));
+      const linksSnap = await getDocs(linksQuery);
+      linksSnap.forEach(item => {
+        if (item.data().ownerId === uid) {
+          exportData.links.push({ id: item.id, ...item.data() });
+        }
+      });
+    } catch (error) {
+      exportData.errors.push({ source: 'links', message: error.message });
+    }
 
     return exportData;
   } catch (error) {
