@@ -4,6 +4,7 @@ import { Edit2, ChevronUp, ChevronDown, Copy, UserPlus } from 'lucide-react';
 import { useTheme } from '../ThemeContext';
 import { getUiConfig } from '../utils/uiConfig';
 import ShareModal from './ShareModal';
+import { canShareSection } from '../lib/sharing';
 
 export default function Reminders({ user, dbApi }) {
   const { styleMode } = useTheme();
@@ -223,7 +224,7 @@ export default function Reminders({ user, dbApi }) {
             )}
 
             {/* Share button (only for named sections, not ungrouped) */}
-            {section.label && (
+            {section.label && canShareSection("reminders") && (
               <button
                 className="icon-btn share-trigger"
                 title={ui.share.btn}
