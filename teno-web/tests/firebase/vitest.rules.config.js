@@ -5,6 +5,8 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['tests/firebase/rules.test.js'],
+    include: ['tests/firebase/rules*.test.js'],
+    // Every file shares one emulator and clears it between tests.
+    fileParallelism: false,
   },
 })
