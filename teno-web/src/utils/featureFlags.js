@@ -29,6 +29,9 @@ export const DEFAULT_FEATURE_FLAGS = {
   settings:        true,
   clickStats:      true,
   changePassword:  true,
+
+  /** Data layer */
+  new_db_schema:   false,
 }
 
 /**

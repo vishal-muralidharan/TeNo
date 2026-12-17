@@ -91,7 +91,6 @@ function App() {
     }
 
     const settingsRef = doc(db, 'users', user.uid, 'settings', 'ui')
-    const flagsRef = doc(db, 'users', user.uid, 'settings', 'flags')
 
     const unsubSettings = onSnapshot(settingsRef, (snapshot) => {
       const nextValue = Number(snapshot.data()?.favoritesRowCount)
@@ -99,19 +98,20 @@ function App() {
       setFavoritesRowCount(clampedValue)
     })
 
-    const unsubFlags = onSnapshot(flagsRef, (snapshot) => {
-      if (snapshot.exists()) {
-        setFlags(snapshot.data())
-      } else {
-        setFlags({})
-      }
-    })
-
     return () => {
       unsubSettings()
-      unsubFlags()
     }
   }, [user])
+
+  useEffect(() => {
+    const flagsRef = doc(db, 'system_config', 'feature_flags')
+
+    const unsubFlags = onSnapshot(flagsRef, (snapshot) => {
+      setFlags({ new_db_schema: snapshot.data()?.new_db_schema === true })
+    })
+
+    return unsubFlags
+  }, [])
 
   useEffect(() => {
     if (!dbApi) {
