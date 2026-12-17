@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../ThemeContext';
 import { getUiConfig } from '../utils/uiConfig';
+import { removeLabelMember } from '../api/labels';
 
 // ─── helpers ───────────────────────────────────────────────────────────────
 
@@ -157,6 +158,7 @@ export default function ShareModal({ label, currentUser, onClose, dbApi }) {
   const [copied, setCopied] = useState(false);
   const [togglingShare, setTogglingShare] = useState(false);
   const [pendingRemove, setPendingRemove] = useState(null);
+  const [removeError, setRemoveError] = useState('');
   const [loadingUid, setLoadingUid] = useState(null);
   const copiedTimerRef = useRef(null);
 
@@ -164,6 +166,10 @@ export default function ShareModal({ label, currentUser, onClose, dbApi }) {
     setIsShared(label.isShared ?? false);
     setInviteToken(label.inviteToken || null);
   }, [label.isShared, label.inviteToken]);
+
+  useEffect(() => {
+    setRemoveError('');
+  }, [pendingRemove]);
 
   const inviteLink = inviteToken ? `${window.location.origin}/join/${inviteToken}` : null;
 
@@ -217,14 +223,15 @@ export default function ShareModal({ label, currentUser, onClose, dbApi }) {
     const { uid, isSelf } = pendingRemove;
     setLoadingUid(uid);
     try {
-      const { deleteField } = await import('firebase/firestore');
-      await dbApi.updateLabel(label.id, { [`members.${uid}`]: deleteField() });
+      await removeLabelMember(label.id, uid);
+      setLoadingUid(null);
+      setPendingRemove(null);
       if (isSelf) onClose();
     } catch (err) {
       console.error('Failed to remove member:', err);
+      setRemoveError(err.message);
+      setLoadingUid(null);
     }
-    setLoadingUid(null);
-    setPendingRemove(null);
   };
 
   const sortedMembers = Object.entries(label.members || {}).sort(([aUid, aData], [bUid, bData]) => {
@@ -268,6 +275,11 @@ export default function ShareModal({ label, currentUser, onClose, dbApi }) {
           ? `${isModern ? 'Leave' : 'leave'} "${label.name}"?`
           : `${isModern ? 'Remove this member?' : 'remove this member?'}`}
       </p>
+      {removeError && (
+        <p role="alert" style={{ textAlign: 'center', color: 'var(--color-danger)', fontSize: '0.9rem', margin: 0 }}>
+          {removeError}
+        </p>
+      )}
       <div style={{ display: 'flex', gap: '12px' }}>
         <button className="icon-btn" onClick={() => setPendingRemove(null)}>
           {ui.confirm.deleteItem.cancel}
