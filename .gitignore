@@ -16,3 +16,10 @@ __pycache__/
 !.env.example
 .claude/worktrees/
 .claude/settings.local.json
+
+# Credentials
+service-account*.json
+*-adminsdk-*.json
+serviceAccount*.json
+scripts/migration/
+*.pem
