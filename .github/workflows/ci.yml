@@ -56,3 +56,26 @@ jobs:
         env:
           CI: "true"
         run: npm run build
+
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: teno-web/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install (teno-web)
+        working-directory: teno-web
+        run: npm ci
+      - name: Rules tests (teno-web)
+        working-directory: teno-web
+        env:
+          CI: "true"
+        run: npm run test:rules
