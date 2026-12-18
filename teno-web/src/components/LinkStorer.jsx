@@ -5,6 +5,7 @@ import { useTheme } from '../ThemeContext';
 import { getUiConfig } from '../utils/uiConfig';
 import ShareModal from './ShareModal';
 import { canShareSection } from '../lib/sharing';
+import { isSafeHttpUrl } from '../lib/url';
 
 export default function LinkStorer({ collectionName = 'saved_links', title = 'Saved Links', isActive = true, user, dbApi, openFormSignal, terminalVisible = false, terminalHeight = 0, onLinkOpen }) {
   const { styleMode } = useTheme();
@@ -277,6 +278,11 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       e.stopPropagation();
     }
 
+    if (!isSafeHttpUrl(link.url)) {
+      setActiveMenu(null);
+      return;
+    }
+
     void onLinkOpen?.({ collectionName, link });
 
     if (typeof chrome !== 'undefined' && chrome.tabs) {
@@ -287,12 +293,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       }
     } else {
       // Fallback for non-extension environment (Vite Dev Server)
-      const win = window.open(link.url, '_blank');
-      if (win) {
-        win.blur();
-        window.focus();
-        setTimeout(() => window.focus(), 10); // Attempt to steal focus back
-      }
+      window.open(link.url, '_blank', 'noopener,noreferrer');
     }
     setActiveMenu(null);
   }, [collectionName, onLinkOpen]);
