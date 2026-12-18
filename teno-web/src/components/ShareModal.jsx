@@ -19,6 +19,7 @@ import {
 import { useTheme } from '../ThemeContext';
 import { getUiConfig } from '../utils/uiConfig';
 import { removeLabelMember } from '../api/labels';
+import { generateInviteToken, MIN_INVITE_TOKEN_LENGTH } from '../lib/inviteToken';
 
 // ─── helpers ───────────────────────────────────────────────────────────────
 
@@ -179,15 +180,16 @@ export default function ShareModal({ label, currentUser, onClose, dbApi }) {
     try {
       if (!isShared) {
         let token = inviteToken;
-        if (!token) {
-          token = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+        if (typeof token !== 'string' || token.length < MIN_INVITE_TOKEN_LENGTH) {
+          token = generateInviteToken();
         }
         await dbApi.updateLabel(label.id, { isShared: true, inviteToken: token });
         setIsShared(true);
         setInviteToken(token);
       } else {
-        await dbApi.updateLabel(label.id, { isShared: false });
+        await dbApi.updateLabel(label.id, { isShared: false, inviteToken: null });
         setIsShared(false);
+        setInviteToken(null);
       }
     } catch (err) {
       console.error('Failed to toggle sharing:', err);
