@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { db } from '../firebase';
 import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, deleteDoc, doc, updateDoc, where, setDoc } from 'firebase/firestore';
 import { ExternalLink, MoreVertical, Trash2, Globe, Star, Edit2, ChevronUp, ChevronDown, Copy } from 'lucide-react';
+import { isSafeHttpUrl } from '../lib/url';
 
 export default function LinkStorer({ collectionName = 'saved_links', title = 'Saved Links', isActive = true, user, dbApi, openFormSignal, terminalVisible = false, terminalHeight = 0, favoritesRowCount = 2, onLinkOpen }) {
   const [url, setUrl] = useState('');
@@ -228,6 +229,11 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     if (e && e.preventDefault) {
       e.preventDefault();
       e.stopPropagation();
+    }
+
+    if (!isSafeHttpUrl(link.url)) {
+      setActiveMenu(null);
+      return;
     }
 
     void onLinkOpen?.({ collectionName, link });

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { isSafeHttpUrl } from '../lib/url'
 
 const TAB_INDEX = {
   links: 0,
@@ -295,9 +296,13 @@ export default function Terminal({
         }
 
         const chosenLink = savedLinks[Math.floor(Math.random() * savedLinks.length)]
-        void onLinkOpen?.({ collectionName: 'saved_links', link: chosenLink })
-        window.open(chosenLink.url, '_blank', 'noopener,noreferrer')
-        pushOutputLine(`opening ${chosenLink.nickname || chosenLink.url}.`)
+        if (isSafeHttpUrl(chosenLink.url)) {
+          void onLinkOpen?.({ collectionName: 'saved_links', link: chosenLink })
+          window.open(chosenLink.url, '_blank', 'noopener,noreferrer')
+          pushOutputLine(`opening ${chosenLink.nickname || chosenLink.url}.`)
+        } else {
+          pushOutputLine('refusing to open a link that is not http or https.')
+        }
         return
       }
     }
