@@ -6,6 +6,7 @@ import { getUiConfig } from '../utils/uiConfig';
 import ShareModal from './ShareModal';
 import { canShareSection } from '../lib/sharing';
 import { isSafeHttpUrl } from '../lib/url';
+import { getSortKey, toMs } from '../lib/linkOrder';
 
 export default function LinkStorer({ collectionName = 'saved_links', title = 'Saved Links', isActive = true, user, dbApi, openFormSignal, terminalVisible = false, terminalHeight = 0, onLinkOpen }) {
   const { styleMode } = useTheme();
@@ -108,7 +109,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     const unsub = dbApi.subscribeEntries(collectionName, (snapshot) => {
       const data = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
       
-      // Sort: favorites first (by favoritedAt asc — starred in order), then regular (by createdAt asc)
+      // Sort: favorites first (by favoritedAt asc — starred in order), then regular (by sortKey, falling back to createdAt)
       data.sort((a, b) => {
         if (a.isFavorite && !b.isFavorite) return -1;
         if (!a.isFavorite && b.isFavorite) return 1;
@@ -118,10 +119,8 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
           const favB = b.favoritedAt?.toMillis?.() ?? (b.favoritedAt?.seconds ? b.favoritedAt.seconds * 1000 : 0);
           return favA - favB;
         }
-        // Both regular: sort by createdAt asc (lower = older = top)
-        const timeA = a.createdAt?.toMillis?.() ?? (a.createdAt?.seconds ? a.createdAt.seconds * 1000 : 0);
-        const timeB = b.createdAt?.toMillis?.() ?? (b.createdAt?.seconds ? b.createdAt.seconds * 1000 : 0);
-        return timeA - timeB;
+        // Both regular: sort by sortKey asc (lower = top), falling back to createdAt
+        return getSortKey(a) - getSortKey(b);
       });
       
       setLinks(data);
@@ -310,12 +309,12 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
         favoritedAt: new Date().toISOString(),
       });
     } else {
-      // Unstarring: push createdAt to epoch so item floats to TOP of its label group
-      // (regular links sorted by createdAt asc, lowest = earliest = first)
+      // Unstarring: set sortKey to 0 so item floats to TOP of its label group
+      // (regular links sorted by sortKey asc, lowest = first). createdAt is never touched.
       await dbApi.updateEntry(collectionName, id, {
         isFavorite: false,
         favoritedAt: null,
-        createdAt: new Date(0).toISOString(), // epoch → top of regular list
+        sortKey: 0,
       });
     }
   };
@@ -439,10 +438,8 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     const prev = links[index - 1];
     if (current.isFavorite !== prev.isFavorite) return;
     
-    if (current.createdAt && prev.createdAt) {
-      await dbApi.updateEntry(collectionName, current.id, { createdAt: prev.createdAt });
-      await dbApi.updateEntry(collectionName, prev.id, { createdAt: current.createdAt });
-    }
+    await dbApi.updateEntry(collectionName, current.id, { sortKey: getSortKey(prev) });
+    await dbApi.updateEntry(collectionName, prev.id, { sortKey: getSortKey(current) });
   };
 
   const handleMoveDown = async (e, index) => {
@@ -452,27 +449,13 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     const next = links[index + 1];
     if (current.isFavorite !== next.isFavorite) return;
     
-    if (current.createdAt && next.createdAt) {
-      await dbApi.updateEntry(collectionName, current.id, { createdAt: next.createdAt });
-      await dbApi.updateEntry(collectionName, next.id, { createdAt: current.createdAt });
-    }
-  };
-
-  // Normalise any createdAt value to milliseconds for reliable sorting.
-  // Handles: Firestore Timestamp, Firestore-like {seconds, nanoseconds}, ISO string, null.
-  const toMs = (v) => {
-    if (!v) return 0;
-    if (typeof v.toMillis === 'function') return v.toMillis();        // Firestore Timestamp
-    if (typeof v.seconds === 'number') return v.seconds * 1000;       // plain {seconds} object
-    if (typeof v === 'string') return new Date(v).getTime() || 0;     // ISO string
-    if (typeof v === 'number') return v;
-    return 0;
+    await dbApi.updateEntry(collectionName, current.id, { sortKey: getSortKey(next) });
+    await dbApi.updateEntry(collectionName, next.id, { sortKey: getSortKey(current) });
   };
 
   /**
    * Reorder items in a section by stamping every item with a fresh, unique
-   * createdAt ISO string that encodes the desired position.
-   * This avoids all silent-failure cases (null, duplicate, or mixed-type timestamps).
+   * numeric sortKey that encodes the desired position. createdAt is never written.
    *
    * @param {string} secKey  - sectionKey to operate on
    * @param {string[]} newIds - item IDs in the desired new order
@@ -481,14 +464,14 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     if (!dbApi) return;
     const base = Date.now();
     // Space items 1 s apart so there is clear gap for future insertions
-    // newIds[0] gets the oldest timestamp, newIds[last] gets the newest
+    // newIds[0] gets the smallest sortKey, newIds[last] gets the largest
     const updates = newIds.map((id, i) => ({
       id,
-      createdAt: new Date(base - (newIds.length - 1 - i) * 1000).toISOString(),
+      sortKey: base - (newIds.length - 1 - i) * 1000,
     }));
     await Promise.all(
-      updates.map(({ id, createdAt }) =>
-        dbApi.updateEntry(collectionName, id, { createdAt })
+      updates.map(({ id, sortKey }) =>
+        dbApi.updateEntry(collectionName, id, { sortKey })
       )
     );
   };
@@ -520,7 +503,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
           if (a.isFavorite && !b.isFavorite) return -1;
           if (!a.isFavorite && b.isFavorite) return 1;
         }
-        return toMs(a.createdAt) - toMs(b.createdAt);
+        return getSortKey(a) - getSortKey(b);
       }),
     }))
     .sort((a, b) => {
