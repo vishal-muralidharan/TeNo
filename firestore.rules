@@ -93,16 +93,25 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Quota and admin fields on the profile document. Clients may never set
+    // these on create or update.
+    function protectedUserFields() {
+      return ['subscription', 'isAdmin', 'words_left', 'words_used', 'max_words'];
+    }
+
     // ─── USER PROFILE ────────────────────────────────────────────────────────
     match /users/{userId} {
-      allow read, create: if isOwner(userId);
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId)
+                    && !request.resource.data.keys().hasAny(protectedUserFields());
       allow update: if isOwner(userId)
-                    && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['subscription', 'isAdmin', 'words_left', 'words_used', 'max_words']));
+                    && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(protectedUserFields()));
       allow delete: if false;
 
       // Private subcollections — blanket owner rule (cart_items, reminders,
-      // saved_links, settings kept here for transition / private-only data)
-      match /{document=**} {
+      // saved_links, settings kept here for transition / private-only data).
+      // Covers subcollections only, not the user document itself.
+      match /{subcollection}/{document=**} {
         allow read, write: if isOwner(userId);
       }
     }
