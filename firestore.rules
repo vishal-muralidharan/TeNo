@@ -174,17 +174,21 @@ service cloud.firestore {
 
     // ─── OLD SCHEMA: SHARED LABELS & LINKS (kept for rollback safety) ────────
     match /shared_labels/{labelId} {
-      allow read, delete: if isMember(resource.data);
-      allow update: if isMember(resource.data)
+      allow read: if isMember(resource.data);
+      allow delete: if isOwner(resource.data.ownerId);
+      allow update: if isOwner(resource.data.ownerId)
                     && request.resource.data.get('ownerId', null) == resource.data.get('ownerId', null)
+                    && request.resource.data.get("memberUids", []) == resource.data.get("memberUids", [])
                     && ownerOnlyLabelFields();
       allow create: if isOwner(request.resource.data.ownerId) && isMember(request.resource.data);
     }
 
     match /shared_links/{linkId} {
-      allow read, delete: if isMember(resource.data);
-      allow update: if isMember(resource.data)
-                    && request.resource.data.get('ownerId', null) == resource.data.get('ownerId', null);
+      allow read: if isMember(resource.data);
+      allow delete: if isOwner(resource.data.ownerId);
+      allow update: if isOwner(resource.data.ownerId)
+                    && request.resource.data.get('ownerId', null) == resource.data.get('ownerId', null)
+                    && request.resource.data.get("memberUids", []) == resource.data.get("memberUids", []);
       allow create: if isOwner(request.resource.data.ownerId) && isMember(request.resource.data);
     }
   }
