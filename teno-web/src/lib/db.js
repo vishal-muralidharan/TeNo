@@ -307,7 +307,7 @@ export class TeNoDatabase {
   }
 
   // existingVersions is accepted for caller compatibility but unused: the stored document is the source of truth.
-  async addPromptVersion(id, { content } = {}) {
+  async addPromptVersion(id, { content, existingVersions = [] }) {
     const ref = doc(db, 'prompts', id);
     return runTransaction(db, async (tx) => {
       const snapshot = await tx.get(ref);
@@ -334,7 +334,7 @@ export class TeNoDatabase {
   }
 
   // existingVersions is accepted for caller compatibility but unused: the stored document is the source of truth.
-  async restorePromptVersion(id, versionId) {
+  async restorePromptVersion(id, versionId, existingVersions = []) {
     const ref = doc(db, 'prompts', id);
     return runTransaction(db, async (tx) => {
       const snapshot = await tx.get(ref);
