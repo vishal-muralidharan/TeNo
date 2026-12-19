@@ -271,72 +271,8 @@ describe('TeNoDatabase — Core operations', () => {
       )
     })
 
-    it('addPromptVersion generates next version id, appends to versions, and updates doc', async () => {
-      const db = new TeNoDatabase(UID, true)
-      await db.addPromptVersion('p1', {
-        content: 'Brand new draft',
-        existingVersions: [{ id: 'v1', content: 'v1 content' }],
-      })
-
-      expect(doc).toHaveBeenCalledWith(expect.anything(), 'prompts', 'p1')
-      expect(updateDoc).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({
-          currentVersionId: 'v2',
-          content: 'Brand new draft',
-          versions: expect.arrayContaining([
-            { id: 'v1', content: 'v1 content' },
-            expect.objectContaining({ id: 'v2', content: 'Brand new draft' }),
-          ]),
-          updatedAt: MOCK_TIME,
-        })
-      )
-    })
-
-    it('addPromptVersion initializes v1 if existingVersions is empty', async () => {
-      const db = new TeNoDatabase(UID, true)
-      await db.addPromptVersion('p1', {
-        content: 'Draft without existing versions',
-        existingVersions: [],
-      })
-
-      expect(updateDoc).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({
-          currentVersionId: 'v2',
-          content: 'Draft without existing versions',
-          versions: expect.arrayContaining([
-            expect.objectContaining({ id: 'v1', content: '' }),
-            expect.objectContaining({ id: 'v2', content: 'Draft without existing versions' }),
-          ]),
-        })
-      )
-    })
-
-    it('restorePromptVersion switches currentVersionId and updates content', async () => {
-      const db = new TeNoDatabase(UID, true)
-      await db.restorePromptVersion('p1', 'v1', [
-        { id: 'v1', content: 'Version 1 content' },
-        { id: 'v2', content: 'Version 2 content' },
-      ])
-
-      expect(doc).toHaveBeenCalledWith(expect.anything(), 'prompts', 'p1')
-      expect(updateDoc).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({
-          currentVersionId: 'v1',
-          content: 'Version 1 content',
-          updatedAt: MOCK_TIME,
-        })
-      )
-    })
-
-    it('restorePromptVersion throws when target version does not exist', async () => {
-      const db = new TeNoDatabase(UID, true)
-      await expect(
-        db.restorePromptVersion('p1', 'v999', [{ id: 'v1', content: 'test' }])
-      ).rejects.toThrow('Version "v999" not found in prompt')
-    })
+    // addPromptVersion and restorePromptVersion run in a transaction now.
+    // They are tested in tests/lib/db.versions.test.js.
 
     it('getNextVersionId computes incremental version tags', () => {
       expect(getNextVersionId([])).toBe('v1')

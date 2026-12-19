@@ -112,6 +112,7 @@ vi.mock('firebase/firestore', () => ({
   updateDoc:   vi.fn(),
   deleteDoc:   vi.fn(),
   writeBatch:  vi.fn(),
+  runTransaction: vi.fn(),
   onSnapshot:  vi.fn(),
   collection:  vi.fn(() => ({ id: 'mock-collection-ref' })),
   query:       vi.fn(),
