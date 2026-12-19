@@ -220,7 +220,7 @@ function App() {
     if (!dbApi || !link?.id) return
 
     try {
-      await dbApi.updateLink(link.id, {
+      await dbApi.updateEntry(collectionName, link.id, {
         clickCount: increment(1),
         lastClickedAt: new Date().toISOString(),
       })
