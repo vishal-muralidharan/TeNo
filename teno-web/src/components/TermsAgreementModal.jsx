@@ -1,27 +1,33 @@
 import React, { useState } from 'react';
 import { useTheme } from '../ThemeContext';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 
 export default function TermsAgreementModal({ user, onClose }) {
   const { styleMode } = useTheme();
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const isModern = styleMode === 'modern';
 
   const handleAccept = async () => {
     if (!agreed) return;
     setLoading(true);
+    setError('');
     try {
       const userRef = doc(db, 'users', user.uid);
-      await updateDoc(userRef, {
+      await setDoc(userRef, {
+        uid: user.uid,
+        email: user.email || '',
+        name: user.displayName || '',
         agreed_to_terms: true,
         updatedAt: new Date().toISOString()
-      });
+      }, { merge: true });
       if (onClose) onClose();
     } catch (error) {
       console.error('Error accepting terms:', error);
+      setError('could not save, try again.');
       setLoading(false);
     }
   };
@@ -57,6 +63,8 @@ export default function TermsAgreementModal({ user, onClose }) {
           />
           <span>I have read and agreed to the Terms of Service, Terms and Conditions, and Privacy Policy.</span>
         </label>
+
+        {error && <p role="alert" style={{ marginBottom: '12px', fontSize: '0.9rem' }}>{error}</p>}
 
         <div className="confirm-modal-actions" style={{ justifyContent: 'flex-end' }}>
           <button

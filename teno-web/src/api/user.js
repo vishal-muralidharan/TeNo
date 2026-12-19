@@ -1,4 +1,4 @@
-import { doc, getDoc, collection, getDocs, query, where, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, collection, getDocs, query, where, setDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 
 export async function deleteUserAccount() {
@@ -146,8 +146,11 @@ export async function acceptTermsAndConditions() {
   if (!user) throw new Error('No user is currently signed in.');
 
   const userRef = doc(db, 'users', user.uid);
-  await updateDoc(userRef, {
+  await setDoc(userRef, {
+    uid: user.uid,
+    email: user.email || "",
+    name: user.displayName || "",
     agreed_to_terms: true,
     updatedAt: new Date().toISOString()
-  });
+  }, { merge: true });
 }
