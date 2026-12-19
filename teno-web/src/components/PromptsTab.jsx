@@ -113,7 +113,6 @@ export default function PromptsTab({ user, dbApi }) {
       label: labelName,
       ...(data.currentVersionId ? { currentVersionId: data.currentVersionId } : {}),
       ...(data.versions ? { versions: data.versions } : {}),
-      ...(parentLabel ? { labelId: parentLabel.id, memberUids: parentLabel.memberUids || [user.uid] } : {}),
     }
 
     try {
@@ -127,7 +126,7 @@ export default function PromptsTab({ user, dbApi }) {
           showToast(isModern ? 'Prompt updated successfully' : 'prompt updated')
         }
       } else {
-        await dbApi.addPrompt(payload)
+        await dbApi.addPrompt({ ...payload, ...(parentLabel ? { labelId: parentLabel.id, memberUids: parentLabel.memberUids || [user.uid] } : {}) })
         showToast(isModern ? 'Prompt created successfully' : 'prompt created')
       }
       setEditorState(null)

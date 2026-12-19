@@ -249,8 +249,6 @@ describe('PromptsTab', () => {
           title: 'Code Refactor Prompt v2',
           content: 'Review code for clean architecture and SOLID principles.',
           label: 'coding',
-          labelId: 'lbl-1',
-          memberUids: ['user-123', 'user-456'],
           currentVersionId: 'v1',
           versions: expect.any(Array),
         })
