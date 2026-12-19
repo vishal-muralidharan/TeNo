@@ -91,7 +91,7 @@ export default function JoinSharedLabelPage() {
         
         {status && (
           <p style={{ 
-            color: status.includes('requested') ? 'var(--color-warning)' : (status.includes('Successfully') ? 'var(--color-success)' : 'var(--text-secondary)'),
+            color: status.includes('Successfully') ? 'var(--color-success)' : 'var(--text-secondary)',
             fontSize: '1rem',
             lineHeight: '1.5'
           }}>
@@ -99,18 +99,6 @@ export default function JoinSharedLabelPage() {
           </p>
         )}
         
-        {status === 'Access requested. Waiting for owner approval.' && (
-          <div style={{ marginTop: '8px' }}>
-            <button 
-              onClick={() => navigate('/app')}
-              className="btn-primary"
-              style={{ width: '100%', padding: '10px 16px' }}
-            >
-              Return to Dashboard
-            </button>
-          </div>
-        )}
-
         {error && (
           <div style={{ marginTop: '8px' }}>
             <p style={{ color: 'var(--color-danger)', marginBottom: '16px', fontSize: '0.9rem', padding: '12px', background: 'var(--bg-elevated)', borderRadius: 'var(--border-radius)', border: '1px solid var(--color-danger)' }}>
