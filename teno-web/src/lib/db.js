@@ -1,4 +1,4 @@
-import { collection, doc, query, where, onSnapshot, addDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, setDoc, getDoc, getDocs, arrayUnion, Timestamp } from 'firebase/firestore';
+import { collection, doc, query, where, onSnapshot, addDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, setDoc, getDoc, getDocs, arrayUnion, runTransaction, Timestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 
 export function createTimestamp() {
@@ -306,35 +306,48 @@ export class TeNoDatabase {
     return updateDoc(doc(db, 'prompts', id), payload);
   }
 
-  async addPromptVersion(id, { content, existingVersions = [] }) {
-    const baseVersions = existingVersions.length > 0
-      ? existingVersions
-      : [{ id: 'v1', content: '', createdAt: createTimestamp() }];
-    const newVersionId = getNextVersionId(baseVersions);
-    const newVersion = {
-      id: newVersionId,
-      content: content || '',
-      createdAt: createTimestamp(),
-    };
-    const updatedVersions = [...baseVersions, newVersion];
-    return updateDoc(doc(db, 'prompts', id), {
-      versions: updatedVersions,
-      currentVersionId: newVersionId,
-      content: content || '',
-      updatedAt: serverTimestamp(),
+  // existingVersions is accepted for caller compatibility but unused: the stored document is the source of truth.
+  async addPromptVersion(id, { content } = {}) {
+    const ref = doc(db, 'prompts', id);
+    return runTransaction(db, async (tx) => {
+      const snapshot = await tx.get(ref);
+      const versions = getPromptVersions(snapshot.data());
+      if (versions.length >= 200) {
+        throw new Error('Version limit reached');
+      }
+      const newVersionId = getNextVersionId(versions);
+      const updatedVersions = [
+        ...versions,
+        {
+          id: newVersionId,
+          content: content || '',
+          createdAt: createTimestamp(),
+        },
+      ];
+      tx.update(ref, {
+        versions: updatedVersions,
+        currentVersionId: newVersionId,
+        content: content || '',
+        updatedAt: serverTimestamp(),
+      });
     });
   }
 
-  async restorePromptVersion(id, versionId, existingVersions = []) {
-    const versions = getPromptVersions({ versions: existingVersions });
-    const targetVersion = versions.find((v) => v.id === versionId);
-    if (!targetVersion) {
-      throw new Error(`Version "${versionId}" not found in prompt`);
-    }
-    return updateDoc(doc(db, 'prompts', id), {
-      currentVersionId: versionId,
-      content: targetVersion.content || '',
-      updatedAt: serverTimestamp(),
+  // existingVersions is accepted for caller compatibility but unused: the stored document is the source of truth.
+  async restorePromptVersion(id, versionId) {
+    const ref = doc(db, 'prompts', id);
+    return runTransaction(db, async (tx) => {
+      const snapshot = await tx.get(ref);
+      const versions = getPromptVersions(snapshot.data());
+      const targetVersion = versions.find((v) => v.id === versionId);
+      if (!targetVersion) {
+        throw new Error(`Version "${versionId}" not found in prompt`);
+      }
+      tx.update(ref, {
+        currentVersionId: versionId,
+        content: targetVersion.content || '',
+        updatedAt: serverTimestamp(),
+      });
     });
   }
 
