@@ -10,6 +10,7 @@ import { auth, db } from '../firebase'
 import { doc, setDoc } from 'firebase/firestore'
 import { useTheme } from '../ThemeContext'
 import { getUiConfig } from '../utils/uiConfig'
+import { termsConsentFields } from '../lib/legal'
 
 function getAuthErrorMessage(error) {
   if (!error) return 'Authentication failed.'
@@ -45,6 +46,7 @@ export default function LoginPage({ user, loadingAuth }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [agreedToTerms, setAgreedToTerms] = useState(false)
   const [isRegistering, setIsRegistering] = useState(false)
   const [isResettingPassword, setIsResettingPassword] = useState(false)
   const [authError, setAuthError] = useState('')
@@ -88,6 +90,11 @@ export default function LoginPage({ user, loadingAuth }) {
       setAuthStatus('')
 
       if (isRegistering) {
+        if (!agreedToTerms) {
+          setAuthError('Please accept the terms to continue.')
+          return
+        }
+
         if (!name.trim()) {
           setAuthError('Please enter your name.')
           return
@@ -112,7 +119,7 @@ export default function LoginPage({ user, loadingAuth }) {
           name: name,
           email: email,
           createdAt: new Date().toISOString(),
-          agreed_to_terms: true,
+          ...termsConsentFields(),
           preferences: { theme: 'system', styleMode: 'modern' }
         })
 
@@ -249,6 +256,19 @@ export default function LoginPage({ user, loadingAuth }) {
                     style={{ padding: '0.75rem', borderRadius: 'var(--border-radius)', background: 'var(--bg-app)', color: 'var(--text-primary)', border: '1px var(--border-style) var(--border-color)', fontFamily: 'inherit', fontSize: '1rem' }}
                   />
                 </div>
+              )}
+              {isRegistering && (
+                <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                  <input
+                    type="checkbox"
+                    checked={agreedToTerms}
+                    onChange={(e) => setAgreedToTerms(e.target.checked)}
+                    style={{ marginTop: '0.2rem' }}
+                  />
+                  <span>
+                    I agree to the <a href="/terms" rel="noopener noreferrer">Terms of Service</a>, the <a href="/terms-and-conditions" rel="noopener noreferrer">Terms and Conditions</a> and the <a href="/privacy" rel="noopener noreferrer">Privacy Policy</a>.
+                  </span>
+                </label>
               )}
               {!isRegistering && (
                 <p
