@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTheme } from '../ThemeContext';
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
+import { termsConsentFields } from '../lib/legal';
 
 export default function TermsAgreementModal({ user, onClose }) {
   const { styleMode } = useTheme();
@@ -21,7 +22,7 @@ export default function TermsAgreementModal({ user, onClose }) {
         uid: user.uid,
         email: user.email || '',
         name: user.displayName || '',
-        agreed_to_terms: true,
+        ...termsConsentFields(),
         updatedAt: new Date().toISOString()
       }, { merge: true });
       if (onClose) onClose();

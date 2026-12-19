@@ -1,5 +1,6 @@
 import { doc, getDoc, collection, getDocs, query, where, setDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
+import { termsConsentFields } from '../lib/legal';
 
 export async function deleteUserAccount() {
   const user = auth.currentUser;
@@ -150,7 +151,7 @@ export async function acceptTermsAndConditions() {
     uid: user.uid,
     email: user.email || "",
     name: user.displayName || "",
-    agreed_to_terms: true,
+    ...termsConsentFields(),
     updatedAt: new Date().toISOString()
   }, { merge: true });
 }
