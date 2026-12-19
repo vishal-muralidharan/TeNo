@@ -96,11 +96,16 @@ function App() {
   }, [])
 
   useEffect(() => {
+    let unsubProfile = null
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      if (unsubProfile) {
+        unsubProfile()
+        unsubProfile = null
+      }
       setUser(currentUser)
       if (currentUser) {
         // Fetch user profile from Firestore
-        const unsubProfile = onSnapshot(doc(db, 'users', currentUser.uid), (docSnap) => {
+        unsubProfile = onSnapshot(doc(db, 'users', currentUser.uid), (docSnap) => {
           if (docSnap.exists()) {
             const data = docSnap.data();
             setUserProfile(data);
@@ -112,7 +117,6 @@ function App() {
         setLoadingAuth(false)
         // Always land on Saved Links tab after login
         setActiveTab(TAB_INDEX.links)
-        return unsubProfile;
       } else {
         setUserProfile(null);
         localStorage.removeItem('teno_session');
@@ -121,7 +125,10 @@ function App() {
       }
     })
 
-    return unsubscribe
+    return () => {
+      if (unsubProfile) unsubProfile()
+      unsubscribe()
+    }
   }, [])
 
   useEffect(() => setupTypingCaret(), [])
