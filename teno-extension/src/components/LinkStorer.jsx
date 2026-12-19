@@ -3,6 +3,7 @@ import { db } from '../firebase';
 import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, deleteDoc, doc, updateDoc, where, setDoc } from 'firebase/firestore';
 import { ExternalLink, MoreVertical, Trash2, Globe, Star, Edit2, ChevronUp, ChevronDown, Copy } from 'lucide-react';
 import { isSafeHttpUrl } from '../lib/url';
+import { getSortKey } from '../lib/linkOrder';
 
 export default function LinkStorer({ collectionName = 'saved_links', title = 'Saved Links', isActive = true, user, dbApi, openFormSignal, terminalVisible = false, terminalHeight = 0, favoritesRowCount = 2, onLinkOpen }) {
   const [url, setUrl] = useState('');
@@ -90,10 +91,8 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
           const favB = b.favoritedAt?.toMillis?.() ?? (b.favoritedAt?.seconds ? b.favoritedAt.seconds * 1000 : 0);
           return favA - favB;
         }
-        // Both regular: sort by createdAt asc (lower = older = top)
-        const timeA = a.createdAt?.toMillis?.() ?? (a.createdAt?.seconds ? a.createdAt.seconds * 1000 : 0);
-        const timeB = b.createdAt?.toMillis?.() ?? (b.createdAt?.seconds ? b.createdAt.seconds * 1000 : 0);
-        return timeA - timeB;
+        // Both regular: sort by sortKey asc (lower = older = top), falling back to createdAt
+        return getSortKey(a) - getSortKey(b);
       });
       
       setLinks(data);
@@ -384,10 +383,8 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     const prev = links[index - 1];
     if (current.isFavorite !== prev.isFavorite) return;
     
-    if (current.createdAt && prev.createdAt) {
-      await dbApi.updateEntry(collectionName, current.id, { createdAt: prev.createdAt });
-      await dbApi.updateEntry(collectionName, prev.id, { createdAt: current.createdAt });
-    }
+    await dbApi.updateEntry(collectionName, current.id, { sortKey: getSortKey(prev) });
+    await dbApi.updateEntry(collectionName, prev.id, { sortKey: getSortKey(current) });
   };
 
   const handleMoveDown = async (e, index) => {
@@ -397,10 +394,8 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     const next = links[index + 1];
     if (current.isFavorite !== next.isFavorite) return;
     
-    if (current.createdAt && next.createdAt) {
-      await dbApi.updateEntry(collectionName, current.id, { createdAt: next.createdAt });
-      await dbApi.updateEntry(collectionName, next.id, { createdAt: current.createdAt });
-    }
+    await dbApi.updateEntry(collectionName, current.id, { sortKey: getSortKey(next) });
+    await dbApi.updateEntry(collectionName, next.id, { sortKey: getSortKey(current) });
   };
 
   const normalizeLabel = (value) => value.trim().toLowerCase();
@@ -431,9 +426,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
           if (!a.isFavorite && b.isFavorite) return 1;
         }
 
-        const timeA = a.createdAt?.toMillis?.() ?? (a.createdAt?.seconds ? a.createdAt.seconds * 1000 : 0);
-        const timeB = b.createdAt?.toMillis?.() ?? (b.createdAt?.seconds ? b.createdAt.seconds * 1000 : 0);
-        return timeA - timeB;
+        return getSortKey(a) - getSortKey(b);
       }),
     }))
     .sort((a, b) => {
@@ -487,14 +480,14 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     if (!dbApi) return;
     const base = Date.now();
     // Space items 1 s apart so there is clear gap for future insertions
-    // newIds[0] gets the oldest timestamp, newIds[last] gets the newest
+    // newIds[0] gets the oldest sortKey, newIds[last] gets the newest
     const updates = newIds.map((id, i) => ({
       id,
-      createdAt: new Date(base - (newIds.length - 1 - i) * 1000).toISOString(),
+      sortKey: base - (newIds.length - 1 - i) * 1000,
     }));
     await Promise.all(
-      updates.map(({ id, createdAt }) =>
-        dbApi.updateEntry(collectionName, id, { createdAt })
+      updates.map(({ id, sortKey }) =>
+        dbApi.updateEntry(collectionName, id, { sortKey })
       )
     );
   };
