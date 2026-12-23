@@ -1,6 +1,7 @@
 {
   "name": "curr-brows",
   "version": "1.0.0",
+  "private": true,
   "main": "index.js",
   "type": "module",
   "scripts": {
@@ -15,7 +16,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "description": "",
   "dependencies": {
     "firebase": "^13.5.1",
