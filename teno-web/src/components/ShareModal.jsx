@@ -10,7 +10,7 @@
  *   onClose      {func}    – Dismiss callback
  *   dbApi        {object}  – TeNoDatabase instance
  */
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   X, Copy, Check, Users, ShieldAlert, Shield, User as UserIcon,
@@ -20,6 +20,7 @@ import { useTheme } from '../ThemeContext';
 import { getUiConfig } from '../utils/uiConfig';
 import { removeLabelMember } from '../api/labels';
 import { generateInviteToken, MIN_INVITE_TOKEN_LENGTH } from '../lib/inviteToken';
+import { useDialog } from '../lib/useDialog';
 
 // ─── helpers ───────────────────────────────────────────────────────────────
 
@@ -163,6 +164,9 @@ export default function ShareModal({ label, currentUser, onClose, dbApi }) {
   const [actionError, setActionError] = useState('');
   const [loadingUid, setLoadingUid] = useState(null);
   const copiedTimerRef = useRef(null);
+  const dialogRef = useRef(null);
+  const titleId = useId();
+  useDialog(dialogRef, { onClose });
 
   useEffect(() => {
     setIsShared(label.isShared ?? false);
@@ -311,14 +315,23 @@ export default function ShareModal({ label, currentUser, onClose, dbApi }) {
       }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="share-modal" style={modalStyle} onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={dialogRef}
+        className="share-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        style={modalStyle}
+        onClick={(e) => e.stopPropagation()}
+      >
         {pendingRemove && renderConfirmRemove()}
 
         {/* ── Header ─────────────────────────────────────────── */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             {isModern && <Users size={16} strokeWidth={2} />}
-            <h3 style={{
+            <h3 id={titleId} style={{
               margin: 0, fontSize: isModern ? '1.15rem' : '1rem', fontWeight: '600',
               textTransform: 'var(--text-transform)',
             }}>

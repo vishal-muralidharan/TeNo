@@ -1,14 +1,18 @@
-import React, { useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { useTheme } from '../ThemeContext';
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { termsConsentFields } from '../lib/legal';
+import { useDialog } from '../lib/useDialog';
 
 export default function TermsAgreementModal({ user, onClose }) {
   const { styleMode } = useTheme();
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const dialogRef = useRef(null);
+  const titleId = useId();
+  useDialog(dialogRef, { onClose, closeOnEscape: false });
 
   const isModern = styleMode === 'modern';
 
@@ -43,8 +47,16 @@ export default function TermsAgreementModal({ user, onClose }) {
           outline-color: white;
         }
       `}</style>
-      <div className={`confirm-modal ${isModern ? 'confirm-modal--modern' : ''}`} style={{ width: '90%', maxWidth: '500px', padding: '24px' }}>
-        <h3 style={{ marginTop: 0, marginBottom: '16px' }}>Updated Legal Terms</h3>
+      <div
+        ref={dialogRef}
+        className={`confirm-modal ${isModern ? 'confirm-modal--modern' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        style={{ width: '90%', maxWidth: '500px', padding: '24px' }}
+      >
+        <h3 id={titleId} style={{ marginTop: 0, marginBottom: '16px' }}>Updated Legal Terms</h3>
         <p style={{ marginBottom: '16px', lineHeight: '1.5', fontSize: '0.95rem' }}>
           We've updated our legal terms to better protect your privacy and outline our services.
           Please review the following documents:

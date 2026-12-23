@@ -1,5 +1,7 @@
+import { useId, useRef } from 'react'
 import { useTheme } from '../ThemeContext'
 import { getUiConfig } from '../utils/uiConfig'
+import { useDialog } from '../lib/useDialog'
 
 /**
  * Reusable confirmation modal.
@@ -28,13 +30,24 @@ export default function ConfirmModal({
   const resolvedCancel  = cancelLabel  ?? ui.confirm.logout.cancel
   const resolvedMessage = message      ?? ui.confirm.logout.message
 
+  const dialogRef = useRef(null)
+  const messageId = useId()
+  useDialog(dialogRef, { onClose: onCancel })
+
   return (
     <div
       className={`confirm-modal-overlay ${isModern ? 'confirm-modal-overlay--modern' : ''}`}
       onClick={(e) => { if (e.target === e.currentTarget) onCancel() }}
     >
-      <div className={`confirm-modal ${isModern ? 'confirm-modal--modern' : ''}`}>
-        <p className="confirm-modal-message">{resolvedMessage}</p>
+      <div
+        ref={dialogRef}
+        className={`confirm-modal ${isModern ? 'confirm-modal--modern' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={messageId}
+        tabIndex={-1}
+      >
+        <p id={messageId} className="confirm-modal-message">{resolvedMessage}</p>
         <div className="confirm-modal-actions">
           <button
             type="button"
