@@ -74,7 +74,7 @@ export default function LoginPage({ user, loadingAuth }) {
       setAuthError('')
       setAuthStatus('Sending password reset email...')
       await sendPasswordResetEmail(auth, email)
-      setAuthStatus(<span>Check your <strong>spam</strong> folder for the password reset link. It will be <strong>valid for 5 minutes</strong>.</span>)
+      setAuthStatus('check your spam folder for the password reset link.')
     } catch (error) {
       console.error(error)
       setAuthError(getAuthErrorMessage(error))
@@ -180,6 +180,8 @@ export default function LoginPage({ user, loadingAuth }) {
               <div className="typing-caret-field" data-empty={!email}>
                 <input
                   type="email"
+                  aria-label="enter your email"
+                  autoComplete="email"
                   placeholder="Enter your email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -217,6 +219,8 @@ export default function LoginPage({ user, loadingAuth }) {
                 <div className="typing-caret-field" data-empty={!name}>
                   <input
                     type="text"
+                    aria-label="full name"
+                    autoComplete="name"
                     placeholder="Full Name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
@@ -228,6 +232,8 @@ export default function LoginPage({ user, loadingAuth }) {
               <div className="typing-caret-field" data-empty={!email}>
                 <input
                   type="email"
+                  aria-label="email"
+                  autoComplete="email"
                   placeholder="Email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -238,6 +244,8 @@ export default function LoginPage({ user, loadingAuth }) {
               <div className="typing-caret-field" data-empty={!password}>
                 <input
                   type="password"
+                  aria-label="password"
+                  autoComplete={isRegistering ? 'new-password' : 'current-password'}
                   placeholder="Password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -249,6 +257,8 @@ export default function LoginPage({ user, loadingAuth }) {
                 <div className="typing-caret-field" data-empty={!confirmPassword}>
                   <input
                     type="password"
+                    aria-label="confirm password"
+                    autoComplete="new-password"
                     placeholder="Confirm Password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
