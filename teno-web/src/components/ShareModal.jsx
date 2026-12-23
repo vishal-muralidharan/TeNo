@@ -160,6 +160,7 @@ export default function ShareModal({ label, currentUser, onClose, dbApi }) {
   const [togglingShare, setTogglingShare] = useState(false);
   const [pendingRemove, setPendingRemove] = useState(null);
   const [removeError, setRemoveError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [loadingUid, setLoadingUid] = useState(null);
   const copiedTimerRef = useRef(null);
 
@@ -176,6 +177,7 @@ export default function ShareModal({ label, currentUser, onClose, dbApi }) {
 
   const handleToggleSharing = async () => {
     if (!isOwner || !dbApi) return;
+    setActionError('');
     setTogglingShare(true);
     try {
       if (!isShared) {
@@ -193,6 +195,7 @@ export default function ShareModal({ label, currentUser, onClose, dbApi }) {
       }
     } catch (err) {
       console.error('Failed to toggle sharing:', err);
+      setActionError('could not update sharing, try again.');
     }
     setTogglingShare(false);
   };
@@ -207,11 +210,13 @@ export default function ShareModal({ label, currentUser, onClose, dbApi }) {
 
   const handleRoleChange = async (uid, newRole) => {
     if (!isOwner || !dbApi) return;
+    setActionError('');
     setLoadingUid(uid);
     try {
       await dbApi.updateLabel(label.id, { [`members.${uid}.role`]: newRole });
     } catch (err) {
       console.error('Failed to change role:', err);
+      setActionError('could not update sharing, try again.');
     }
     setLoadingUid(null);
   };
@@ -324,6 +329,12 @@ export default function ShareModal({ label, currentUser, onClose, dbApi }) {
             <X size={16} />
           </button>
         </div>
+
+        {actionError && (
+          <p role="alert" style={{ textAlign: 'center', color: 'var(--color-danger)', fontSize: '0.9rem', margin: 0 }}>
+            {actionError}
+          </p>
+        )}
 
         {/* ── Sharing Toggle (owner only) ────────────────────── */}
         {isOwner && (

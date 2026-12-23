@@ -14,6 +14,7 @@ export default function Reminders({ user, dbApi }) {
   const [label, setLabel] = useState('');
   const [reminders, setReminders] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [reminderError, setReminderError] = useState('');
 
   // Custom Modal State
   const [pendingDelete, setPendingDelete] = useState(null);
@@ -55,21 +56,27 @@ export default function Reminders({ user, dbApi }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setReminderError('');
     if (!text.trim() || !user) return;
 
     setIsSubmitting(true);
     const cleanLabel = label.trim().toLowerCase();
-    
-    if (dbApi) {
-      await dbApi.addReminder({
-        text: text.trim(),
-        label: cleanLabel,
-      });
+
+    try {
+      if (dbApi) {
+        await dbApi.addReminder({
+          text: text.trim(),
+          label: cleanLabel,
+        });
+      }
+
+      setText('');
+      setLabel('');
+    } catch (err) {
+      setReminderError('could not save, try again.');
+    } finally {
+      setIsSubmitting(false);
     }
-    
-    setText('');
-    setLabel('');
-    setIsSubmitting(false);
   };
 
   const handleComplete = (id) => {
@@ -197,6 +204,7 @@ export default function Reminders({ user, dbApi }) {
         </div>
         <button type="submit" disabled={isSubmitting || !text.trim()}>Add</button>
       </form>
+      {reminderError && <p role="alert">{reminderError}</p>}
 
       <h2 className="tab-title">{ui.tabs.reminders}</h2>
 
