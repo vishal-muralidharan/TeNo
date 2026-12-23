@@ -4,6 +4,7 @@ import { onAuthStateChanged, signOut } from 'firebase/auth'
 import { doc, onSnapshot, setDoc, updateDoc, increment } from 'firebase/firestore'
 import { auth, db } from './firebase'
 import { getDb } from './lib/db'
+import { normalizeText, toTimestamp, sortLinks, sortCartItems, sortReminders, formatTimerMs } from './lib/appHelpers'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import SettingsPage from './pages/SettingsPage'
@@ -17,33 +18,6 @@ const TAB_INDEX = {
   timer: 4,
 }
 
-const normalizeText = (value) => (value || '').trim().toLowerCase()
-
-const toTimestamp = (value) => {
-  if (!value) return 0
-  if (typeof value.toMillis === 'function') return value.toMillis()
-  if (typeof value === 'number') return value
-  const parsed = new Date(value).getTime()
-  return Number.isFinite(parsed) ? parsed : 0
-}
-
-const sortLinks = (items) => [...items].sort((a, b) => {
-  if (a.isFavorite && !b.isFavorite) return -1
-  if (!a.isFavorite && b.isFavorite) return 1
-  return toTimestamp(a.createdAt) - toTimestamp(b.createdAt)
-})
-
-const sortCartItems = (items) => [...items].sort((a, b) => toTimestamp(a.createdAt) - toTimestamp(b.createdAt))
-const sortReminders = (items) => [...items].sort((a, b) => toTimestamp(b.createdAt) - toTimestamp(a.createdAt))
-
-const formatTimerMs = (ms) => {
-  const totalSeconds = Math.floor(Math.max(0, ms) / 1000)
-  const hours = Math.floor(totalSeconds / 3600)
-  const minutes = Math.floor((totalSeconds % 3600) / 60)
-  const seconds = totalSeconds % 60
-  const hundredths = Math.floor((Math.max(0, ms) % 1000) / 10)
-  return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${hundredths.toString().padStart(2, '0')}`
-}
 
 function App() {
   const [user, setUser] = useState(null)
