@@ -65,6 +65,14 @@ export function getPromptCurrentVersion(prompt) {
   return versions.find((v) => v.id === activeId) || versions[versions.length - 1];
 }
 
+function chunk(list, size) {
+  const chunks = [];
+  for (let i = 0; i < list.length; i += size) {
+    chunks.push(list.slice(i, i + size));
+  }
+  return chunks;
+}
+
 export class TeNoDatabase {
   constructor(uid, isNewSchema) {
     this.uid = uid;
@@ -245,11 +253,13 @@ export class TeNoDatabase {
   }
   
   async deleteAllReminders(ids) {
-    const batch = writeBatch(db);
-    ids.forEach(id => {
-      batch.delete(doc(db, 'users', this.uid, 'reminders', id));
-    });
-    return batch.commit();
+    for (const part of chunk(ids, 450)) {
+      const batch = writeBatch(db);
+      part.forEach(id => {
+        batch.delete(doc(db, 'users', this.uid, 'reminders', id));
+      });
+      await batch.commit();
+    }
   }
 
   // --- Prompts ---
@@ -356,12 +366,15 @@ export class TeNoDatabase {
   }
 
   async batchDeleteSharedLabelAndPrompts(labelId, prompts = []) {
-    const batch = writeBatch(db);
-    prompts.forEach(p => {
-      batch.delete(doc(db, 'prompts', p.id));
-    });
-    batch.delete(doc(db, 'labels', labelId));
-    return batch.commit();
+    const refs = [
+      ...prompts.map(p => doc(db, 'prompts', p.id)),
+      doc(db, 'labels', labelId),
+    ];
+    for (const part of chunk(refs, 450)) {
+      const batch = writeBatch(db);
+      part.forEach(ref => batch.delete(ref));
+      await batch.commit();
+    }
   }
 
   // --- Settings ---
@@ -409,15 +422,17 @@ export class TeNoDatabase {
   }
 
   async batchDeleteSharedLabelAndLinks(labelId, links) {
-    const batch = writeBatch(db);
     const labelCol = this.isNewSchema ? 'labels' : 'shared_labels';
     const linkCol = this.isNewSchema ? 'links' : 'shared_links';
-    
-    links.forEach(link => {
-      batch.delete(doc(db, linkCol, link.id));
-    });
-    batch.delete(doc(db, labelCol, labelId));
-    return batch.commit();
+    const refs = [
+      ...links.map(link => doc(db, linkCol, link.id)),
+      doc(db, labelCol, labelId),
+    ];
+    for (const part of chunk(refs, 450)) {
+      const batch = writeBatch(db);
+      part.forEach(ref => batch.delete(ref));
+      await batch.commit();
+    }
   }
 
   subscribeSharedLinks(labelId, callback) {
