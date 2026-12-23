@@ -5,6 +5,8 @@ import { useTheme } from '../ThemeContext';
 import { getUiConfig } from '../utils/uiConfig';
 import ShareModal from './ShareModal';
 import { canShareSection } from '../lib/sharing';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '../firebase';
 
 export default function Reminders({ user, dbApi }) {
   const { styleMode } = useTheme();
@@ -257,9 +259,7 @@ export default function Reminders({ user, dbApi }) {
                       displayName: user?.displayName,
                       email: user?.email,
                     });
-                    const { doc: firestoreDoc, getDoc: firestoreGetDoc } = await import('firebase/firestore');
-                    const { db: firestoreDb } = await import('../firebase');
-                    const snap = await firestoreGetDoc(firestoreDoc(firestoreDb, 'labels', labelId));
+                    const snap = await getDoc(doc(db, 'labels', labelId));
                     if (snap.exists()) {
                       setShareModalTarget({ id: snap.id, ...snap.data() });
                     }

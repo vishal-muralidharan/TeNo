@@ -7,6 +7,8 @@ import PromptEditorModal from './PromptEditorModal'
 import ConfirmModal from './ConfirmModal'
 import ShareModal from './ShareModal'
 import { getPromptCurrentContent } from '../lib/db'
+import { doc, getDoc } from 'firebase/firestore'
+import { db } from '../firebase'
 
 export default function PromptsTab({ user, dbApi }) {
   const { styleMode } = useTheme()
@@ -165,9 +167,7 @@ export default function PromptsTab({ user, dbApi }) {
         displayName: user?.displayName,
         email: user?.email,
       })
-      const { doc: firestoreDoc, getDoc: firestoreGetDoc } = await import('firebase/firestore')
-      const { db: firestoreDb } = await import('../firebase')
-      const snap = await firestoreGetDoc(firestoreDoc(firestoreDb, 'labels', labelId))
+      const snap = await getDoc(doc(db, 'labels', labelId))
       if (snap.exists()) {
         setShareModalTarget({ id: snap.id, ...snap.data() })
       }
