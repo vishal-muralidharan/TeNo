@@ -92,7 +92,9 @@ export default function DashboardPage({
 
   useEffect(() => {
     const handleGlobalKeyDown = (event) => {
-      if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') return
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA' || event.target.tagName === 'SELECT') return
+      if (event.target.isContentEditable === true) return
 
       if (event.key.toLowerCase() === 's') {
         const nextIndex = (activeTab + 1) % tabs.length
