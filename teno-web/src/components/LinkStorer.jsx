@@ -7,6 +7,8 @@ import ShareModal from './ShareModal';
 import { canShareSection } from '../lib/sharing';
 import { isSafeHttpUrl } from '../lib/url';
 import { getSortKey, toMs } from '../lib/linkOrder';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '../firebase';
 
 export default function LinkStorer({ collectionName = 'saved_links', title = 'Saved Links', isActive = true, user, dbApi, openFormSignal, terminalVisible = false, terminalHeight = 0, onLinkOpen }) {
   const { styleMode } = useTheme();
@@ -1129,9 +1131,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                           email: user?.email,
                         });
                         // The subscription will update sectionLabels; but we also fetch directly
-                        const { doc: firestoreDoc, getDoc: firestoreGetDoc } = await import('firebase/firestore');
-                        const { db: firestoreDb } = await import('../firebase');
-                        const snap = await firestoreGetDoc(firestoreDoc(firestoreDb, 'labels', labelId));
+                        const snap = await getDoc(doc(db, 'labels', labelId));
                         if (snap.exists()) {
                           setShareModalTarget({ id: snap.id, ...snap.data() });
                         }
