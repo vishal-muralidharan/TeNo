@@ -50,6 +50,11 @@ export default function DPDPPage({ currentUser, onSignOut }) {
             <li>Saved URLs (links you choose to store).</li>
             <li>Labels (categories you create for organizing links).</li>
             <li>Reminders (tasks and notes you create).</li>
+            <li>Prompts.</li>
+            <li>Cart items.</li>
+            <li>Click counts and last-opened times for saved links and cart items.</li>
+            <li>Theme preferences.</li>
+            <li>Members of a shared label see your name and email.</li>
           </ul>
         </section>
 
@@ -57,7 +62,7 @@ export default function DPDPPage({ currentUser, onSignOut }) {
           <h3>Your Rights (DPDP Act)</h3>
           <ul style={{ paddingLeft: '20px', marginTop: '12px', lineHeight: '1.6' }}>
             <li><strong>Right to Access:</strong> You can view all data we hold about you or download it below.</li>
-            <li><strong>Right to Correction & Erasure:</strong> You can update your profile in Settings or delete your account entirely to erase your data.</li>
+            <li><strong>Right to Correction & Erasure:</strong> You can change your password in Settings; other profile fields can be corrected by contacting the grievance officer; you can delete your account to erase your data.</li>
             <li><strong>Right of Grievance Redressal:</strong> Contact our Grievance Officer if you have privacy concerns.</li>
             <li><strong>Right to Nominate:</strong> You may nominate an individual to act on your behalf regarding your data in the event of death or incapacity.</li>
           </ul>
