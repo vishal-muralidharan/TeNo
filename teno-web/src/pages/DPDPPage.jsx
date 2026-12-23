@@ -52,7 +52,7 @@ export default function DPDPPage({ currentUser, onSignOut }) {
             <li>Reminders (tasks and notes you create).</li>
             <li>Prompts.</li>
             <li>Cart items.</li>
-            <li>Click counts.</li>
+            <li>Click counts and last-opened times for saved links and cart items.</li>
             <li>Theme preferences.</li>
             <li>Members of a shared label see your name and email.</li>
           </ul>
