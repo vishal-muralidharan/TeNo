@@ -18,6 +18,8 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
   const [label, setLabel] = useState('');
   const [links, setLinks] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [editError, setEditError] = useState('');
   const [activeMenu, setActiveMenu] = useState(null);
   const [activeMenuDirection, setActiveMenuDirection] = useState('down');
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -225,6 +227,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError('');
     if (!url.trim() || !nickname.trim() || !user) return;
 
     let cleanUrl = url.trim();
@@ -250,25 +253,30 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
 
     setIsSubmitting(true);
     const cleanLabel = label.trim().toLowerCase();
-    
-    if (dbApi) {
-      await dbApi.addEntry(collectionName, {
-        url: cleanUrl,
-        ...(cleanAltUrl ? { altUrl: cleanAltUrl.startsWith('http') ? cleanAltUrl : 'https://' + cleanAltUrl, altDomain } : {}),
-        nickname: nickname.trim(),
-        description: description.trim(),
-        label: cleanLabel,
-        domain: domain,
-        isFavorite: false,
-      });
+
+    try {
+      if (dbApi) {
+        await dbApi.addEntry(collectionName, {
+          url: cleanUrl,
+          ...(cleanAltUrl ? { altUrl: cleanAltUrl.startsWith('http') ? cleanAltUrl : 'https://' + cleanAltUrl, altDomain } : {}),
+          nickname: nickname.trim(),
+          description: description.trim(),
+          label: cleanLabel,
+          domain: domain,
+          isFavorite: false,
+        });
+      }
+
+      setUrl('');
+      setAltUrl('');
+      setNickname('');
+      setDescription('');
+      setLabel('');
+    } catch (err) {
+      setFormError('could not save, try again.');
+    } finally {
+      setIsSubmitting(false);
     }
-    
-    setUrl('');
-    setAltUrl('');
-    setNickname('');
-    setDescription('');
-    setLabel('');
-    setIsSubmitting(false);
   };
 
   const handleOpen = useCallback((e, link, newWindow = false) => {
@@ -389,11 +397,13 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       description: link.description || '',
       label: link.label || '',
     });
+    setEditError('');
     setActiveMenu(null);
   };
 
   const handleEditSave = async (e) => {
     e.preventDefault();
+    setEditError('');
     if (!editingItem.nickname.trim() || !editingItem.url.trim()) return;
 
     let cleanUrl = editingItem.url.trim();
@@ -418,17 +428,21 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       try { altDomain = new URL(normalAlt).hostname; } catch { altDomain = normalAlt; }
     }
     
-    if (dbApi) {
-      await dbApi.updateEntry(collectionName, editingItem.id, {
-         nickname: editingItem.nickname.trim(),
-         url: cleanUrl,
-         domain,
-         ...(cleanAltUrl ? { altUrl: cleanAltUrl.startsWith('http') ? cleanAltUrl : 'https://' + cleanAltUrl, altDomain } : { altUrl: '', altDomain: '' }),
-         description: editingItem.description.trim(),
-         label: cleanLabel,
-      });
+    try {
+      if (dbApi) {
+        await dbApi.updateEntry(collectionName, editingItem.id, {
+          nickname: editingItem.nickname.trim(),
+          url: cleanUrl,
+          domain,
+          ...(cleanAltUrl ? { altUrl: cleanAltUrl.startsWith('http') ? cleanAltUrl : 'https://' + cleanAltUrl, altDomain } : { altUrl: '', altDomain: '' }),
+          description: editingItem.description.trim(),
+          label: cleanLabel,
+        });
+      }
+      setEditingItem(null);
+    } catch (err) {
+      setEditError('could not save, try again.');
     }
-    setEditingItem(null);
   };
 
   const handleMoveUp = async (e, index) => {
@@ -965,6 +979,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
         </div>
         <button type="submit" disabled={isSubmitting || !url || !nickname}>Save</button>
         </form>
+        {formError && <p role="alert">{formError}</p>}
       </div>
 
       <h2 className="tab-title">{title}</h2>
@@ -1232,6 +1247,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                    placeholder="Description"
                  />
                </div>
+               {editError && <p role="alert">{editError}</p>}
                <div className="modal-actions" style={{marginTop: "8px"}}>
                  <button type="button" onClick={() => setEditingItem(null)}>Cancel</button>
                  <button type="submit" className="btn-primary" disabled={!editingItem.nickname.trim()}>Save</button>

@@ -144,6 +144,7 @@ export default function PromptsTab({ user, dbApi }) {
       showToast(isModern ? 'Prompt deleted' : 'prompt deleted')
     } catch (err) {
       console.error('Failed to delete prompt:', err)
+      showToast(isModern ? 'Failed to delete prompt. Please try again.' : 'error: failed to delete prompt')
     } finally {
       setPendingDelete(null)
     }
