@@ -48,6 +48,7 @@ function renderTab(prompts, startLabel = teamLabel) {
       return () => {}
     }),
     updatePrompt: vi.fn().mockResolvedValue(),
+    addPrompt: vi.fn().mockResolvedValue(),
     movePrompt: vi.fn().mockResolvedValue(),
   }
   return render(<PromptsTab user={user} dbApi={dbApi} />)
@@ -177,5 +178,50 @@ describe('PromptsTab for a viewer', () => {
     expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument()
     expect(screen.getByTitle('Add prompt to team')).toBeInTheDocument()
+  })
+
+  function addPromptIn(label) {
+    fireEvent.click(screen.getByRole('button', { name: 'Add Prompt' }))
+    fireEvent.change(document.getElementById('prompt-title'), { target: { value: 'Mine' } })
+    fireEvent.change(document.getElementById('prompt-label'), { target: { value: label } })
+    fireEvent.change(document.getElementById('prompt-content'), { target: { value: 'kept text' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save Prompt' }))
+  }
+
+  it('refuses a new prompt under a label the user can only view, and keeps the text', () => {
+    renderTab([withHistory], viewerOf('viewer'))
+
+    addPromptIn(' Team ')
+
+    expect(dbApi.addPrompt).not.toHaveBeenCalled()
+    expect(screen.getByRole('status')).toHaveTextContent('You can only view that label')
+    expect(document.getElementById('prompt-content').value).toBe('kept text')
+  })
+
+  it('refuses renaming a private prompt into a view-only label', () => {
+    renderTab([{ ...older, label: 'notes' }], viewerOf('viewer'))
+
+    editLabel('team')
+
+    expect(dbApi.updatePrompt).not.toHaveBeenCalled()
+    expect(dbApi.movePrompt).not.toHaveBeenCalled()
+    expect(screen.getByRole('status')).toHaveTextContent('You can only view that label')
+  })
+
+  it('still saves a private prompt that already carries the name', async () => {
+    renderTab([older], viewerOf('viewer'))
+
+    editLabel('team')
+
+    await waitFor(() => expect(dbApi.updatePrompt).toHaveBeenCalled())
+  })
+
+  it('lets an editor add a prompt to the label', async () => {
+    renderTab([withHistory], viewerOf('editor'))
+
+    addPromptIn('team')
+
+    await waitFor(() => expect(dbApi.addPrompt).toHaveBeenCalled())
+    expect(dbApi.addPrompt.mock.calls[0][0]).toMatchObject({ labelId: 'L-team' })
   })
 })
