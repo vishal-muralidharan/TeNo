@@ -28,7 +28,7 @@ describe('deleteUserAccount', () => {
     vi.mocked(reauthenticateWithCredential).mockReset().mockImplementation(async () => { state.order.push('reauth') })
     vi.stubGlobal('fetch', vi.fn(async () => {
       state.order.push('fetch')
-      return { ok: true, json: async () => ({ success: true }) }
+      return { headers: new Headers({ 'content-type': 'application/json' }), ok: true, json: async () => ({ success: true }) }
     }))
   })
 

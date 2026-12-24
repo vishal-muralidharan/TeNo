@@ -21,7 +21,7 @@ vi.mock('firebase/auth', () => ({
 
 describe('JoinSharedLabelPage request', () => {
   it('posts the invite token only, with the ID token in the header', async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ status: 'joined' }) })
+    globalThis.fetch = vi.fn().mockResolvedValue({ headers: new Headers({ 'content-type': 'application/json' }), ok: true, json: async () => ({ status: 'joined' }) })
     render(
       <MemoryRouter initialEntries={['/join/abc']}>
         <Routes>

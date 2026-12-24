@@ -35,7 +35,7 @@ function setup(currentUid) {
 const confirmButton = (question, name) => within(screen.getByText(question).parentElement).getByRole('button', { name })
 
 beforeEach(() => {
-  globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
+  globalThis.fetch = vi.fn().mockResolvedValue({ headers: new Headers({ 'content-type': 'application/json' }), ok: true, json: async () => ({ success: true }) })
 })
 
 describe('ShareModal member removal', () => {
@@ -68,7 +68,7 @@ describe('ShareModal member removal', () => {
   })
 
   it('a 403 response shows its error text with role alert and keeps the modal open', async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue({ ok: false, json: async () => ({ error: 'Only the owner can remove members' }) })
+    globalThis.fetch = vi.fn().mockResolvedValue({ headers: new Headers({ 'content-type': 'application/json' }), ok: false, json: async () => ({ error: 'Only the owner can remove members' }) })
     const { onClose } = setup('alice')
     fireEvent.click(screen.getAllByTitle('[ remove ]')[0])
     fireEvent.click(confirmButton('remove this member?', '[ remove ]'))
