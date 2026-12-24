@@ -8,7 +8,7 @@ Both apps share one Firebase project (Auth + Firestore). Web hosts on Vercel.
 ## Stack
 
 - React 19, React Router 7, Vite 8, plain CSS (no CSS framework), ESLint 10
-- Vitest 5 + React Testing Library + jsdom (the extension has one smoke test)
+- Vitest 5 + React Testing Library + jsdom (the extension has two small suites in `teno-extension/tests`)
 - Firebase 13 client SDK; `firebase-admin` in Vercel functions only
 - npm, Node 24 (`.nvmrc`, which CI reads)
 
@@ -18,7 +18,7 @@ Both apps share one Firebase project (Auth + Firestore). Web hosts on Vercel.
 - `teno-web/api/` Vercel functions: `joinLabel.js`, `removeMember.js`, `delete-account.js`, `health.js`; helpers in `_lib/`
 - `teno-web/tests/` Vitest suites (`api`, `components`, `config`, `context`, `lib`, `pages`, `scripts`, `utils`), rules tests in `firebase/`, and `setup.js`
 - `teno-web/sm/`, `teno-extension/sm/` typing-caret module
-- `teno-extension/src/` popup app. `src/lib` is a symlink to `teno-web/src/lib`.
+- `teno-extension/src/` popup app. `src/lib` is a symlink to `teno-web/src/lib`; `Timer`, `Terminal` and `ErrorBoundary` are imported from `teno-web/src/components`.
 - `firestore.rules`, `firestore.indexes.json`, `firebase.json` Firestore config at the root
 - `migrations/` one-off data scripts and rollout docs
 - `docs/features/` feature docs (some are stale, see Fragile areas)
@@ -64,6 +64,6 @@ Env vars: copy `.env.example` in each app folder. Never read, print or commit re
 - `firestore.rules` guards all data. Change it only with a matching test and a rollout check.
 - The `new_db_schema` feature flag switches `getDb` between the old per-user paths (`users/{uid}/...`) and the root `labels`, `links` and `prompts` collections. Both paths must keep working.
 - Never write `undefined` to Firestore. Saved prompt versions are never removed; only the current one can be rewritten ("update current").
-- `teno-extension` bundles the web `lib` through a symlink and sets `resolve.dedupe: ['firebase']`. Do not remove it, or Firebase loads twice.
+- `teno-extension` bundles files from `teno-web` and lists `firebase`, `react`, `react-dom` and `lucide-react` in `resolve.dedupe`. Do not remove it, or Firebase and React load twice.
 - `api/delete-account.js` deletes user data and the Auth user. Test changes with care.
 - Coverage thresholds (lines 72, functions 65, branches 61, statements 69) apply to `npm run test:coverage`, which CI runs.

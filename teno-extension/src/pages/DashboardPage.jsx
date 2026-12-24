@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import LinkStorer from '../components/LinkStorer'
 import Reminders from '../components/Reminders'
 import Prompts from '../components/Prompts'
-import Timer from '../components/Timer'
-import Terminal from '../components/Terminal'
+// Timer and Terminal are the web app's own components
+import Timer from '../../../teno-web/src/components/Timer'
+import Terminal from '../../../teno-web/src/components/Terminal'
 
 export default function DashboardPage({
   user,
@@ -161,6 +162,7 @@ export default function DashboardPage({
             user={user}
             activeTab={activeTab}
             setActiveTab={setActiveTab}
+            tabIds={tabs.map((tab) => tab.id)}
             onExit={() => setTerminalVisible(false)}
             onHeightChange={setTerminalHeight}
             savedLinks={savedLinks}
