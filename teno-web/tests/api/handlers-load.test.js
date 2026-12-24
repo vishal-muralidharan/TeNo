@@ -4,8 +4,6 @@
  * The other API tests mock firebase-admin, so they stay green when a function cannot even load.
  * This one loads each function in a real Node process with require() of ES modules switched off,
  * which is how the deployed functions failed on Vercel (ERR_REQUIRE_ESM).
- *
- * delete-account is not listed: it is still broken on purpose until it deletes all of a user's data.
  */
 
 import { describe, it, expect } from 'vitest'
@@ -32,7 +30,7 @@ const sendGet = (name) => {
 }
 
 describe('API functions load without require() of ES modules', () => {
-  it.each(['joinLabel', 'removeMember'])('%s loads and refuses a GET', (name) => {
+  it.each(['joinLabel', 'removeMember', 'delete-account'])('%s loads and refuses a GET', (name) => {
     expect(sendGet(name)).toContain('status 405')
   }, 30000)
 })
