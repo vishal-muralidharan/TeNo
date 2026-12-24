@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import ShareModal from '../../src/components/ShareModal'
 
@@ -31,6 +31,9 @@ function setup(currentUid) {
   return { dbApi, onClose }
 }
 
+// The rows and the confirm step use the same words, so look inside the confirm step.
+const confirmButton = (question, name) => within(screen.getByText(question).parentElement).getByRole('button', { name })
+
 beforeEach(() => {
   globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
 })
@@ -39,7 +42,7 @@ describe('ShareModal member removal', () => {
   it('owner kick posts labelId, targetUid and idToken to /api/removeMember', async () => {
     setup('alice')
     fireEvent.click(screen.getAllByTitle('[ remove ]')[0])
-    fireEvent.click(screen.getAllByText('[ remove ]').pop())
+    fireEvent.click(confirmButton('remove this member?', '[ remove ]'))
     await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(1))
     const [url, init] = globalThis.fetch.mock.calls[0]
     expect(url).toBe('/api/removeMember')
@@ -49,7 +52,7 @@ describe('ShareModal member removal', () => {
   it('kick never calls dbApi.updateLabel with a members.* key', async () => {
     const { dbApi } = setup('alice')
     fireEvent.click(screen.getAllByTitle('[ remove ]')[0])
-    fireEvent.click(screen.getAllByText('[ remove ]').pop())
+    fireEvent.click(confirmButton('remove this member?', '[ remove ]'))
     await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled())
     const keys = dbApi.updateLabel.mock.calls.flatMap((c) => Object.keys(c[1] || {}))
     expect(keys.some((k) => k.startsWith('members.'))).toBe(false)
@@ -58,7 +61,7 @@ describe('ShareModal member removal', () => {
   it('member leave closes the modal after a successful response', async () => {
     const { onClose } = setup('bob')
     fireEvent.click(screen.getByTitle('[ leave ]'))
-    fireEvent.click(screen.getAllByText('[ leave ]').pop())
+    fireEvent.click(confirmButton('leave "Kitchen"?', '[ leave ]'))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(JSON.parse(globalThis.fetch.mock.calls[0][1].body).targetUid).toBe('bob')
   })
@@ -67,7 +70,7 @@ describe('ShareModal member removal', () => {
     globalThis.fetch = vi.fn().mockResolvedValue({ ok: false, json: async () => ({ error: 'Only the owner can remove members' }) })
     const { onClose } = setup('alice')
     fireEvent.click(screen.getAllByTitle('[ remove ]')[0])
-    fireEvent.click(screen.getAllByText('[ remove ]').pop())
+    fireEvent.click(confirmButton('remove this member?', '[ remove ]'))
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Only the owner can remove members')
     expect(onClose).not.toHaveBeenCalled()
