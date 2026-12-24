@@ -164,7 +164,7 @@ export default function DashboardPage({
           }
 
           return (
-            <div key={tab.id} className={`slide-pane ${positionClass}`}>
+            <div key={tab.id} className={`slide-pane ${positionClass}`} inert={idx !== activeTab}>
               {React.cloneElement(tab.component, {
                 isActive: activeTab === idx,
                 user,

@@ -159,7 +159,7 @@ body {
 /* Swipe Sliders Wrapper Layouts */
 .slider-container {
   position: relative;
-  overflow: hidden;
+  overflow: clip;
   display: flex;
   flex: 1;
   padding: 0; 
