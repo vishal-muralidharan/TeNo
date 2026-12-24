@@ -951,7 +951,6 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
         <div className="typing-caret-field" data-empty={!url}>
           <input
             id="add-url"
-            maxLength={2048}
             name="add-url"
             type="text"
             placeholder="Enter URL"
@@ -974,7 +973,6 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
         <div className="typing-caret-field" data-empty={!description}>
           <textarea
             id="add-description"
-            maxLength={1000}
             name="add-description"
             placeholder="Description"
             value={description}
@@ -1215,7 +1213,6 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                <div className="typing-caret-field" data-empty={!editingItem.url}>
                  <input 
                    id="edit-url"
-                   maxLength={2048}
                    name="edit-url"
                    type="text" 
                    value={editingItem.url} 
@@ -1226,7 +1223,6 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                <div className="typing-caret-field" data-empty={!editingItem.altUrl}>
                  <input 
                    id="edit-altUrl"
-                   maxLength={2048}
                    name="edit-altUrl"
                    type="text" 
                    value={editingItem.altUrl || ''} 
@@ -1248,7 +1244,6 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                <div className="typing-caret-field" data-empty={!editingItem.description}>
                  <textarea 
                    id="edit-description"
-                   maxLength={1000}
                    name="edit-description"
                    value={editingItem.description}
                    onChange={e => setEditingItem({...editingItem, description: e.target.value})}

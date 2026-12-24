@@ -337,7 +337,6 @@ export default function PromptEditorModal({
 
                 <textarea
                   id="prompt-content"
-                  maxLength={100000}
                   ref={textareaRef}
                   value={content}
                   readOnly={!isViewingCurrent}
