@@ -150,6 +150,9 @@ function App() {
     }
   }, [dbApi, isEnabled])
 
+  const timerTabIndex = ['links', 'cart', 'reminders', 'prompts', 'timer'].filter((id) => isEnabled(id)).indexOf('timer')
+  const needsFastTick = terminalVisible || activeTab === timerTabIndex
+
   useEffect(() => {
     if (!isEnabled('timer')) return
 
@@ -181,9 +184,9 @@ function App() {
     }
 
     updateTimer()
-    const intervalId = setInterval(updateTimer, 40)
+    const intervalId = setInterval(updateTimer, needsFastTick ? 40 : 1000)
     return () => clearInterval(intervalId)
-  }, [timerState, timerMode, timerStartTime, timerAccumulatedMs, timerTargetDuration, isEnabled])
+  }, [timerState, timerMode, timerStartTime, timerAccumulatedMs, timerTargetDuration, isEnabled, needsFastTick])
 
 
   const handleLogout = async () => {
