@@ -13,9 +13,11 @@ export default function DPDPPage({ currentUser, onSignOut }) {
   const { styleMode } = useTheme();
   const ui = getUiConfig(styleMode);
   const [isExporting, setIsExporting] = useState(false);
+  const [exportResult, setExportResult] = useState(null);
 
   const handleExport = async () => {
     setIsExporting(true);
+    setExportResult(null);
     try {
       const data = await exportUserData();
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -28,10 +30,10 @@ export default function DPDPPage({ currentUser, onSignOut }) {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      alert('Data exported successfully.');
+      setExportResult({ role: 'status', text: 'Data exported successfully.' });
     } catch (error) {
       console.error(error);
-      alert('Failed to export data: ' + error.message);
+      setExportResult({ role: 'alert', text: 'Failed to export data, try again.' });
     } finally {
       setIsExporting(false);
     }
@@ -82,6 +84,7 @@ export default function DPDPPage({ currentUser, onSignOut }) {
           >
             {isExporting ? 'Preparing Download...' : 'Download My Data (JSON)'}
           </button>
+          {exportResult && <p role={exportResult.role}>{exportResult.text}</p>}
         </section>
 
         <section style={{ marginBottom: '32px' }}>

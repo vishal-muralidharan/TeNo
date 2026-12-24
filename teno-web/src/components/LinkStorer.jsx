@@ -39,6 +39,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
   const copiedFadeRef = useRef(null);
   
   const [labelOrder, setLabelOrder] = useState([]);
+  const [orderError, setOrderError] = useState('');
   const lastOpenSignal = useRef(openFormSignal);
   const nicknameInputRef = useRef(null);
   const formRef = useRef(null);
@@ -77,14 +78,11 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     const newIndex = oldIndex + direction;
     if (newIndex < 0 || newIndex >= currentLabels.length) return;
 
+    setOrderError('');
     const newLabels = [...currentLabels];
     const temp = newLabels[newIndex];
     newLabels[newIndex] = newLabels[oldIndex];
     newLabels[oldIndex] = temp;
-
-    console.log("Moving label", sectionLabel, "Direction:", direction);
-    console.log("Old array:", currentLabels);
-    console.log("New array:", newLabels);
 
     try {
       // Optimistically update local state so UI updates instantly
@@ -94,8 +92,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       }
     } catch (err) {
       console.error("Error updating label order:", err);
-      // Revert optimism if needed (won't bother for visual feedback alert test)
-      alert("Failed to reorder: " + err.message);
+      setOrderError('could not reorder, try again.');
     }
   };
 
@@ -987,6 +984,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       </div>
 
       <h2 className="tab-title">{title}</h2>
+      {orderError && <p role="alert">{orderError}</p>}
 
       {displaySections.filter((section) => section.key === 'favorites').map((section) => (
         <section key={section.key} className="section-block favorites-section">
