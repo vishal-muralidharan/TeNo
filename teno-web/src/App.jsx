@@ -371,81 +371,84 @@ function App() {
       {!isReadyToRender && <LoadingScreen styleMode={styleMode} />}
       {showTermsModal && <TermsAgreementModal user={user} onClose={() => {}} />}
       <div className={`app-content ${isReadyToRender ? 'fade-in' : 'hidden'}`}>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Navigate to={user ? '/app' : '/login'} replace />} />
-            <Route path="/login" element={<LoginPage user={user} loadingAuth={loadingAuth} />} />
-            <Route
-              path="/app"
-              element={
-                user ? (
-                  <DashboardPage
-                    user={user}
-                    onLogout={handleLogout}
-                    activeTab={activeTab}
-                    setActiveTab={setActiveTab}
-                    terminalVisible={terminalVisible}
-                    setTerminalVisible={setTerminalVisible}
-                    savedLinks={savedLinks}
-                    cartItems={cartItems}
-                    reminders={reminders}
-                    favoritesRowCount={favoritesRowCount}
-                    linksFormToken={linksFormToken}
-                    cartFormToken={cartFormToken}
-                    requestOpenLinksForm={requestOpenLinksForm}
-                    requestOpenCartForm={requestOpenCartForm}
-                    deleteLinkByNickname={deleteLinkByNickname}
-                    deleteCartItemByNickname={deleteCartItemByNickname}
-                    addReminder={addReminder}
-                    deleteReminderByIndex={deleteReminderByIndex}
-                    deleteAllReminders={deleteAllReminders}
-                    recordLinkOpen={recordLinkOpen}
-                    dbApi={dbApi}
-                    timerApi={{
-                      timerState,
-                      timerMode,
-                      timerDisplayMs,
-                      timerInputMinutes,
-                      setTimerInputMinutes,
-                      handleTimerStart,
-                      handleTimerPause,
-                      handleTimerStop,
-                      startTimerCountdown,
-                      stopTimer,
-                      getTimerStatus,
-                      formatTimerMs,
-                    }}
-                  />
-                ) : (
-                  <Navigate to="/login" replace />
-                )
-              }
-            />
-            <Route
-              path="/settings"
-              element={
-                user && isEnabled('settings') ? (
-                  <SettingsPage
-                    user={user}
-                    savedLinks={savedLinks}
-                    cartItems={cartItems}
-                    reminders={reminders}
-                    dbApi={dbApi}
-                    onLogout={handleLogout}
-                  />
-                ) : (
-                  <Navigate to={user ? '/app' : '/login'} replace />
-                )
-              }
-            />
-            <Route path="/join/:token" element={<JoinSharedLabelPage />} />
-            <Route path="/dpdp" element={user ? <DPDPPage currentUser={user} onSignOut={handleLogout} /> : <Navigate to="/login" replace />} />
-            <Route path="/privacy" element={<PrivacyPage currentUser={user} onSignOut={handleLogout} />} />
-            <Route path="/terms" element={<TermsPage currentUser={user} onSignOut={handleLogout} />} />
-            <Route path="/terms-and-conditions" element={<TermsAndConditionsPage currentUser={user} onSignOut={handleLogout} />} />
-            <Route path="*" element={<Navigate to={user ? '/app' : '/login'} replace />} />
-          </Routes>
-        </BrowserRouter>
+        {/* Routes redirect on `user`, so they wait until sign-in is known */}
+        {!loadingAuth && (
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<Navigate to={user ? '/app' : '/login'} replace />} />
+              <Route path="/login" element={<LoginPage user={user} loadingAuth={loadingAuth} />} />
+              <Route
+                path="/app"
+                element={
+                  user ? (
+                    <DashboardPage
+                      user={user}
+                      onLogout={handleLogout}
+                      activeTab={activeTab}
+                      setActiveTab={setActiveTab}
+                      terminalVisible={terminalVisible}
+                      setTerminalVisible={setTerminalVisible}
+                      savedLinks={savedLinks}
+                      cartItems={cartItems}
+                      reminders={reminders}
+                      favoritesRowCount={favoritesRowCount}
+                      linksFormToken={linksFormToken}
+                      cartFormToken={cartFormToken}
+                      requestOpenLinksForm={requestOpenLinksForm}
+                      requestOpenCartForm={requestOpenCartForm}
+                      deleteLinkByNickname={deleteLinkByNickname}
+                      deleteCartItemByNickname={deleteCartItemByNickname}
+                      addReminder={addReminder}
+                      deleteReminderByIndex={deleteReminderByIndex}
+                      deleteAllReminders={deleteAllReminders}
+                      recordLinkOpen={recordLinkOpen}
+                      dbApi={dbApi}
+                      timerApi={{
+                        timerState,
+                        timerMode,
+                        timerDisplayMs,
+                        timerInputMinutes,
+                        setTimerInputMinutes,
+                        handleTimerStart,
+                        handleTimerPause,
+                        handleTimerStop,
+                        startTimerCountdown,
+                        stopTimer,
+                        getTimerStatus,
+                        formatTimerMs,
+                      }}
+                    />
+                  ) : (
+                    <Navigate to="/login" replace />
+                  )
+                }
+              />
+              <Route
+                path="/settings"
+                element={
+                  user && isEnabled('settings') ? (
+                    <SettingsPage
+                      user={user}
+                      savedLinks={savedLinks}
+                      cartItems={cartItems}
+                      reminders={reminders}
+                      dbApi={dbApi}
+                      onLogout={handleLogout}
+                    />
+                  ) : (
+                    <Navigate to={user ? '/app' : '/login'} replace />
+                  )
+                }
+              />
+              <Route path="/join/:token" element={<JoinSharedLabelPage />} />
+              <Route path="/dpdp" element={user ? <DPDPPage currentUser={user} onSignOut={handleLogout} /> : <Navigate to="/login" replace />} />
+              <Route path="/privacy" element={<PrivacyPage currentUser={user} onSignOut={handleLogout} />} />
+              <Route path="/terms" element={<TermsPage currentUser={user} onSignOut={handleLogout} />} />
+              <Route path="/terms-and-conditions" element={<TermsAndConditionsPage currentUser={user} onSignOut={handleLogout} />} />
+              <Route path="*" element={<Navigate to={user ? '/app' : '/login'} replace />} />
+            </Routes>
+          </BrowserRouter>
+        )}
       </div>
     </>
   )
