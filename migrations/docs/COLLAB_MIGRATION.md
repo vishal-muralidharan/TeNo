@@ -14,8 +14,10 @@ Without `type`, existing shared labels will be invisible in section headers.
 
 ### Script (Node.js / firebase-admin)
 
+This script is not in the repository yet. Create `migrations/data/002_add_label_type.js` from the snippet below before you run it.
+
 ```js
-// migrations/scripts/add_label_type.js
+// migrations/data/002_add_label_type.js
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 
@@ -48,7 +50,7 @@ run().catch(console.error);
 
 **Run:**
 ```bash
-FIREBASE_SERVICE_ACCOUNT="$(cat serviceAccount.json)" node migrations/scripts/add_label_type.js
+FIREBASE_SERVICE_ACCOUNT="$(cat serviceAccount.json)" node migrations/data/002_add_label_type.js
 ```
 
 ---
@@ -160,7 +162,7 @@ The old `shared_labels` and `shared_links` collections are preserved in
 
 ## Checklist
 
-- [ ] Run `add_label_type.js` migration
+- [ ] Run `002_add_label_type.js` migration
 - [ ] Run `isShared` migration patch
 - [ ] Deploy updated `firestore.rules` via `firebase deploy --only firestore:rules`
 - [ ] Add composite indexes via `firebase deploy --only firestore:indexes`
