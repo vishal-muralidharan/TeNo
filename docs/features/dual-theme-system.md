@@ -15,6 +15,7 @@ The Modern theme offers a premium, consumer-facing UI. It incorporates glassmorp
 ### `ThemeContext.jsx`
 The state and logic for theme switching are managed globally by the `ThemeContext`.
 - It tracks the current `styleMode` (`'minimal'` or `'modern'`).
+- It tracks the colour `theme`. New accounts save `'system'`, which is applied as dark or light to match the device.
 - It syncs the user's preference to `localStorage`.
 - It dynamically applies a `data-style` attribute to the document `<html>` tag, which serves as the root selector for all theme-specific CSS overrides.
 
