@@ -63,6 +63,9 @@ export default async function handler(req, res) {
 
     const labelDoc = snapshot.docs[0];
     const labelId = labelDoc.id;
+    if (labelId.startsWith('default_')) {
+      return res.status(404).json({ error: 'Invalid or expired invite link' });
+    }
     const labelData = labelDoc.data();
     const labelType = labelData.type || 'links'; // fallback for legacy docs
     const labelName = labelData.name || '';

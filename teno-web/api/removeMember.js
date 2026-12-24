@@ -39,6 +39,10 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Missing labelId, targetUid or idToken' });
   }
 
+  if (String(labelId).startsWith('default_')) {
+    return res.status(404).json({ error: 'Label not found' });
+  }
+
   let uid;
   try {
     uid = (await getAuth().verifyIdToken(idToken)).uid;
