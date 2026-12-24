@@ -26,7 +26,7 @@ Dual-theme productivity command center and browser extension for managing links,
 
 ### Prerequisites
 
-- Node.js 18 or higher
+- Node.js 24
 - npm
 - Firebase project with Firestore and Authentication
 
