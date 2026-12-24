@@ -88,6 +88,10 @@ export const themeTranslations = {
     minimal: '[ edit ]',
     modern: 'Edit',
   },
+  prompt_view: {
+    minimal: '[ view ]',
+    modern: 'View',
+  },
   prompt_delete: {
     minimal: '[ del ]',
     modern: 'Delete',
@@ -111,6 +115,10 @@ export const themeTranslations = {
   prompt_editor_title_edit: {
     minimal: '> ./edit_prompt',
     modern: 'Edit Prompt',
+  },
+  prompt_editor_title_view: {
+    minimal: '> ./view_prompt',
+    modern: 'View Prompt',
   },
   prompt_save: {
     minimal: '[ save ]',

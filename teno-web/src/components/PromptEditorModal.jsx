@@ -14,6 +14,7 @@ export default function PromptEditorModal({
   prompt = null,
   initialLabel = '',
   labelLocked = false,
+  readOnly = false,
   onSave,
   onClose,
 }) {
@@ -78,6 +79,8 @@ export default function PromptEditorModal({
   const isContentEmpty = !content.trim()
   const canSave = !isTitleEmpty && !isContentEmpty
   const isViewingCurrent = selectedVersionId === activeVersionId
+  // Older versions are never edited, and a viewer edits nothing
+  const locked = readOnly || !isViewingCurrent
 
   const handleSelectVersion = (versionId) => {
     setSelectedVersionId(versionId)
@@ -227,7 +230,7 @@ export default function PromptEditorModal({
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
   }
 
-  const modalTitle = isEdit ? ui.prompts.editorEdit : ui.prompts.editorNew
+  const modalTitle = readOnly ? ui.prompts.editorView : isEdit ? ui.prompts.editorEdit : ui.prompts.editorNew
 
   // Display versions list
   const displayVersions = versions.length > 0 ? versions : (isEdit ? [{ id: 'v1', content: prompt?.content || '', createdAt: prompt?.createdAt }] : [])
@@ -276,14 +279,14 @@ export default function PromptEditorModal({
                   ref={titleInputRef}
                   type="text"
                   value={title}
-                  readOnly={!isViewingCurrent}
+                  readOnly={locked}
                   onChange={(e) => {
-                    if (!isViewingCurrent) return
+                    if (locked) return
                     setTitle(e.target.value)
                     if (validationError) setValidationError('')
                   }}
                   placeholder={ui.prompts.titlePlaceholder}
-                  className={`prompt-editor-input ${!isViewingCurrent ? 'prompt-editor-input--readonly' : ''}`}
+                  className={`prompt-editor-input ${locked ? 'prompt-editor-input--readonly' : ''}`}
                   autoComplete="off"
                 />
               </div>
@@ -297,13 +300,13 @@ export default function PromptEditorModal({
                   maxLength={100}
                   type="text"
                   value={label}
-                  readOnly={labelLocked || !isViewingCurrent}
+                  readOnly={labelLocked || locked}
                   onChange={(e) => {
-                    if (labelLocked || !isViewingCurrent) return
+                    if (labelLocked || locked) return
                     setLabel(e.target.value)
                   }}
                   placeholder={ui.prompts.labelPlaceholder}
-                  className={`prompt-editor-input prompt-editor-input--label ${labelLocked || !isViewingCurrent ? 'prompt-editor-input--readonly' : ''}`}
+                  className={`prompt-editor-input prompt-editor-input--label ${labelLocked || locked ? 'prompt-editor-input--readonly' : ''}`}
                   autoComplete="off"
                 />
               </div>
@@ -339,15 +342,15 @@ export default function PromptEditorModal({
                   id="prompt-content"
                   ref={textareaRef}
                   value={content}
-                  readOnly={!isViewingCurrent}
+                  readOnly={locked}
                   onChange={(e) => {
-                    if (!isViewingCurrent) return
+                    if (locked) return
                     setContent(e.target.value)
                     if (validationError) setValidationError('')
                   }}
-                  onKeyDown={isViewingCurrent ? handleTextareaKeyDown : undefined}
+                  onKeyDown={locked ? undefined : handleTextareaKeyDown}
                   placeholder={ui.prompts.contentPlaceholder}
-                  className={`prompt-editor-textarea ${!isViewingCurrent ? 'prompt-editor-textarea--readonly' : ''}`}
+                  className={`prompt-editor-textarea ${locked ? 'prompt-editor-textarea--readonly' : ''}`}
                   rows={12}
                   spellCheck="false"
                 />
@@ -368,7 +371,7 @@ export default function PromptEditorModal({
                   {ui.prompts.cancel}
                 </button>
 
-                {!isViewingCurrent ? (
+                {locked ? (
                   <div className="prompt-editor-actions-group">
                     <button
                       type="button"
@@ -383,13 +386,15 @@ export default function PromptEditorModal({
                         isModern ? <><Copy size={14} /> Copy Prompt</> : ui.prompts.copy
                       )}
                     </button>
-                    <button
-                      type="button"
-                      className="prompt-editor-btn prompt-editor-btn-restore"
-                      onClick={handleRestore}
-                    >
-                      {ui.prompts.restoreVersion}
-                    </button>
+                    {!readOnly && (
+                      <button
+                        type="button"
+                        className="prompt-editor-btn prompt-editor-btn-restore"
+                        onClick={handleRestore}
+                      >
+                        {ui.prompts.restoreVersion}
+                      </button>
+                    )}
                   </div>
                 ) : isEdit ? (
                   <div className="prompt-editor-actions-group">

@@ -185,6 +185,7 @@ export default function DashboardPage({
               user={user}
               activeTab={activeTab}
               setActiveTab={setActiveTab}
+              tabIds={tabs.map((tab) => tab.id)}
               onExit={() => setTerminalVisible(false)}
               onHeightChange={setTerminalHeight}
               savedLinks={savedLinks}

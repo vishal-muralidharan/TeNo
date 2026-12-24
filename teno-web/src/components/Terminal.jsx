@@ -1,17 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { useFeatureFlags } from '../FeatureFlagContext'
 import { isSafeHttpUrl } from '../lib/url'
 
 
-const TAB_INDEX = {
-  links: 0,
-  cart: 1,
-  reminders: 2,
-  timer: 3,
-}
-
 const HELP_GROUPS = {
-  general: ['help', 'history', 'date', 'exit', 'hide', 'clear', 'cd links/cart/reminders/timer'],
+  general: ['help', 'history', 'date', 'exit', 'hide', 'clear'],
   ln: ['ls', 'new', 'drop [nickname]', 'roulette'],
   ct: ['ls', 'new', 'drop [nickname]', 'checkout'],
   rm: ['ls', 'add [text]', 'done [index]', 'nuke'],
@@ -36,6 +28,8 @@ export default function Terminal({
   user,
   activeTab,
   setActiveTab,
+  // The dashboard's tabs, in the order shown. A feature that is off has no tab.
+  tabIds = [],
   onExit,
   onHeightChange,
   savedLinks = [],
@@ -51,7 +45,7 @@ export default function Terminal({
   onLinkOpen,
   timerApi,
 }) {
-  const { isEnabled } = useFeatureFlags()
+  const isEnabled = (id) => tabIds.includes(id)
   const [input, setInput] = useState('')
   const [outputLines, setOutputLines] = useState([
     { id: 0, text: 'terminal ready. type help for commands.' },
@@ -160,6 +154,7 @@ export default function Terminal({
     if (normalized === 'general') {
       pushOutputLine('general commands:')
       HELP_GROUPS.general.forEach((item) => pushOutputLine(`- ${item}`))
+      pushOutputLine(`- cd ${tabIds.join('/')}`)
       return
     }
 
@@ -195,7 +190,7 @@ export default function Terminal({
   }
 
   const navigateTo = (tabName) => {
-    setActiveTab(TAB_INDEX[tabName])
+    setActiveTab(tabIds.indexOf(tabName))
   }
 
   const executeCommand = async (rawInput) => {
@@ -253,8 +248,7 @@ export default function Terminal({
     }
 
     if (command === 'cd') {
-      const allowedTabs = ['links', 'cart', 'reminders', 'timer'].filter(t => isEnabled(t))
-      if (allowedTabs.includes(arg)) {
+      if (isEnabled(arg)) {
         navigateTo(arg)
         pushOutputLine(`switched to ${arg}.`)
       } else {

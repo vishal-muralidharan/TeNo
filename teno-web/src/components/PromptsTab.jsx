@@ -8,7 +8,7 @@ import PromptEditorModal from './PromptEditorModal'
 import ConfirmModal from './ConfirmModal'
 import ShareModal from './ShareModal'
 import { getPromptCurrentContent } from '../lib/db'
-import { labelFor, moveTarget, unattachedPrompts } from '../lib/promptLabels'
+import { canWritePrompt, isViewOnly, labelFor, moveTarget, unattachedPrompts } from '../lib/promptLabels'
 import { doc, getDoc } from 'firebase/firestore'
 import { db } from '../firebase'
 
@@ -290,7 +290,7 @@ export default function PromptsTab({ user, dbApi }) {
                   )}
 
                   {/* Add prompt directly to this section */}
-                  <button
+                  {!(hasLabel && isViewOnly(labels, section.label, user?.uid)) && <button
                     type="button"
                     className="icon-btn prompts-section-add-btn"
                     title={`Add prompt to ${section.label || 'ungrouped'}`}
@@ -309,19 +309,23 @@ export default function PromptsTab({ user, dbApi }) {
                     }}
                   >
                     {isModern ? <Plus size={14} /> : '[+ add]'}
-                  </button>
+                  </button>}
                 </h3>
 
                 <div className="prompts-grid">
-                  {section.items.map((prompt) => (
-                    <PromptCard
-                      key={prompt.id}
-                      prompt={prompt}
-                      onEdit={(p) => setEditorState({ isOpen: true, prompt: p, initialLabel: p.label || '' })}
-                      onDelete={(p) => setPendingDelete(p)}
-                      onCopySuccess={() => showToast(ui.prompts.copied)}
-                    />
-                  ))}
+                  {section.items.map((prompt) => {
+                    const writable = canWritePrompt(prompt, labels, user?.uid)
+                    return (
+                      <PromptCard
+                        key={prompt.id}
+                        prompt={prompt}
+                        readOnly={!writable}
+                        onEdit={(p) => setEditorState({ isOpen: true, prompt: p, initialLabel: p.label || '' })}
+                        onDelete={writable ? (p) => setPendingDelete(p) : undefined}
+                        onCopySuccess={() => showToast(ui.prompts.copied)}
+                      />
+                    )
+                  })}
                 </div>
               </section>
             )
@@ -335,6 +339,7 @@ export default function PromptsTab({ user, dbApi }) {
           isOpen={true}
           prompt={editorState.prompt}
           initialLabel={editorState.initialLabel}
+          readOnly={Boolean(editorState.prompt) && !canWritePrompt(editorState.prompt, labels, user?.uid)}
           labelLocked={Boolean(editorState.prompt?.ownerId) && editorState.prompt.ownerId !== user?.uid}
           onSave={handleSavePrompt}
           onClose={() => setEditorState(null)}

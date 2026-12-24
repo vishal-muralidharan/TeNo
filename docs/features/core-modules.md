@@ -25,7 +25,7 @@ A minimalist, high-efficiency task manager.
 - **Key Features**:
   - Lightning-fast inline editing.
   - Seamless drag-and-drop or status toggling.
-  - Supports label sharing, meaning teams can use Reminders as a shared lightweight kanban/todo board.
+  - Sharing is not offered for reminders at present.
 - **UI Components**: Rendered by `<Reminders />`.
 
 ## 4. Timer
@@ -39,7 +39,7 @@ A productivity utility designed to keep users focused without leaving their dash
 
 ## 5. Prompts (AI/LLM Prompt Vault & Version Control)
 The Prompts module stores, organizes, and version-controls rich text prompts for Large Language Models (LLMs).
-- **Data Structure**: Stores root `prompts` documents containing `title`, `labelId`, `ownerId`, `memberUids`, `currentVersionId`, and a `versions` array containing immutable version records (`id`, `content`, `createdAt`).
+- **Data Structure**: Stores root `prompts` documents containing `title`, `labelId`, `ownerId`, `memberUids`, `currentVersionId`, and a `versions` array of version records (`id`, `content`, `createdAt`). A saved version is never removed; only the current one can be rewritten.
 - **Key Features**:
   - Explicit Version Control: Users can either update the current version or branch into a new version (`v1`, `v2`, ...).
   - State-Aware Immutability: Historical/archived versions are strictly read-only with locked inputs and disabled save mutations, while offering 1-click clipboard copying.

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { labelFor, moveTarget, unattachedPrompts } from '../../src/lib/promptLabels'
+import { canWritePrompt, isViewOnly, labelFor, moveTarget, unattachedPrompts } from '../../src/lib/promptLabels'
 
 const own = { id: 'L-own', name: 'team', ownerId: 'ann', memberUids: ['ann', 'bob'], members: { ann: { role: 'owner' } } }
 const theirs = {
@@ -73,5 +73,44 @@ describe('unattachedPrompts', () => {
       prompt({ id: 'old', labelId: undefined, label: 'Team ' }),
     ]
     expect(unattachedPrompts(prompts, own, 'ann').map((p) => p.id)).toEqual(['mine', 'old'])
+  })
+})
+
+describe('canWritePrompt', () => {
+  const as = (role) => ({ ...theirs, members: { zed: { role: 'owner' }, ann: role } })
+  const write = (p, labels) => canWritePrompt(p, labels, 'ann')
+  const shared = prompt({ ownerId: 'zed', labelId: 'L-theirs' })
+
+  it.each([
+    ['an editor', { role: 'editor' }, true],
+    ['an editor on an older label', 'editor', true],
+    ['a viewer', { role: 'viewer' }, false],
+    ['a member with no role', {}, false],
+  ])('answers for %s', (_name, entry, expected) => {
+    expect(write(shared, [as(entry)])).toBe(expected)
+  })
+
+  it('stops an owner of a prompt who was made a viewer of its label', () => {
+    expect(write(prompt({ labelId: 'L-theirs' }), [as({ role: 'viewer' })])).toBe(false)
+  })
+
+  it('allows private prompts, and leaves a label that is not loaded to the rules', () => {
+    expect(write(prompt(), [])).toBe(true)
+    expect(write(prompt({ labelId: undefined }), [])).toBe(true)
+    expect(write(shared, [])).toBe(true)
+  })
+})
+
+describe('isViewOnly', () => {
+  const viewer = { ...theirs, members: { ann: { role: 'viewer' } } }
+
+  it('is true for a name the user can only view', () => {
+    expect(isViewOnly([viewer], 'team', 'ann')).toBe(true)
+  })
+
+  it('is false when the user can file under the name', () => {
+    expect(isViewOnly([viewer, own], 'team', 'ann')).toBe(false)
+    expect(isViewOnly([theirs], 'team', 'ann')).toBe(false)
+    expect(isViewOnly([], 'anything', 'ann')).toBe(false)
   })
 })
