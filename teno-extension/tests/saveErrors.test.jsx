@@ -52,6 +52,22 @@ describe('extension save errors', () => {
     expect(document.querySelector('.custom-modal')).not.toBeNull()
   })
 
+  it('opens the next edit dialog without the old error', async () => {
+    render(<LinkStorer user={user} dbApi={linkApi([link])} />)
+    const openEdit = () => {
+      fireEvent.click(document.querySelector('.menu-wrapper button'))
+      fireEvent.click(screen.getByRole('button', { name: /edit/i }))
+    }
+
+    openEdit()
+    fireEvent.submit(document.querySelector('.custom-modal form'))
+    await screen.findByRole('alert')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    openEdit()
+
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
   it('keeps a new reminder in the form when it cannot be saved', async () => {
     const dbApi = {
       subscribeReminders: vi.fn((cb) => {

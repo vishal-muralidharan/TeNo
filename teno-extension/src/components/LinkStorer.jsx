@@ -336,6 +336,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       description: link.description || '',
       label: link.label || '',
     });
+    setEditError('');
     setActiveMenu(null);
   };
 
