@@ -260,7 +260,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       if (dbApi) {
         await dbApi.addEntry(collectionName, {
           url: cleanUrl,
-          ...(cleanAltUrl ? { altUrl: cleanAltUrl.startsWith('http') ? cleanAltUrl : 'https://' + cleanAltUrl, altDomain } : {}),
+          ...(cleanAltUrl ? { altUrl: /^https?:\/\//.test(cleanAltUrl) ? cleanAltUrl : 'https://' + cleanAltUrl, altDomain } : {}),
           nickname: nickname.trim(),
           description: description.trim(),
           label: cleanLabel,
@@ -436,7 +436,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
           nickname: editingItem.nickname.trim(),
           url: cleanUrl,
           domain,
-          ...(cleanAltUrl ? { altUrl: cleanAltUrl.startsWith('http') ? cleanAltUrl : 'https://' + cleanAltUrl, altDomain } : { altUrl: '', altDomain: '' }),
+          ...(cleanAltUrl ? { altUrl: /^https?:\/\//.test(cleanAltUrl) ? cleanAltUrl : 'https://' + cleanAltUrl, altDomain } : { altUrl: '', altDomain: '' }),
           description: editingItem.description.trim(),
           label: cleanLabel,
         });

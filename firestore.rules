@@ -88,6 +88,42 @@ service cloud.firestore {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'memberUids', 'labelId', 'members']);
     }
 
+    // ─── FIELD LIMITS ────────────────────────────────────────────────────────
+    // Each check runs only on the fields in `changed` that the document holds.
+    // Updates pass only the changed keys, so an old document that already
+    // breaks a limit can still be edited in other fields.
+
+    function validString(data, changed, field, max) {
+      return !(changed.hasAny([field]) && field in data)
+        || (data[field] is string && data[field].size() <= max);
+    }
+
+    function validUrl(data, changed, field) {
+      return !(changed.hasAny([field]) && field in data)
+        || (data[field] is string && (data[field] == ''
+            || (data[field].size() <= 2048 && data[field].matches('^https?://.+'))));
+    }
+
+    function validVersions(data, changed) {
+      return !(changed.hasAny(['versions']) && 'versions' in data)
+        || (data.versions is list && data.versions.size() <= 200);
+    }
+
+    function validLink(data, changed) {
+      return validUrl(data, changed, 'url')
+        && validUrl(data, changed, 'altUrl')
+        && validString(data, changed, 'nickname', 200)
+        && validString(data, changed, 'description', 1000)
+        && validString(data, changed, 'label', 100);
+    }
+
+    function validPrompt(data, changed) {
+      return validString(data, changed, 'title', 200)
+        && validString(data, changed, 'content', 100000)
+        && validString(data, changed, 'label', 100)
+        && validVersions(data, changed);
+    }
+
     // ─── SYSTEM PATHS ────────────────────────────────────────────────────────
     match /system_config/feature_flags {
       allow read: if true;
@@ -139,8 +175,10 @@ service cloud.firestore {
     // Roles: owners and editors write, viewers only read. See the ROLES functions.
     match /links/{linkId} {
       allow read: if isMember(resource.data);
-      allow create: if canCreateItem(request.resource.data);
-      allow update: if canWriteItem(resource.data) && keepsItemFields();
+      allow create: if canCreateItem(request.resource.data)
+                    && validLink(request.resource.data, request.resource.data.keys());
+      allow update: if canWriteItem(resource.data) && keepsItemFields()
+                    && validLink(request.resource.data, request.resource.data.diff(resource.data).affectedKeys());
       allow delete: if canWriteItem(resource.data);
     }
 
@@ -169,8 +207,10 @@ service cloud.firestore {
     // (memberUids: [uid]) and shared labels.
     match /prompts/{promptId} {
       allow read: if isMember(resource.data);
-      allow create: if canCreateItem(request.resource.data);
-      allow update: if canWriteItem(resource.data) && keepsItemFields();
+      allow create: if canCreateItem(request.resource.data)
+                    && validPrompt(request.resource.data, request.resource.data.keys());
+      allow update: if canWriteItem(resource.data) && keepsItemFields()
+                    && validPrompt(request.resource.data, request.resource.data.diff(resource.data).affectedKeys());
       allow delete: if canWriteItem(resource.data);
     }
 
