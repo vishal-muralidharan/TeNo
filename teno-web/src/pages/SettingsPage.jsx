@@ -191,7 +191,9 @@ export default function SettingsPage({
       setDeleteError(
         error?.code === 'auth/wrong-password' || error?.code === 'auth/invalid-credential'
           ? 'current password is incorrect.'
-          : 'failed to delete account: ' + error.message
+          : error?.message === 'recent-login-required'
+            ? 'your sign-in is too old. log out, log in again, then delete your account.'
+            : 'failed to delete account: ' + error.message
       );
       setIsDeleting(false);
     }

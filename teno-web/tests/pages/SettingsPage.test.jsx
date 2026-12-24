@@ -207,6 +207,19 @@ describe('SettingsPage account deletion', () => {
     expect(deleteUserAccount).toHaveBeenCalledWith('pw')
   })
 
+  it('explains a stale sign-in in words, not as an error code', async () => {
+    const userEventInstance = userEvent.setup()
+    renderPage()
+    vi.mocked(deleteUserAccount).mockRejectedValue(new Error('recent-login-required'))
+
+    await fillDeleteForm(userEventInstance)
+    await userEventInstance.click(screen.getByRole('button', { name: 'Delete Account' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('log out, log in again')
+    expect(alert).not.toHaveTextContent('recent-login-required')
+  })
+
   it.each([
     ['auth/wrong-password', 'current password is incorrect.'],
     ['auth/invalid-credential', 'current password is incorrect.'],
