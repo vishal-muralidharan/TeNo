@@ -112,7 +112,9 @@ describe('shared Firebase Admin initialiser', () => {
   })
 
   it('exports the write chunk size', async () => {
-    const admin = await import('../../api/_lib/admin.js')
+    // A variable path, so that the suite loads while the module does not exist yet.
+    const path = '../../api/_lib/admin.js'
+    const admin = await import(/* @vite-ignore */ path)
     expect(admin.CHUNK_SIZE).toBe(450)
   })
 })
