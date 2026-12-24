@@ -102,7 +102,7 @@ describe('SettingsPage password change', () => {
     await openPasswordModal(userEventInstance)
     await fillPasswordForm(userEventInstance, {
       current: 'oldpass123',
-      next: 'newpass123',
+      next: 'Newpass123!',
       confirm: 'newpass124',
     })
     await userEventInstance.click(screen.getByRole('button', { name: 'save' }))
@@ -124,8 +124,24 @@ describe('SettingsPage password change', () => {
     })
     await userEventInstance.click(screen.getByRole('button', { name: 'save' }))
 
-    expect(await screen.findByText('new password must be at least 8 characters long.')).toBeInTheDocument()
+    expect(await screen.findByText('password must be at least 8 characters long and include an uppercase letter, a lowercase letter, a number, and a special character.')).toBeInTheDocument()
     expect(reauthenticateWithCredential).not.toHaveBeenCalled()
+    expect(updatePassword).not.toHaveBeenCalled()
+  })
+
+  it('a long but weak new password is refused', async () => {
+    const userEventInstance = userEvent.setup()
+    renderPage()
+
+    await openPasswordModal(userEventInstance)
+    await fillPasswordForm(userEventInstance, {
+      current: 'oldpass123',
+      next: 'weakpassword',
+      confirm: 'weakpassword',
+    })
+    await userEventInstance.click(screen.getByRole('button', { name: 'save' }))
+
+    expect(await screen.findByText(/include an uppercase letter/)).toBeInTheDocument()
     expect(updatePassword).not.toHaveBeenCalled()
   })
 
@@ -136,15 +152,15 @@ describe('SettingsPage password change', () => {
     await openPasswordModal(userEventInstance)
     await fillPasswordForm(userEventInstance, {
       current: 'oldpass123',
-      next: 'newpass123',
-      confirm: 'newpass123',
+      next: 'Newpass123!',
+      confirm: 'Newpass123!',
     })
     await userEventInstance.click(screen.getByRole('button', { name: 'save' }))
 
     expect(await screen.findByText('password updated.')).toBeInTheDocument()
     expect(EmailAuthProvider.credential).toHaveBeenCalledWith('una@test.com', 'oldpass123')
     expect(reauthenticateWithCredential).toHaveBeenCalledWith(auth.currentUser, credentialSentinel)
-    expect(updatePassword).toHaveBeenCalledWith(auth.currentUser, 'newpass123')
+    expect(updatePassword).toHaveBeenCalledWith(auth.currentUser, 'Newpass123!')
     expect(vi.mocked(reauthenticateWithCredential).mock.invocationCallOrder[0])
       .toBeLessThan(vi.mocked(updatePassword).mock.invocationCallOrder[0])
     expect(screen.getByPlaceholderText('current password')).toHaveValue('')
