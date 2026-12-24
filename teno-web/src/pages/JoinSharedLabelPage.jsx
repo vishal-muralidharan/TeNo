@@ -27,8 +27,6 @@ export default function JoinSharedLabelPage() {
           body: JSON.stringify({
             inviteToken: token,
             idToken,
-            name: user.displayName || '',
-            email: user.email || '',
           }),
         });
 

@@ -1,9 +1,10 @@
 import { CHUNK_SIZE, FieldValue, getAdminAuth, getAdminDb } from './_lib/admin.js';
+import { isNonEmptyString } from './_lib/validate.js';
 
 /**
  * POST /api/joinLabel
  *
- * Body: { inviteToken, idToken, name?, email? }
+ * Body: { inviteToken, idToken }
  *
  * 1. Verifies the idToken and extracts uid.
  * 2. Finds the label doc by inviteToken (searches root `labels` collection).
@@ -19,10 +20,10 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  const { inviteToken, idToken, name: reqName, email: reqEmail } = req.body;
+  const { inviteToken, idToken } = req.body || {};
 
-  if (!inviteToken || !idToken) {
-    return res.status(400).json({ error: 'Missing inviteToken or idToken' });
+  if (!isNonEmptyString(inviteToken, 128) || !isNonEmptyString(idToken, 4096)) {
+    return res.status(400).json({ error: 'Invalid request' });
   }
 
   let auth;
@@ -39,8 +40,14 @@ export default async function handler(req, res) {
     // 1. Verify auth token
     const decodedToken = await auth.verifyIdToken(idToken);
     const uid = decodedToken.uid;
-    const name = decodedToken.name || reqName || 'Unknown User';
-    const email = decodedToken.email || reqEmail || '';
+    let name = decodedToken.name || '';
+    let email = decodedToken.email || '';
+    if (!name || !email) {
+      const account = await auth.getUser(uid);
+      name = name || account.displayName || '';
+      email = email || account.email || '';
+    }
+    name = name || 'Unknown User';
 
     // 2. Find label by inviteToken
     const labelsRef = db.collection('labels');

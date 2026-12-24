@@ -1,4 +1,5 @@
 import { CHUNK_SIZE, FieldValue, getAdminAuth, getAdminDb } from './_lib/admin.js';
+import { isDocId, isNonEmptyString } from './_lib/validate.js';
 
 const ITEM_COLLECTIONS = ['links', 'cart_items', 'reminders', 'prompts'];
 
@@ -18,8 +19,8 @@ export default async function handler(req, res) {
   }
 
   const { labelId, targetUid, idToken } = req.body || {};
-  if (!labelId || !targetUid || !idToken) {
-    return res.status(400).json({ error: 'Missing labelId, targetUid or idToken' });
+  if (!isDocId(labelId) || !isDocId(targetUid) || !isNonEmptyString(idToken, 4096)) {
+    return res.status(400).json({ error: 'Invalid request' });
   }
 
   let auth;
