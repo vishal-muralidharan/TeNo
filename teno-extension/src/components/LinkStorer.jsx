@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { db } from '../firebase';
 import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, deleteDoc, doc, updateDoc, where, setDoc } from 'firebase/firestore';
 import { ExternalLink, MoreVertical, Trash2, Globe, Star, Edit2, ChevronUp, ChevronDown, Copy } from 'lucide-react';
@@ -821,7 +822,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
         </section>
       ))}
 
-      {pendingDelete && (
+      {pendingDelete && createPortal(
         <div className="custom-modal-overlay">
           <div className="custom-modal">
             <p>Delete completely?</p>
@@ -830,10 +831,11 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
               <button className="danger" onClick={confirmDelete}>Delete</button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {pendingDeleteLabel && (
+      {pendingDeleteLabel && createPortal(
         <div className="custom-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setPendingDeleteLabel(null); }}>
           <div className="custom-modal">
             <p style={{ color: 'var(--color-danger)', fontWeight: '500', marginBottom: '8px' }}>Delete label "{displaySections.find(s => s.key === pendingDeleteLabel)?.title || pendingDeleteLabel}"?</p>
@@ -843,10 +845,11 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
               <button onClick={() => setPendingDeleteLabel(null)} style={{ width: '100%', marginTop: '4px' }}>Cancel</button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {editingItem && (
+      {editingItem && createPortal(
         <div className="custom-modal-overlay">
           <div className="custom-modal">
             <p style={{marginBottom: "16px"}}>Edit Item</p>
@@ -909,7 +912,8 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
