@@ -3,9 +3,8 @@
  *
  * Tests for the <Terminal> interactive shell component.
  *
- * Terminal uses useFeatureFlags() — we mock the entire FeatureFlagContext module
- * and provide a controlled isEnabled helper. All external callbacks (addReminder,
- * deleteLinkByNickname, timerApi, etc.) are vi.fn() stubs.
+ * All external callbacks (addReminder, deleteLinkByNickname, timerApi, etc.) are
+ * vi.fn() stubs.
  *
  * Key strategy
  * ────────────
@@ -21,25 +20,10 @@ import userEvent from '@testing-library/user-event'
 
 import Terminal from '../../src/components/Terminal'
 
-// ── Mock FeatureFlagContext ────────────────────────────────────────────────────
-vi.mock('../../src/FeatureFlagContext', () => ({
-  useFeatureFlags: vi.fn(),
-}))
-import { useFeatureFlags } from '../../src/FeatureFlagContext'
-
-// Default: all features enabled
-function mockAllEnabled() {
-  vi.mocked(useFeatureFlags).mockReturnValue({
-    isEnabled: () => true,
-  })
-}
-
-// Selectively disable specific keys
-function mockWithDisabled(...disabledKeys) {
-  vi.mocked(useFeatureFlags).mockReturnValue({
-    isEnabled: (key) => !disabledKeys.includes(key),
-  })
-}
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+// The dashboard passes the tabs it shows, in order. A feature that is off has no tab.
+const ALL_TABS = ['links', 'cart', 'reminders', 'prompts', 'timer']
+const without = (...ids) => ALL_TABS.filter((id) => !ids.includes(id))
 
 // ── Default props ─────────────────────────────────────────────────────────────
 const MOCK_USER = { displayName: 'Alice', email: 'alice@example.com' }
@@ -47,6 +31,7 @@ const MOCK_USER = { displayName: 'Alice', email: 'alice@example.com' }
 function buildProps(overrides = {}) {
   return {
     user:                    MOCK_USER,
+    tabIds:                  ALL_TABS,
     activeTab:               0,
     setActiveTab:            vi.fn(),
     onExit:                  vi.fn(),
@@ -73,7 +58,6 @@ function buildProps(overrides = {}) {
 }
 
 function renderTerminal(overrides = {}) {
-  mockAllEnabled()
   const props = buildProps(overrides)
   const result = render(<Terminal {...props} />)
   return { ...result, props }
@@ -166,9 +150,8 @@ describe('Terminal — general commands', () => {
   })
 
   it('"help" omits sections for disabled features', async () => {
-    mockWithDisabled('links', 'cart')
     const user = userEvent.setup()
-    render(<Terminal {...buildProps()} />)
+    render(<Terminal {...buildProps({ tabIds: without('links', 'cart') })} />)
     await submitCommand(user, 'help')
     expect(getOutput()).not.toContain('- ln')
     expect(getOutput()).not.toContain('- ct')
@@ -260,11 +243,27 @@ describe('Terminal — cd command', () => {
     expect(getOutput()).toContain('switched to links.')
   })
 
-  it('"cd timer" calls setActiveTab with index 3', async () => {
+  it.each([['cart', 1], ['reminders', 2], ['prompts', 3], ['timer', 4]])('"cd %s" opens tab %i', async (name, index) => {
     const user = userEvent.setup()
     const { props } = renderTerminal()
+    await submitCommand(user, `cd ${name}`)
+    expect(props.setActiveTab).toHaveBeenCalledWith(index)
+  })
+
+  it('counts only the tabs on screen', async () => {
+    const user = userEvent.setup()
+    const { props } = renderTerminal({ tabIds: without('cart', 'prompts') })
     await submitCommand(user, 'cd timer')
-    expect(props.setActiveTab).toHaveBeenCalledWith(3)
+    expect(props.setActiveTab).toHaveBeenCalledWith(2)
+    await submitCommand(user, 'cd cart')
+    expect(getOutput()).toContain('unknown destination: cart')
+  })
+
+  it('lists the destinations it can reach in the general help', async () => {
+    const user = userEvent.setup()
+    renderTerminal({ tabIds: without('cart') })
+    await submitCommand(user, 'help general')
+    expect(getOutput()).toContain('cd links/reminders/prompts/timer')
   })
 
   it('"cd unknown" reports unknown destination', async () => {
@@ -314,9 +313,8 @@ describe('Terminal — ln commands', () => {
   })
 
   it('"ln" is blocked when links feature is disabled', async () => {
-    mockWithDisabled('links')
     const user = userEvent.setup()
-    render(<Terminal {...buildProps()} />)
+    render(<Terminal {...buildProps({ tabIds: without('links') })} />)
     await submitCommand(user, 'ln ls')
     expect(getOutput()).toContain('links module is disabled.')
   })
@@ -366,9 +364,8 @@ describe('Terminal — ct commands', () => {
   })
 
   it('"ct" is blocked when cart feature is disabled', async () => {
-    mockWithDisabled('cart')
     const user = userEvent.setup()
-    render(<Terminal {...buildProps()} />)
+    render(<Terminal {...buildProps({ tabIds: without('cart') })} />)
     await submitCommand(user, 'ct ls')
     expect(getOutput()).toContain('cart module is disabled.')
   })
@@ -421,9 +418,8 @@ describe('Terminal — rm commands', () => {
   })
 
   it('"rm" is blocked when reminders feature is disabled', async () => {
-    mockWithDisabled('reminders')
     const user = userEvent.setup()
-    render(<Terminal {...buildProps()} />)
+    render(<Terminal {...buildProps({ tabIds: without('reminders') })} />)
     await submitCommand(user, 'rm ls')
     expect(getOutput()).toContain('reminders module is disabled.')
   })
@@ -467,9 +463,8 @@ describe('Terminal — tm commands', () => {
   })
 
   it('"tm" is blocked when timer feature is disabled', async () => {
-    mockWithDisabled('timer')
     const user = userEvent.setup()
-    render(<Terminal {...buildProps()} />)
+    render(<Terminal {...buildProps({ tabIds: without('timer') })} />)
     await submitCommand(user, 'tm start 5')
     expect(getOutput()).toContain('timer module is disabled.')
   })
