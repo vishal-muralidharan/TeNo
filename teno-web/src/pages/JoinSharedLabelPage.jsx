@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { auth } from '../firebase';
 import { onAuthStateChanged } from 'firebase/auth';
+import { fetchJson } from '../lib/fetchJson';
 
 export default function JoinSharedLabelPage() {
   const { token } = useParams();
@@ -21,19 +22,13 @@ export default function JoinSharedLabelPage() {
         setStatus('Joining shared label...');
         const idToken = await user.getIdToken();
 
-        const response = await fetch('/api/joinLabel', {
+        const data = await fetchJson('/api/joinLabel', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
           body: JSON.stringify({
             inviteToken: token,
           }),
         });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data.error || 'Failed to join label');
-        }
 
         // Determine which tab to redirect to based on the label type
         // type is one of: 'links' | 'cart' | 'reminders'

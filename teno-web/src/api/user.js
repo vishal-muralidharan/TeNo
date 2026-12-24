@@ -2,6 +2,7 @@ import { doc, getDoc, collection, getDocs, query, where, setDoc, serverTimestamp
 import { EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth';
 import { auth, db } from '../firebase';
 import { termsConsentFields } from '../lib/legal';
+import { fetchJson } from '../lib/fetchJson';
 
 export async function deleteUserAccount(password) {
   const user = auth.currentUser;
@@ -10,20 +11,13 @@ export async function deleteUserAccount(password) {
   await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
   const idToken = await user.getIdToken(true); // force refresh, after the fresh sign-in
 
-  const response = await fetch('/api/delete-account', {
+  return fetchJson('/api/delete-account', {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${idToken}`,
       'Content-Type': 'application/json'
     }
-  });
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Failed to delete account');
-  }
-
-  return await response.json();
+  }, 60000);
 }
 
 export async function exportUserData() {
