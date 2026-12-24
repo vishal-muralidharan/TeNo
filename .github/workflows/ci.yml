@@ -79,3 +79,28 @@ jobs:
         env:
           CI: "true"
         run: npm run test:rules
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Scan for secrets (gitleaks)
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - name: Audit (teno-web)
+        working-directory: teno-web
+        run: npm audit --omit=dev --audit-level=high
+      - name: Audit (teno-extension)
+        working-directory: teno-extension
+        run: npm audit --omit=dev --audit-level=high
