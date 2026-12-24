@@ -1,12 +1,14 @@
 import { doc, getDoc, collection, getDocs, query, where, setDoc } from 'firebase/firestore';
+import { EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth';
 import { auth, db } from '../firebase';
 import { termsConsentFields } from '../lib/legal';
 
-export async function deleteUserAccount() {
+export async function deleteUserAccount(password) {
   const user = auth.currentUser;
   if (!user) throw new Error('No user is currently signed in.');
 
-  const idToken = await user.getIdToken(true); // force refresh
+  await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+  const idToken = await user.getIdToken(true); // force refresh, after the fresh sign-in
 
   const response = await fetch('/api/delete-account', {
     method: 'POST',

@@ -23,12 +23,16 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Server misconfigured' });
   }
 
-  let uid;
+  let decodedToken;
   try {
-    const decodedToken = await auth.verifyIdToken(idToken);
-    uid = decodedToken.uid;
+    decodedToken = await auth.verifyIdToken(idToken, true);
   } catch {
     return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+  }
+
+  const uid = decodedToken.uid;
+  if (!decodedToken.auth_time || Math.floor(Date.now() / 1000) - decodedToken.auth_time > 300) {
+    return res.status(401).json({ error: 'recent-login-required' });
   }
 
   try {
