@@ -45,9 +45,15 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Server misconfigured', requestId });
   }
 
+  // 1. Verify auth token
+  let decodedToken;
   try {
-    // 1. Verify auth token
-    const decodedToken = await auth.verifyIdToken(idToken);
+    decodedToken = await auth.verifyIdToken(idToken);
+  } catch {
+    return res.status(401).json({ error: 'Invalid auth token', requestId });
+  }
+
+  try {
     uid = decodedToken.uid;
     if (await isLimited(db, uid, { limit: 10, windowMs: 900000 })) {
       res.setHeader('Retry-After', 900);
