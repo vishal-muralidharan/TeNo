@@ -39,14 +39,15 @@ beforeEach(() => {
 })
 
 describe('ShareModal member removal', () => {
-  it('owner kick posts labelId, targetUid and idToken to /api/removeMember', async () => {
+  it('owner kick posts labelId and targetUid to /api/removeMember with the token in the header', async () => {
     setup('alice')
     fireEvent.click(screen.getAllByTitle('[ remove ]')[0])
     fireEvent.click(confirmButton('remove this member?', '[ remove ]'))
     await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(1))
     const [url, init] = globalThis.fetch.mock.calls[0]
     expect(url).toBe('/api/removeMember')
-    expect(JSON.parse(init.body)).toEqual({ labelId: 'label-1', targetUid: 'bob', idToken: 'tok-abc' })
+    expect(JSON.parse(init.body)).toEqual({ labelId: 'label-1', targetUid: 'bob' })
+    expect(init.headers.Authorization).toBe('Bearer tok-abc')
   })
 
   it('kick never calls dbApi.updateLabel with a members.* key', async () => {

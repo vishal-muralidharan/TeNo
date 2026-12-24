@@ -1,7 +1,7 @@
 /**
  * components/JoinSharedLabelPage.body.test.jsx
  *
- * The join page sends only the invite token and the ID token. The server reads the name and email itself.
+ * The join page sends the invite token in the body and the ID token in the header. The server reads the name and email itself.
  */
 
 import React from 'react'
@@ -20,7 +20,7 @@ vi.mock('firebase/auth', () => ({
 }))
 
 describe('JoinSharedLabelPage request', () => {
-  it('posts inviteToken and idToken only', async () => {
+  it('posts the invite token only, with the ID token in the header', async () => {
     globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ status: 'joined' }) })
     render(
       <MemoryRouter initialEntries={['/join/abc']}>
@@ -30,6 +30,8 @@ describe('JoinSharedLabelPage request', () => {
       </MemoryRouter>,
     )
     await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled())
-    expect(JSON.parse(globalThis.fetch.mock.calls[0][1].body)).toEqual({ inviteToken: 'abc', idToken: 'id-token' })
+    const [, init] = globalThis.fetch.mock.calls[0]
+    expect(JSON.parse(init.body)).toEqual({ inviteToken: 'abc' })
+    expect(init.headers.Authorization).toBe('Bearer id-token')
   })
 })
