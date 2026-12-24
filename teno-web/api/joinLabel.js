@@ -1,20 +1,4 @@
-import { config } from 'dotenv';
-import { resolve } from 'path';
-import { initializeApp, getApps, cert } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import { getFirestore, FieldValue } from 'firebase-admin/firestore';
-
-config({ path: resolve(process.cwd(), '.env.local') });
-
-if (!getApps().length) {
-  try {
-    initializeApp({
-      credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)),
-    });
-  } catch (error) {
-    console.error('Firebase Admin initialization error:', error.stack);
-  }
-}
+import { CHUNK_SIZE, FieldValue, getAdminAuth, getAdminDb } from './_lib/admin.js';
 
 /**
  * POST /api/joinLabel
@@ -41,14 +25,22 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Missing inviteToken or idToken' });
   }
 
+  let auth;
+  let db;
+  try {
+    auth = getAdminAuth();
+    db = getAdminDb();
+  } catch (error) {
+    console.error('Firebase Admin initialization error:', error.message);
+    return res.status(500).json({ error: 'Server misconfigured' });
+  }
+
   try {
     // 1. Verify auth token
-    const decodedToken = await getAuth().verifyIdToken(idToken);
+    const decodedToken = await auth.verifyIdToken(idToken);
     const uid = decodedToken.uid;
     const name = decodedToken.name || reqName || 'Unknown User';
     const email = decodedToken.email || reqEmail || '';
-
-    const db = getFirestore();
 
     // 2. Find label by inviteToken
     const labelsRef = db.collection('labels');
@@ -85,7 +77,6 @@ export default async function handler(req, res) {
     }
 
     // 3. Write in chunks. A batch holds at most 500 writes. The label update goes last, so a failed join can be retried.
-    const CHUNK_SIZE = 450;
     const ops = [];
 
     const itemCollections = ['links', 'cart_items', 'reminders', 'prompts'];

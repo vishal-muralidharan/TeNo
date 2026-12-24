@@ -1,23 +1,6 @@
-import { config } from 'dotenv';
-import { resolve } from 'path';
-import { initializeApp, getApps, cert } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import { getFirestore, FieldValue } from 'firebase-admin/firestore';
-
-config({ path: resolve(process.cwd(), '.env.local') });
-
-if (!getApps().length) {
-  try {
-    initializeApp({
-      credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)),
-    });
-  } catch (error) {
-    console.error('Firebase Admin initialization error:', error.stack);
-  }
-}
+import { CHUNK_SIZE, FieldValue, getAdminAuth, getAdminDb } from './_lib/admin.js';
 
 const ITEM_COLLECTIONS = ['links', 'cart_items', 'reminders', 'prompts'];
-const CHUNK_SIZE = 450;
 
 /**
  * POST /api/removeMember
@@ -39,15 +22,24 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Missing labelId, targetUid or idToken' });
   }
 
+  let auth;
+  let db;
+  try {
+    auth = getAdminAuth();
+    db = getAdminDb();
+  } catch (error) {
+    console.error('Firebase Admin initialization error:', error.message);
+    return res.status(500).json({ error: 'Server misconfigured' });
+  }
+
   let uid;
   try {
-    uid = (await getAuth().verifyIdToken(idToken)).uid;
+    uid = (await auth.verifyIdToken(idToken)).uid;
   } catch {
     return res.status(401).json({ error: 'Invalid auth token' });
   }
 
   try {
-    const db = getFirestore();
     const labelSnap = await db.collection('labels').doc(labelId).get();
     if (!labelSnap.exists) {
       return res.status(404).json({ error: 'Label not found' });
