@@ -9,7 +9,7 @@ The Links module acts as a high-speed bookmark manager.
   - Dual-favicon rendering for links with an alternate source (e.g., saving a product from both Amazon and a local retailer).
   - One-click copy functionality.
   - Integration with the browser extension for instant saving from any active tab.
-- **UI Components**: Rendered primarily via `<LinkStorer />` and `<LinkList />`.
+- **UI Components**: Rendered via `<LinkStorer />` with `collectionName` set to `saved_links` (the default).
 
 ## 2. Cart (Wishlists & Saved Items)
 The Cart module is optimized for tracking items to purchase, read, or review later.
@@ -17,7 +17,7 @@ The Cart module is optimized for tracking items to purchase, read, or review lat
 - **Key Features**:
   - Checkbox interactions to mark items as "purchased" or "completed".
   - Clean separation from general reference bookmarks.
-- **UI Components**: Handled by `<CartList />` utilizing the shared layout architecture.
+- **UI Components**: Rendered via `<LinkStorer />` with `collectionName` set to `cart_items`.
 
 ## 3. Reminders (Todos)
 A minimalist, high-efficiency task manager.

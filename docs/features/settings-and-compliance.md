@@ -1,22 +1,21 @@
 # Settings & Compliance
 
-TeNo respects user privacy and complies with modern data protection regulations (such as GDPR and DPDP) through robust data export and account deletion workflows.
+TeNo respects user privacy and complies with modern data protection regulations (such as GDPR and DPDP) through data export and account deletion workflows.
 
 ## DPDP/GDPR Compliance: Data Export
 Users have the right to access the data they have stored in TeNo.
-- **Workflow**: From the Settings page, a user can click "Export My Data".
-- **Technical Implementation**: 
-  - The client fetches all documents owned by the user's `uid` across all core collections (`links`, `cart_items`, `reminders`, `labels`).
-  - The data is assembled into a single JSON object.
-  - A client-side Blob is generated, and a dynamic `<a>` tag is triggered to download the file directly to the user's local machine as `teno-export.json`.
-  - *UI Component*: Implemented within `<SettingsPage />`.
+- **Where it lives**: The Settings page links to the DPDP page at `/dpdp`, implemented in `teno-web/src/pages/DPDPPage.jsx`. The "Download My Data (JSON)" button starts the export.
+- **Technical Implementation**:
+  - `exportUserData()` in `teno-web/src/api/user.js` reads the user's profile, private collections and shared data, and assembles them into a single JSON object. A failed read of one collection is recorded in an `errors` array in the file.
+  - A client-side Blob is generated, and a dynamic `<a>` tag downloads it as `teno-data-export-DATE.json`, where DATE is the current date in `YYYY-MM-DD` form.
+  - The export runs in the browser and calls no API endpoint.
 
 ## Server-Side Account Deletion
 To ensure data is fully scrubbed from the system upon request, account deletion is handled via a secure backend process.
-- **Workflow**: If a user chooses to delete their account, a confirmation modal ensures this destructive action is intentional.
+- **Where it lives**: The "Delete Account" section of `teno-web/src/pages/SettingsPage.jsx`. The user types `DELETE` and enters their password. The button stays disabled until both are filled in.
 - **Technical Implementation**:
-  1. The client calls a dedicated Vercel Serverless Function (e.g. `api/deleteAccount.js`).
-  2. The function uses the Firebase Admin SDK to bypass standard client-side rules and delete the user's identity from Firebase Auth.
-  3. The function then recursively queries and deletes all Firestore documents (Links, Cart, Reminders, Labels) where `memberUids` contains (or `ownerId` matches) the user's UID.
-  4. Once complete, the client signs out the local session.
-- *Security Note*: The serverless function requires a valid `idToken` to prove authorization before proceeding with the destructive Admin SDK operations.
+  1. `deleteUserAccount(password)` in `teno-web/src/api/user.js` reauthenticates the user with their password, gets a fresh ID token, and posts it as a Bearer token to `/api/delete-account`.
+  2. `teno-web/api/delete-account.js` accepts only `POST`. It verifies the ID token with the Firebase Admin SDK, with revocation checked. It also requires a recent sign-in: the token's `auth_time` must be no more than 300 seconds old. Otherwise it returns `401` with `recent-login-required`.
+  3. The function deletes the user's data with `deleteUserData` in `teno-web/api/_lib/deleteUserData.js`, then deletes the Auth user.
+  4. On success the client signs the user out and redirects to the login page.
+- *Security Note*: The serverless function performs destructive Admin SDK operations, so it checks the token and the recent sign-in before it deletes anything.
