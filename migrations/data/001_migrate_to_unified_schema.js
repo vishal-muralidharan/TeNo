@@ -37,6 +37,13 @@ async function migrateData(db, { FieldValue, dryRun = false, write }) {
     const linksToCopy = savedLinksSnapshot.docs.filter((linkDoc) => !migratedPaths.has(linkDoc.ref.path));
 
     if (linksToCopy.length === 0) {
+      const leftoverLabel = existingLabels.empty ? null : existingLabels.docs[0];
+      if (!dryRun && leftoverLabel && leftoverLabel.data().type === undefined) {
+        const typeBatch = db.batch();
+        typeBatch.update(leftoverLabel.ref, { type: 'links' });
+        await typeBatch.commit();
+        write(`  Added type to the existing label for user ${uid}.`);
+      }
       write(`  All links for user ${uid} are already migrated, skipping.`);
       continue;
     }
