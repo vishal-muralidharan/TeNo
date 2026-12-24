@@ -22,7 +22,6 @@ favourite links, and handle `pendingWebsiteAdd`.
 |---|---|
 | Drag and drop, FLIP animation | `favoritesRowCount` |
 | Sharing (`ShareModal`, shared label documents) | |
-| Dialogs rendered through `createPortal` | Dialogs rendered inside the pane |
 
 ## Test coverage today
 
