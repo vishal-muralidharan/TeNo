@@ -46,9 +46,10 @@ service cloud.firestore {
     }
 
     // True when the item points at a label document. Private items use the
-    // default label id (default_UID), which has no document.
+    // default label id (default_UID), which has no document. The default_
+    // prefix is reserved: a label with such an id never counts as a label.
     function hasLabel(item) {
-      return item.get('labelId', '') != '' && exists(labelPath(item.labelId));
+      return item.get('labelId', '') != '' && !item.labelId.matches('default_.*') && exists(labelPath(item.labelId));
     }
 
     // The caller's role in a label document: owner, editor or viewer.
@@ -125,6 +126,7 @@ service cloud.firestore {
     match /labels/{labelId} {
       allow read: if isMember(resource.data) || isOwner(resource.data.ownerId);
       allow create: if isOwner(request.resource.data.ownerId)
+                    && !labelId.matches('default_.*')
                     && request.resource.data.memberUids == [request.auth.uid]
                     && request.resource.data.get('members', {}).keys().hasOnly([request.auth.uid]);
       allow update: if isOwner(resource.data.ownerId) && keepsOwnership();

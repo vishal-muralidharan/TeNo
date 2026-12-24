@@ -29,6 +29,10 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Invalid request', requestId });
   }
 
+  if (String(labelId).startsWith('default_')) {
+    return res.status(404).json({ error: 'Label not found' });
+  }
+
   let uid;
   let auth;
   let db;
