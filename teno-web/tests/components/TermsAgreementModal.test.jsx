@@ -5,6 +5,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 vi.mock('../../src/firebase', () => ({ db: { __db: true }, auth: {} }))
 
 vi.mock('firebase/firestore', () => ({
+  serverTimestamp: () => ({ _type: 'serverTimestamp' }),
   doc: (_db, ...segments) => ({ path: segments.join('/') }),
   setDoc: vi.fn(),
   updateDoc: vi.fn(),

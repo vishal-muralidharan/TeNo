@@ -15,6 +15,7 @@ vi.mock('firebase/auth', () => ({
 }))
 
 vi.mock('firebase/firestore', () => ({
+  serverTimestamp: () => ({ _type: 'serverTimestamp' }),
   collection: vi.fn(),
   query: vi.fn(),
   doc: (_db, ...segments) => ({ path: segments.join('/') }),
