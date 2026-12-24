@@ -130,6 +130,13 @@ export default function PromptsTab({ user, dbApi }) {
     const parentLabel = labelFor(labels, labelName, user?.uid)
     const existing = data.id ? prompts.find((p) => p.id === data.id) : null
 
+    // Filing under a view-only label would save a private prompt its members never see.
+    const filed = existing && (existing.label || '').trim().toLowerCase() === labelName
+    if (!filed && isViewOnly(labels, labelName, user?.uid)) {
+      showToast(isModern ? 'You can only view that label. Choose another one.' : 'error: view-only label, choose another')
+      return
+    }
+
     const payload = {
       title: data.title,
       content: data.content,

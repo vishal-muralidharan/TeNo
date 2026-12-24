@@ -2,6 +2,8 @@ import React from 'react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import SEO from '../components/SEO';
+import LegalValue from '../components/LegalValue';
+import { LEGAL_CONTACTS } from '../lib/legal';
 
 export default function TermsAndConditionsPage({ currentUser, onSignOut }) {
   return (
@@ -24,7 +26,7 @@ export default function TermsAndConditionsPage({ currentUser, onSignOut }) {
 
         <section style={{ marginBottom: '24px', lineHeight: '1.6' }}>
           <h3>3. Governing Law</h3>
-          <p>These terms and conditions are governed by and construed in accordance with the laws of <span style={{ background: '#fef08a', color: '#854d0e', padding: '2px 4px' }}>[TODO: specify jurisdiction]</span>.</p>
+          <p>These terms and conditions are governed by and construed in accordance with the laws of <LegalValue value={LEGAL_CONTACTS.jurisdiction} todo="specify jurisdiction" />.</p>
         </section>
 
         <section style={{ marginBottom: '24px', lineHeight: '1.6' }}>

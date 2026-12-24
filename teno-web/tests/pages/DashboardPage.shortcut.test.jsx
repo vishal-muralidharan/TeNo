@@ -82,3 +82,18 @@ describe('DashboardPage tab shortcut', () => {
     expect(setActiveTab).not.toHaveBeenCalled()
   })
 })
+
+describe('DashboardPage focus timer', () => {
+  it('does not run after the page is closed', () => {
+    vi.useFakeTimers()
+    const focus = vi.spyOn(window, 'focus').mockImplementation(() => {})
+    renderDashboard()
+
+    cleanup()
+    vi.runAllTimers()
+
+    expect(focus).not.toHaveBeenCalled()
+    focus.mockRestore()
+    vi.useRealTimers()
+  })
+})

@@ -69,8 +69,10 @@ export default function DashboardPage({
   }, [location.state, tabs, activeTab, setActiveTab, navigate, location.pathname])
 
   useEffect(() => {
+    let focusTimer
     const focusApp = () => {
-      setTimeout(() => {
+      clearTimeout(focusTimer)
+      focusTimer = setTimeout(() => {
         if (appContainerRef.current) {
           appContainerRef.current.focus()
         }
@@ -87,7 +89,10 @@ export default function DashboardPage({
     }
 
     document.addEventListener('visibilitychange', visibilityListener)
-    return () => document.removeEventListener('visibilitychange', visibilityListener)
+    return () => {
+      clearTimeout(focusTimer)
+      document.removeEventListener('visibilitychange', visibilityListener)
+    }
   }, [])
 
   useEffect(() => {

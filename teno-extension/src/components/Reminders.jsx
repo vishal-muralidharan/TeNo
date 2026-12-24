@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { db } from '../firebase';
 import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, deleteDoc, doc, updateDoc, where } from 'firebase/firestore';
 import { Edit2, ChevronUp, ChevronDown, Copy } from 'lucide-react';
@@ -8,6 +9,7 @@ export default function Reminders({ user, dbApi }) {
   const [label, setLabel] = useState('');
   const [reminders, setReminders] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [reminderError, setReminderError] = useState('');
 
   // Custom Modal State
   const [pendingDelete, setPendingDelete] = useState(null);
@@ -38,18 +40,25 @@ export default function Reminders({ user, dbApi }) {
     if (!text.trim() || !user) return;
 
     setIsSubmitting(true);
+    setReminderError('');
     const cleanLabel = label.trim().toLowerCase();
-    
-    if (dbApi) {
-      await dbApi.addReminder({
-        text: text.trim(),
-        label: cleanLabel,
-      });
+
+    try {
+      if (dbApi) {
+        await dbApi.addReminder({
+          text: text.trim(),
+          label: cleanLabel,
+        });
+      }
+
+      setText('');
+      setLabel('');
+    } catch (err) {
+      console.error('Failed to add reminder:', err);
+      setReminderError('could not save, try again.');
+    } finally {
+      setIsSubmitting(false);
     }
-    
-    setText('');
-    setLabel('');
-    setIsSubmitting(false);
   };
 
   const handleComplete = (id) => {
@@ -176,6 +185,7 @@ export default function Reminders({ user, dbApi }) {
           />
         </div>
         <button type="submit" disabled={isSubmitting || !text.trim()}>Add</button>
+        {reminderError && <p role="alert">{reminderError}</p>}
       </form>
 
       <h2 className="tab-title">Reminders</h2>
@@ -241,7 +251,7 @@ export default function Reminders({ user, dbApi }) {
         </section>
       ))}
 
-      {pendingDelete && (
+      {pendingDelete && createPortal(
         <div className="custom-modal-overlay">
           <div className="custom-modal">
             <p>Mark Reminder as Complete?</p>
@@ -250,10 +260,11 @@ export default function Reminders({ user, dbApi }) {
               <button className="btn-primary" onClick={confirmComplete}>Complete</button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {editingReminder && (
+      {editingReminder && createPortal(
         <div className="custom-modal-overlay">
           <div className="custom-modal">
             <p style={{marginBottom: "16px"}}>Edit Reminder</p>
@@ -279,7 +290,8 @@ export default function Reminders({ user, dbApi }) {
                </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

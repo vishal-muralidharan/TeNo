@@ -79,3 +79,18 @@ describe('link order uses sortKey and never rewrites createdAt', () => {
     expect(byId.b.sortKey).toBeLessThan(byId.a.sortKey)
   })
 })
+
+describe('a section reorder that fails', () => {
+  it('says so on the page', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { dbApi } = renderStorer([
+      { ...BASE, id: 'a', nickname: 'A', url: 'https://a.com', label: 'one' },
+      { ...BASE, id: 'b', nickname: 'B', url: 'https://b.com', label: 'two' },
+    ])
+    dbApi.updateLabelOrder.mockRejectedValue(new Error('denied'))
+
+    fireEvent.click(document.querySelector('button[title="Move section down"]:not([disabled])'))
+
+    await waitFor(() => expect(document.querySelector('[role="alert"]')?.textContent).toBe('could not reorder, try again.'))
+  })
+})
