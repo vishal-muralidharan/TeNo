@@ -13,6 +13,7 @@ export default function PromptEditorModal({
   isOpen = true,
   prompt = null,
   initialLabel = '',
+  labelLocked = false,
   onSave,
   onClose,
 }) {
@@ -294,13 +295,13 @@ export default function PromptEditorModal({
                   id="prompt-label"
                   type="text"
                   value={label}
-                  readOnly={!isViewingCurrent}
+                  readOnly={labelLocked || !isViewingCurrent}
                   onChange={(e) => {
-                    if (!isViewingCurrent) return
+                    if (labelLocked || !isViewingCurrent) return
                     setLabel(e.target.value)
                   }}
                   placeholder={ui.prompts.labelPlaceholder}
-                  className={`prompt-editor-input prompt-editor-input--label ${!isViewingCurrent ? 'prompt-editor-input--readonly' : ''}`}
+                  className={`prompt-editor-input prompt-editor-input--label ${labelLocked || !isViewingCurrent ? 'prompt-editor-input--readonly' : ''}`}
                   autoComplete="off"
                 />
               </div>
