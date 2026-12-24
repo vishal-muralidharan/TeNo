@@ -332,6 +332,10 @@ export class TeNoDatabase {
       const snapshot = await tx.get(ref);
       // An old `members` map would keep its accounts' read access, so it is left behind.
       const { members: _, ...current } = snapshot.data();
+      // Creating a document skips the rule that keeps saved versions, so it is checked here.
+      if (data.versions && (current.versions || []).some((v) => !data.versions.some((kept) => kept.id === v.id))) {
+        throw new Error('prompt changed since it was opened');
+      }
       const next = { ...current, ...data, labelId, memberUids, updatedAt: serverTimestamp() };
       if (data.versions && data.currentVersionId && data.content === undefined) {
         const active = data.versions.find((v) => v.id === data.currentVersionId);

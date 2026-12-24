@@ -116,6 +116,19 @@ describe('movePrompt', () => {
     await assertFails(read('bob', moved.id))
   })
 
+  it('refuses to move when the editor is missing a version saved since it opened', async () => {
+    const newer = { id: 'v3', content: 'three', createdAt: created }
+    await seed('prompts/p', stored({ versions: [...versions, newer], currentVersionId: 'v3' }))
+
+    await expect(signIn('alice').movePrompt('p', toPrivate, { label: '', versions, currentVersionId: 'v2' }))
+      .rejects.toThrow('changed since it was opened')
+
+    const [kept, ...rest] = await allPrompts()
+    expect(rest).toEqual([])
+    expect(kept.id).toBe('p')
+    expect(kept.versions).toHaveLength(3)
+  })
+
   it("an editor cannot move the owner's prompt, and the original stays", async () => {
     await seed('prompts/p', stored())
 
