@@ -333,6 +333,14 @@ export const themeTranslations = {
     minimal: '[ leave ]',
     modern: 'Leave',
   },
+  share_enable: {
+    minimal: 'enable sharing',
+    modern: 'Enable sharing',
+  },
+  share_disable: {
+    minimal: 'disable sharing',
+    modern: 'Disable sharing',
+  },
 }
 
 /**

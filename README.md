@@ -8,16 +8,15 @@ Dual-theme productivity command center and browser extension for managing links,
 
 - 📑 **Multi-tab command center:** organize bookmarks, reading carts, reminders, timers, and prompt templates in one interface.
 - 🎨 **Dual-theme design engine:** switch between high-contrast Minimalist and modern visual styles with zero layout shift.
-- ⌨️ **Keyboard-first navigation:** navigate the app, execute modal actions, and run quick searches via keyboard shortcuts.
+- ⌨️ **Keyboard input:** a built-in terminal for running commands, plus keyboard handling in dialogs and forms.
 - 🤖 **Version-controlled prompt vault:** save, edit, version, and search AI prompt templates with custom tags.
-- ⏰ **Background notification timers:** get native desktop alerts for task reminders and deep work sessions.
 - 🔄 **Real-time cloud synchronization:** keep links, carts, and prompts synced across the web app and Chrome extension.
 - 🛡️ **DPDP and GDPR data sovereign:** download full JSON data exports and request permanent account deletion.
 
 ## Tech Stack
 
 - **Frontend Web App:** React 19, Vite, custom dual-theme styling
-- **Browser Extension:** Chrome Manifest V3, background service workers
+- **Browser Extension:** Vite-built popup app (the manifest is not included in the repo)
 - **Backend and Cloud:** Firebase Authentication, Cloud Firestore
 - **Testing:** Vitest, React Testing Library, JSDOM
 - **Hosting:** Vercel
@@ -26,7 +25,7 @@ Dual-theme productivity command center and browser extension for managing links,
 
 ### Prerequisites
 
-- Node.js 18 or higher
+- Node.js 24
 - npm
 - Firebase project with Firestore and Authentication
 
@@ -81,7 +80,7 @@ cd teno-extension
 npm run dev
 ```
 
-Load the unpacked extension directory from `teno-extension/dist` into `chrome://extensions/`.
+No `manifest.json` is in the repository. Add one to `teno-extension/public` before you load the built `teno-extension/dist` folder into `chrome://extensions/` as an unpacked extension.
 
 ## Scripts
 
@@ -89,6 +88,8 @@ In `teno-web`:
 
 - `npm run dev`: start the Vite development server.
 - `npm run test`: run the Vitest test suite.
+- `npm run test:coverage`: run the Vitest suite with coverage (checked in CI).
+- `npm run test:rules`: run the Firestore rules tests (needs Java 21).
 - `npm run lint`: run ESLint code analysis.
 - `npm run build`: compile the production web client.
 - `npm run preview`: preview the production build locally.
@@ -98,6 +99,7 @@ In `teno-extension`:
 - `npm run dev`: run Vite in watch mode for the extension.
 - `npm run lint`: run ESLint code analysis.
 - `npm run build`: build the production extension bundle.
+- `npm run test`: run the Vitest test suite.
 - `npm run preview`: preview the extension build locally.
 
 ## Tests
@@ -109,21 +111,16 @@ cd teno-web
 npm run test
 ```
 
-The test suite includes 13 test files and about 342 test cases. Tests verify:
-
-- Prompt card editing, searching, and version increments
-- Links and shopping cart modal actions
-- Dual-theme token switching
-- Background timer countdowns and desktop notification triggers
+The web suite covers the prompt vault, links and cart actions, the dual-theme switching, and the timer. Coverage is checked in CI with `npm run test:coverage`. The Firestore rules tests run with `npm run test:rules`, which needs Java 21; the Firebase CLI is a dev dependency installed by `npm ci`. The extension has its own suite, run with `npm run test` in `teno-extension`.
 
 ## Project Structure
 
 ```text
 TeNo/
 ├── docs/            # Architecture and theme specifications
-├── teno-extension/  # Manifest V3 Chrome Extension
-│   ├── src/         # Extension scripts, popup, and background workers
-│   ├── public/      # Manifest.json and icons
+├── teno-extension/  # Vite-built popup app (Chrome extension)
+│   ├── src/         # Popup app source (src/lib links to teno-web/src/lib)
+│   ├── public/      # Static assets (manifest.json is not included)
 │   └── package.json # Extension dependencies and scripts
 ├── teno-web/        # Web dashboard application
 │   ├── api/         # Vercel serverless function endpoints
@@ -141,6 +138,28 @@ The web application deploys to Vercel.
 - Output directory: `teno-web/dist`
 - Serverless API routes: hosted in `teno-web/api/`
 - Extension build: packaged from `teno-extension/dist` for distribution
+
+The serverless API endpoints are documented in [docs/api.md](docs/api.md).
+
+## Admin claim
+
+Feature flag writes need the `admin` custom claim. The admin panel shows for the uid in `VITE_ADMIN_UID`, but the claim is not set automatically. Grant it with the script in `teno-web/scripts/set-admin-claim.js`.
+
+Check the uid first with a dry run. It changes nothing and needs no credentials:
+
+```bash
+cd teno-web && node scripts/set-admin-claim.js UID --dry-run
+```
+
+Then grant the claim. Replace `serviceAccount.json` with the path to your Firebase service account key:
+
+```bash
+cd teno-web && FIREBASE_SERVICE_ACCOUNT="$(cat serviceAccount.json)" node scripts/set-admin-claim.js UID
+```
+
+Never commit the service account key file. Keep it out of the repo.
+
+The user must sign out and sign in again before the claim takes effect.
 
 ## Author and License
 

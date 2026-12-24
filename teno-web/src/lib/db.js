@@ -532,6 +532,29 @@ export class TeNoDatabase {
   }
 
   /**
+   * Owner-only invite token of a label, kept in label_invites/{labelId}.
+   *
+   * @param {string} labelId
+   * @returns {Promise<string|null>}
+   */
+  async getInviteToken(labelId) {
+    const snap = await getDoc(doc(db, 'label_invites', labelId));
+    return snap.exists() ? snap.data().token : null;
+  }
+
+  /**
+   * Stores the invite token, or deletes the invite document when the token is falsy.
+   *
+   * @param {string} labelId
+   * @param {string|null} token
+   */
+  async setInviteToken(labelId, token) {
+    const ref = doc(db, 'label_invites', labelId);
+    if (!token) return deleteDoc(ref);
+    return setDoc(ref, { token });
+  }
+
+  /**
    * Generic update for a labels doc.
    * Used by ShareModal for isShared, inviteToken, members.*.role, etc.
    *

@@ -40,8 +40,8 @@ describe.each(['web', 'extension'])('%s vercel.json security headers', (name) =>
 })
 
 describe('rewrites are kept', () => {
-  it('web keeps its catch-all rewrite', () => {
-    expect(load('web').rewrites).toEqual([{ source: '/(.*)', destination: '/index.html' }])
+  it('web rewrites every page, but not the API, to the app', () => {
+    expect(load('web').rewrites).toEqual([{ source: '/((?!api/).*)', destination: '/index.html' }])
   })
 
   it('extension keeps its three rewrites', () => {

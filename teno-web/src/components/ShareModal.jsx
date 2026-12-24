@@ -55,18 +55,20 @@ function MemberRow({ uid, data, isSelf, isOwner, onRoleChange, onRemove, ui, isM
     }}>
       {/* Avatar */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
-        <div style={{
-          width: '32px', height: '32px', borderRadius: '50%',
-          background: 'var(--bg-elevated, var(--bg-surface))',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-          border: '1px solid var(--border-color)',
-        }}>
-          {role === 'owner'
-            ? <ShieldAlert size={15} color="var(--color-accent)" />
-            : role === 'editor'
-            ? <Shield size={15} />
-            : <UserIcon size={15} />}
-        </div>
+        {isModern && (
+          <div style={{
+            width: '32px', height: '32px', borderRadius: '50%',
+            background: 'var(--bg-elevated, var(--bg-surface))',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+            border: '1px solid var(--border-color)',
+          }}>
+            {role === 'owner'
+              ? <ShieldAlert size={15} color="var(--color-accent)" />
+              : role === 'editor'
+              ? <Shield size={15} />
+              : <UserIcon size={15} />}
+          </div>
+        )}
         <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
           <span style={{ fontWeight: '500', fontSize: '0.95rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {name}
@@ -137,7 +139,7 @@ function MemberRow({ uid, data, isSelf, isOwner, onRoleChange, onRemove, ui, isM
             onClick={() => onRemove(uid, isSelf)}
             style={{ padding: '4px', color: 'var(--color-danger)' }}
           >
-            <X size={13} />
+            {isModern ? <X size={13} /> : (isSelf ? ui.share.leave : ui.share.kick)}
           </button>
         )}
       </div>
@@ -338,9 +340,11 @@ export default function ShareModal({ label, currentUser, onClose, dbApi }) {
               {ui.share.title} — {label.name}
             </h3>
           </div>
-          <button className="icon-btn" onClick={onClose} style={{ padding: '4px' }}>
-            <X size={16} />
-          </button>
+          {isModern && (
+            <button className="icon-btn" onClick={onClose} style={{ padding: '4px' }}>
+              <X size={16} />
+            </button>
+          )}
         </div>
 
         {actionError && (
@@ -367,17 +371,17 @@ export default function ShareModal({ label, currentUser, onClose, dbApi }) {
               onClick={handleToggleSharing}
               disabled={togglingShare}
               style={{ padding: '2px' }}
-              title={isShared ? 'Disable sharing' : 'Enable sharing'}
+              title={isShared ? ui.share.disable : ui.share.enable}
             >
               {/* Custom pill toggle */}
               <div style={{
-                width: '44px', height: '24px', borderRadius: '12px',
+                width: '44px', height: '24px', borderRadius: isModern ? '12px' : '0',
                 background: isShared ? 'var(--color-accent)' : 'var(--border-color)',
                 position: 'relative', transition: 'background 0.2s ease',
                 border: isModern ? 'none' : '1px solid var(--border-color)',
               }}>
                 <div style={{
-                  width: '18px', height: '18px', borderRadius: '50%',
+                  width: '18px', height: '18px', borderRadius: isModern ? '50%' : '0',
                   background: isShared ? (isModern ? '#000' : 'var(--bg-app)') : 'var(--text-muted)',
                   position: 'absolute', top: '3px',
                   left: isShared ? '23px' : '3px',
@@ -401,7 +405,7 @@ export default function ShareModal({ label, currentUser, onClose, dbApi }) {
               borderRadius: isModern ? '10px' : '0',
               padding: '10px 14px', overflow: 'hidden',
             }}>
-              <Link2 size={14} style={{ flexShrink: 0, color: 'var(--text-muted)' }} />
+              {isModern && <Link2 size={14} style={{ flexShrink: 0, color: 'var(--text-muted)' }} />}
               <span style={{
                 flex: 1, fontSize: '0.82rem', color: 'var(--text-secondary)',
                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
@@ -424,7 +428,9 @@ export default function ShareModal({ label, currentUser, onClose, dbApi }) {
                   textTransform: 'var(--text-transform)',
                 }}
               >
-                {copied ? <><Check size={13} /> {ui.share.copied}</> : <><Copy size={13} /> {ui.share.copyLink}</>}
+                {copied
+                  ? (isModern ? <><Check size={13} /> {ui.share.copied}</> : ui.share.copied)
+                  : (isModern ? <><Copy size={13} /> {ui.share.copyLink}</> : ui.share.copyLink)}
               </button>
             </div>
           </div>

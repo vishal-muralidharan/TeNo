@@ -102,7 +102,7 @@ describe('SettingsPage password change', () => {
     await openPasswordModal(userEventInstance)
     await fillPasswordForm(userEventInstance, {
       current: 'oldpass123',
-      next: 'newpass123',
+      next: 'Newpass123!',
       confirm: 'newpass124',
     })
     await userEventInstance.click(screen.getByRole('button', { name: 'save' }))
@@ -124,8 +124,24 @@ describe('SettingsPage password change', () => {
     })
     await userEventInstance.click(screen.getByRole('button', { name: 'save' }))
 
-    expect(await screen.findByText('new password must be at least 8 characters long.')).toBeInTheDocument()
+    expect(await screen.findByText('password must be at least 8 characters long and include an uppercase letter, a lowercase letter, a number, and a special character.')).toBeInTheDocument()
     expect(reauthenticateWithCredential).not.toHaveBeenCalled()
+    expect(updatePassword).not.toHaveBeenCalled()
+  })
+
+  it('a long but weak new password is refused', async () => {
+    const userEventInstance = userEvent.setup()
+    renderPage()
+
+    await openPasswordModal(userEventInstance)
+    await fillPasswordForm(userEventInstance, {
+      current: 'oldpass123',
+      next: 'weakpassword',
+      confirm: 'weakpassword',
+    })
+    await userEventInstance.click(screen.getByRole('button', { name: 'save' }))
+
+    expect(await screen.findByText(/include an uppercase letter/)).toBeInTheDocument()
     expect(updatePassword).not.toHaveBeenCalled()
   })
 
@@ -136,15 +152,15 @@ describe('SettingsPage password change', () => {
     await openPasswordModal(userEventInstance)
     await fillPasswordForm(userEventInstance, {
       current: 'oldpass123',
-      next: 'newpass123',
-      confirm: 'newpass123',
+      next: 'Newpass123!',
+      confirm: 'Newpass123!',
     })
     await userEventInstance.click(screen.getByRole('button', { name: 'save' }))
 
     expect(await screen.findByText('password updated.')).toBeInTheDocument()
     expect(EmailAuthProvider.credential).toHaveBeenCalledWith('una@test.com', 'oldpass123')
     expect(reauthenticateWithCredential).toHaveBeenCalledWith(auth.currentUser, credentialSentinel)
-    expect(updatePassword).toHaveBeenCalledWith(auth.currentUser, 'newpass123')
+    expect(updatePassword).toHaveBeenCalledWith(auth.currentUser, 'Newpass123!')
     expect(vi.mocked(reauthenticateWithCredential).mock.invocationCallOrder[0])
       .toBeLessThan(vi.mocked(updatePassword).mock.invocationCallOrder[0])
     expect(screen.getByPlaceholderText('current password')).toHaveValue('')
@@ -154,23 +170,48 @@ describe('SettingsPage password change', () => {
 })
 
 describe('SettingsPage account deletion', () => {
-  it('the delete button stays disabled until DELETE is typed', async () => {
+  const passwordField = () => screen.getByLabelText('password to confirm deletion')
+
+  const fillDeleteForm = async (userEventInstance) => {
+    await userEventInstance.type(screen.getByPlaceholderText('Type DELETE to confirm'), 'DELETE')
+    await userEventInstance.type(passwordField(), 'pw')
+  }
+
+  it('the delete button stays disabled until DELETE and the password are typed', async () => {
     const userEventInstance = userEvent.setup()
     renderPage()
 
     const deleteButton = screen.getByRole('button', { name: 'Delete Account' })
     const confirmInput = screen.getByPlaceholderText('Type DELETE to confirm')
+    expect(passwordField()).toHaveAttribute('type', 'password')
+    expect(passwordField()).toHaveAttribute('autocomplete', 'current-password')
 
+    await userEventInstance.type(confirmInput, 'DELETE')
     expect(deleteButton).toBeDisabled()
 
-    await userEventInstance.type(confirmInput, 'DELET')
-    expect(deleteButton).toBeDisabled()
-
-    await userEventInstance.type(confirmInput, 'E')
+    await userEventInstance.type(passwordField(), 'pw')
     expect(deleteButton).toBeEnabled()
+
+    await userEventInstance.type(confirmInput, 'X')
+    expect(deleteButton).toBeDisabled()
   })
 
-  it('a failed delete shows an error and re-enables the button', async () => {
+  it('passes the password on and signs out after a delete', async () => {
+    const userEventInstance = userEvent.setup()
+    const { onLogout } = renderPage()
+
+    await fillDeleteForm(userEventInstance)
+    await userEventInstance.click(screen.getByRole('button', { name: 'Delete Account' }))
+
+    await waitFor(() => expect(onLogout).toHaveBeenCalled())
+    expect(deleteUserAccount).toHaveBeenCalledWith('pw')
+  })
+
+  it.each([
+    ['auth/wrong-password', 'current password is incorrect.'],
+    ['auth/invalid-credential', 'current password is incorrect.'],
+    [undefined, 'failed to delete account: boom'],
+  ])('a failed delete (%s) shows the reason on the page and re-enables the button', async (code, message) => {
     const userEventInstance = userEvent.setup()
     const { onLogout } = renderPage()
 
@@ -179,16 +220,15 @@ describe('SettingsPage account deletion', () => {
       () => new Promise((_resolve, reject) => { rejectDelete = reject })
     )
 
-    await userEventInstance.type(screen.getByPlaceholderText('Type DELETE to confirm'), 'DELETE')
+    await fillDeleteForm(userEventInstance)
     await userEventInstance.click(screen.getByRole('button', { name: 'Delete Account' }))
+    expect(await screen.findByRole('button', { name: 'Deleting...' })).toBeDisabled()
 
-    const pendingButton = await screen.findByRole('button', { name: 'Deleting...' })
-    expect(pendingButton).toBeDisabled()
+    rejectDelete(Object.assign(new Error('boom'), { code }))
 
-    rejectDelete(new Error('boom'))
-
-    await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('Failed to delete account: boom'))
-    expect(await screen.findByRole('button', { name: 'Delete Account' })).toBeEnabled()
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(screen.getByRole('button', { name: 'Delete Account' })).toBeEnabled()
+    expect(alertSpy).not.toHaveBeenCalled()
     expect(onLogout).not.toHaveBeenCalled()
   })
 })

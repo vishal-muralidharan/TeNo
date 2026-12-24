@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'firebase/auth'
 import { auth } from '../firebase'
+import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../lib/password'
 
 const normalizeLabel = (value) => (value || '').trim().toLowerCase()
 const getDisplayName = (item) => item.nickname || item.title || item.url || 'untitled'
@@ -77,8 +78,8 @@ export default function SettingsPage({
       return
     }
 
-    if (newPassword.length < 8) {
-      setPasswordError('new password must be at least 8 characters long.')
+    if (!isStrongPassword(newPassword)) {
+      setPasswordError(PASSWORD_POLICY_MESSAGE.toLowerCase())
       setPasswordStatus('')
       return
     }

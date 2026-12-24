@@ -1,6 +1,6 @@
 import React, { useId, useRef, useState } from 'react';
 import { useTheme } from '../ThemeContext';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 import { termsConsentFields } from '../lib/legal';
 import { useDialog } from '../lib/useDialog';
@@ -27,7 +27,7 @@ export default function TermsAgreementModal({ user, onClose }) {
         email: user.email || '',
         name: user.displayName || '',
         ...termsConsentFields(),
-        updatedAt: new Date().toISOString()
+        updatedAt: serverTimestamp()
       }, { merge: true });
       if (onClose) onClose();
     } catch (error) {

@@ -32,10 +32,6 @@ vi.mock('firebase-admin/firestore', () => {
   }
 })
 
-vi.mock('dotenv', () => ({
-  config: vi.fn(),
-}))
-
 process.env.FIREBASE_SERVICE_ACCOUNT = JSON.stringify({ project_id: 'test' })
 import { getAuth } from 'firebase-admin/auth'
 import { getFirestore } from 'firebase-admin/firestore'

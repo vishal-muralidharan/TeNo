@@ -32,6 +32,13 @@ service cloud.firestore {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'memberUids']);
     }
 
+    // The keys of the label members map may not change from the client. Role
+    // changes on existing keys stay allowed. memberUids is kept in sync by the API.
+    function sameMemberKeys() {
+      return request.resource.data.get('members', {}).keys().hasOnly(resource.data.get('members', {}).keys())
+        && resource.data.get('members', {}).keys().hasOnly(request.resource.data.get('members', {}).keys());
+    }
+
     // Sharing controls on a label: only the owner may change who is in it,
     // the invite token, or whether it is shared.
     function ownerOnlyLabelFields() {
@@ -43,6 +50,11 @@ service cloud.firestore {
 
     function labelPath(labelId) {
       return /databases/$(database)/documents/labels/$(labelId);
+    }
+
+    // True when the caller is signed in and owns the label document.
+    function ownsLabel(labelId) {
+      return isSignedIn() && get(labelPath(labelId)).data.ownerId == request.auth.uid;
     }
 
     // True when the item points at a label document. Private items use the
@@ -88,6 +100,54 @@ service cloud.firestore {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'memberUids', 'labelId', 'members']);
     }
 
+    // ─── FIELD LIMITS ────────────────────────────────────────────────────────
+    // Each check runs only on the fields in `changed` that the document holds.
+    // Updates pass only the changed keys, so an old document that already
+    // breaks a limit can still be edited in other fields.
+
+    function validString(data, changed, field, max) {
+      return !(changed.hasAny([field]) && field in data)
+        || (data[field] is string && data[field].size() <= max);
+    }
+
+    function validUrl(data, changed, field) {
+      return !(changed.hasAny([field]) && field in data)
+        || (data[field] is string && (data[field] == ''
+            || (data[field].size() <= 2048 && data[field].matches('^https?://.+'))));
+    }
+
+    function validVersions(data, changed) {
+      return !(changed.hasAny(['versions']) && 'versions' in data)
+        || (data.versions is list && data.versions.size() <= 200);
+    }
+
+    function validLink(data, changed) {
+      return validUrl(data, changed, 'url')
+        && validUrl(data, changed, 'altUrl')
+        && validString(data, changed, 'nickname', 200)
+        && validString(data, changed, 'description', 1000)
+        && validString(data, changed, 'label', 100);
+    }
+
+    function validPrompt(data, changed) {
+      return validString(data, changed, 'title', 200)
+        && validString(data, changed, 'content', 100000)
+        && validString(data, changed, 'label', 100)
+        && validVersions(data, changed);
+    }
+
+    // Saved prompt versions are never removed or rewritten, except one edit of
+    // the current version ("update current"). The list may only grow, or keep
+    // its size when exactly one entry changes and that entry is the current one.
+    function keepsVersions() {
+      return !('versions' in resource.data)
+        || (request.resource.data.get('versions', null) is list
+            && request.resource.data.versions.size() >= resource.data.versions.size()
+            && (resource.data.versions.removeAll(request.resource.data.versions).size() == 0
+                || (resource.data.versions.removeAll(request.resource.data.versions).size() == 1
+                    && resource.data.versions.removeAll(request.resource.data.versions)[0].id == request.resource.data.currentVersionId)));
+    }
+
     // ─── SYSTEM PATHS ────────────────────────────────────────────────────────
     match /system_config/feature_flags {
       allow read: if true;
@@ -129,8 +189,22 @@ service cloud.firestore {
                     && !labelId.matches('default_.*')
                     && request.resource.data.memberUids == [request.auth.uid]
                     && request.resource.data.get('members', {}).keys().hasOnly([request.auth.uid]);
-      allow update: if isOwner(resource.data.ownerId) && keepsOwnership();
+      allow update: if isOwner(resource.data.ownerId) && keepsOwnership() && sameMemberKeys();
       allow delete: if isOwner(resource.data.ownerId);
+    }
+
+    // ─── OWNER-ONLY INVITE TOKENS ────────────────────────────────────────────
+    // The invite token of a label lives here, so members cannot read or copy it.
+    // Only the label owner may read, set or delete it. No list rule.
+    match /label_invites/{labelId} {
+      allow get, delete: if ownsLabel(labelId);
+      allow create, update: if ownsLabel(labelId)
+                            && !labelId.matches('default_.*')
+                            && request.resource.data.keys().hasOnly(['token'])
+                            && 'token' in request.resource.data
+                            && request.resource.data.token is string
+                            && request.resource.data.token.size() >= 22
+                            && request.resource.data.token.size() <= 128;
     }
 
     // ─── UNIFIED SCHEMA: LINKS ───────────────────────────────────────────────
@@ -139,8 +213,10 @@ service cloud.firestore {
     // Roles: owners and editors write, viewers only read. See the ROLES functions.
     match /links/{linkId} {
       allow read: if isMember(resource.data);
-      allow create: if canCreateItem(request.resource.data);
-      allow update: if canWriteItem(resource.data) && keepsItemFields();
+      allow create: if canCreateItem(request.resource.data)
+                    && validLink(request.resource.data, request.resource.data.keys());
+      allow update: if canWriteItem(resource.data) && keepsItemFields()
+                    && validLink(request.resource.data, request.resource.data.diff(resource.data).affectedKeys());
       allow delete: if canWriteItem(resource.data);
     }
 
@@ -169,8 +245,11 @@ service cloud.firestore {
     // (memberUids: [uid]) and shared labels.
     match /prompts/{promptId} {
       allow read: if isMember(resource.data);
-      allow create: if canCreateItem(request.resource.data);
-      allow update: if canWriteItem(resource.data) && keepsItemFields();
+      allow create: if canCreateItem(request.resource.data)
+                    && validPrompt(request.resource.data, request.resource.data.keys());
+      allow update: if canWriteItem(resource.data) && keepsItemFields()
+                    && validPrompt(request.resource.data, request.resource.data.diff(resource.data).affectedKeys())
+                    && keepsVersions();
       allow delete: if canWriteItem(resource.data);
     }
 

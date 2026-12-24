@@ -113,14 +113,14 @@ describe('a failed write shows an error', () => {
     const dbApi = { updateLabel: denied() }
     render(<ShareModal label={label} currentUser={{ uid: 'alice' }} onClose={vi.fn()} dbApi={dbApi} />)
 
-    fireEvent.click(screen.getByTitle('Enable sharing'))
+    fireEvent.click(screen.getByTitle('enable sharing'))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('could not update sharing, try again.')
-    expect(screen.getByTitle('Enable sharing')).not.toBeDisabled()
+    expect(screen.getByTitle('enable sharing')).not.toBeDisabled()
 
     // A later success clears the message.
     dbApi.updateLabel.mockResolvedValueOnce()
-    fireEvent.click(screen.getByTitle('Enable sharing'))
+    fireEvent.click(screen.getByTitle('enable sharing'))
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
 
     // A role change that fails shows it again.

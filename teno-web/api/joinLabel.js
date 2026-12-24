@@ -1,25 +1,14 @@
-import { config } from 'dotenv';
-import { resolve } from 'path';
-import { initializeApp, getApps, cert } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import { getFirestore, FieldValue } from 'firebase-admin/firestore';
-
-config({ path: resolve(process.cwd(), '.env.local') });
-
-if (!getApps().length) {
-  try {
-    initializeApp({
-      credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)),
-    });
-  } catch (error) {
-    console.error('Firebase Admin initialization error:', error.stack);
-  }
-}
+import { CHUNK_SIZE, FieldValue, getAdminAuth, getAdminDb } from './_lib/admin.js';
+import { isNonEmptyString } from './_lib/validate.js';
+import { isLimited, recordFailure } from './_lib/rateLimit.js';
+import { getRequestId, logEvent } from './_lib/log.js';
+import { getBearerToken } from './_lib/auth.js';
 
 /**
  * POST /api/joinLabel
  *
- * Body: { inviteToken, idToken, name?, email? }
+ * Body: { inviteToken }. Authorization: Bearer <idToken>.
+ * The body idToken is still accepted for tabs opened before the header change.
  *
  * 1. Verifies the idToken and extracts uid.
  * 2. Finds the label doc by inviteToken (searches root `labels` collection).
@@ -29,42 +18,82 @@ if (!getApps().length) {
  *       across `links`, `cart_items`, and `reminders` root collections.
  * 4. Returns { success, status, labelId, labelName, type } so the frontend
  *    can redirect the user to the correct tab (links | cart | reminders).
+ * 429 after 10 failed invite lookups in 15 minutes (counted in rate_limits/{uid}).
  */
 export default async function handler(req, res) {
+  const requestId = getRequestId(req);
+
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method Not Allowed' });
+    return res.status(405).json({ error: 'Method Not Allowed', requestId });
   }
 
-  const { inviteToken, idToken, name: reqName, email: reqEmail } = req.body;
+  const { inviteToken } = req.body || {};
+  const idToken = getBearerToken(req);
 
-  if (!inviteToken || !idToken) {
-    return res.status(400).json({ error: 'Missing inviteToken or idToken' });
+  if (!isNonEmptyString(inviteToken, 128) || !isNonEmptyString(idToken, 4096)) {
+    return res.status(400).json({ error: 'Invalid request', requestId });
+  }
+
+  let uid;
+  let auth;
+  let db;
+  try {
+    auth = getAdminAuth();
+    db = getAdminDb();
+  } catch (error) {
+    logEvent('error', 'joinLabel.failed', { requestId, uid, message: error.message });
+    return res.status(500).json({ error: 'Server misconfigured', requestId });
   }
 
   try {
     // 1. Verify auth token
-    const decodedToken = await getAuth().verifyIdToken(idToken);
-    const uid = decodedToken.uid;
-    const name = decodedToken.name || reqName || 'Unknown User';
-    const email = decodedToken.email || reqEmail || '';
+    const decodedToken = await auth.verifyIdToken(idToken);
+    uid = decodedToken.uid;
+    if (await isLimited(db, uid, { limit: 10, windowMs: 900000 })) {
+      res.setHeader('Retry-After', 900);
+      return res.status(429).json({ error: 'Too many attempts', requestId });
+    }
+    let name = decodedToken.name || '';
+    let email = decodedToken.email || '';
+    if (!name || !email) {
+      const account = await auth.getUser(uid);
+      name = name || account.displayName || '';
+      email = email || account.email || '';
+    }
+    name = name || 'Unknown User';
 
-    const db = getFirestore();
-
-    // 2. Find label by inviteToken
-    const labelsRef = db.collection('labels');
-    const snapshot = await labelsRef
-      .where('inviteToken', '==', inviteToken)
-      .limit(1)
+    // 2. Find label by inviteToken: owner-only label_invites first, then the token on the label (older labels)
+    let labelDoc;
+    const inviteSnapshot = await db
+      .collection('label_invites')
+      .where('token', '==', inviteToken)
       .get();
 
-    if (snapshot.empty) {
-      return res.status(404).json({ error: 'Invalid or expired invite link' });
+    if (!inviteSnapshot.empty) {
+      const labelSnapshot = await db.collection('labels').doc(inviteSnapshot.docs[0].id).get();
+      if (!labelSnapshot.exists) {
+        await recordFailure(db, uid, { windowMs: 900000 });
+        return res.status(404).json({ error: 'Invalid or expired invite link', requestId });
+      }
+      labelDoc = labelSnapshot;
+    } else {
+      const labelsRef = db.collection('labels');
+      const snapshot = await labelsRef
+        .where('inviteToken', '==', inviteToken)
+        .limit(1)
+        .get();
+
+      if (snapshot.empty) {
+        await recordFailure(db, uid, { windowMs: 900000 });
+        return res.status(404).json({ error: 'Invalid or expired invite link', requestId });
+      }
+
+      labelDoc = snapshot.docs[0];
     }
 
-    const labelDoc = snapshot.docs[0];
     const labelId = labelDoc.id;
     if (labelId.startsWith('default_')) {
-      return res.status(404).json({ error: 'Invalid or expired invite link' });
+      return res.status(404).json({ error: 'Invalid or expired invite link', requestId });
     }
     const labelData = labelDoc.data();
     const labelType = labelData.type || 'links'; // fallback for legacy docs
@@ -84,11 +113,10 @@ export default async function handler(req, res) {
 
     // Check if sharing is still enabled
     if (labelData.isShared === false) {
-      return res.status(403).json({ error: 'Sharing has been disabled for this label' });
+      return res.status(403).json({ error: 'Sharing has been disabled for this label', requestId });
     }
 
     // 3. Write in chunks. A batch holds at most 500 writes. The label update goes last, so a failed join can be retried.
-    const CHUNK_SIZE = 450;
     const ops = [];
 
     const itemCollections = ['links', 'cart_items', 'reminders', 'prompts'];
@@ -138,7 +166,7 @@ export default async function handler(req, res) {
       type: labelType,
     });
   } catch (error) {
-    console.error('Error joining label:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    logEvent('error', 'joinLabel.failed', { requestId, uid, message: error.message });
+    return res.status(500).json({ error: 'Internal Server Error', requestId });
   }
 }

@@ -7,6 +7,7 @@ import { getUiConfig } from '../utils/uiConfig'
 import { useFeatureFlags } from '../FeatureFlagContext'
 import { DEFAULT_FEATURE_FLAGS } from '../utils/featureFlags'
 import { deleteUserAccount } from '../api/user'
+import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../lib/password'
 import ConfirmModal from '../components/ConfirmModal'
 
 const normalizeLabel = (value) => (value || '').trim().toLowerCase()
@@ -40,6 +41,8 @@ export default function SettingsPage({
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
+  const [deletePassword, setDeletePassword] = useState('')
+  const [deleteError, setDeleteError] = useState('')
   const allItems = [...savedLinks, ...cartItems]
   
   const { theme, styleMode, setTheme, setStyleMode } = useTheme()
@@ -123,8 +126,8 @@ export default function SettingsPage({
       return
     }
 
-    if (newPassword.length < 8) {
-      setPasswordError('new password must be at least 8 characters long.')
+    if (!isStrongPassword(newPassword)) {
+      setPasswordError(PASSWORD_POLICY_MESSAGE.toLowerCase())
       setPasswordStatus('')
       return
     }
@@ -178,12 +181,17 @@ export default function SettingsPage({
   const handleDeleteAccount = async () => {
     if (deleteConfirmText !== 'DELETE') return;
     setIsDeleting(true);
+    setDeleteError('');
     try {
-      await deleteUserAccount();
+      await deleteUserAccount(deletePassword);
       onLogout(); // Triggers sign out and redirects to login
     } catch (error) {
       console.error(error);
-      alert('Failed to delete account: ' + error.message);
+      setDeleteError(
+        error?.code === 'auth/wrong-password' || error?.code === 'auth/invalid-credential'
+          ? 'current password is incorrect.'
+          : 'failed to delete account: ' + error.message
+      );
       setIsDeleting(false);
     }
   }
@@ -384,12 +392,26 @@ export default function SettingsPage({
               onChange={(e) => setDeleteConfirmText(e.target.value)}
               style={{ width: '100%', padding: '8px', marginBottom: '16px', background: 'var(--bg-app)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', borderRadius: '4px' }}
             />
-            <button 
-              type="button" 
-              className="btn-primary" 
-              disabled={deleteConfirmText !== 'DELETE' || isDeleting}
+            <input
+              id="delete-password"
+              name="delete-password"
+              type="password"
+              placeholder="Your password"
+              aria-label="password to confirm deletion"
+              autoComplete="current-password"
+              value={deletePassword}
+              onChange={(e) => setDeletePassword(e.target.value)}
+              style={{ width: '100%', padding: '8px', marginBottom: '16px', background: 'var(--bg-app)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', borderRadius: '4px' }}
+            />
+            {deleteError && (
+              <p role="alert" style={{ fontSize: '0.85rem', color: 'var(--color-danger)', marginBottom: '16px' }}>{deleteError}</p>
+            )}
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={deleteConfirmText !== 'DELETE' || !deletePassword || isDeleting}
               onClick={handleDeleteAccount}
-              style={{ width: '100%', background: 'var(--color-danger)', color: 'white', opacity: (deleteConfirmText !== 'DELETE' || isDeleting) ? 0.5 : 1, cursor: (deleteConfirmText !== 'DELETE' || isDeleting) ? 'not-allowed' : 'pointer' }}
+              style={{ width: '100%', background: 'var(--color-danger)', color: 'white', opacity: (deleteConfirmText !== 'DELETE' || !deletePassword || isDeleting) ? 0.5 : 1, cursor: (deleteConfirmText !== 'DELETE' || !deletePassword || isDeleting) ? 'not-allowed' : 'pointer' }}
             >
               {isDeleting ? 'Deleting...' : 'Delete Account'}
             </button>

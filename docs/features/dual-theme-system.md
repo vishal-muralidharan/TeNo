@@ -20,10 +20,9 @@ The state and logic for theme switching are managed globally by the `ThemeContex
 
 ### CSS File Splitting
 To maintain clean styling architecture, the CSS is broken down logically:
-- **`base.css`**: Contains CSS reset, core variables (colors, fonts), structural layout foundations, and shared utilities.
-- **`theme-minimalist.css`**: Scoped rules that activate when `[data-style="minimal"]` is present. It strips rounding, enforces sharp borders, and applies a terminal-like appearance.
-- **`theme-modern.css`**: Scoped rules that activate when `[data-style="modern"]` is present. It introduces `backdrop-filter: blur()`, rounded borders, and subtle shadow overlays.
+- **`teno-web/src/index.css`**: The single global stylesheet. It holds the variables, layout and shared rules, and the theme rules.
+- Theme rules are scoped by attribute selectors on `<html>`, for example `[data-theme="dark"][data-style="minimal"]` and `[data-style="modern"]`.
 
-### Translation Dictionary (`utils/uiConfig.js`)
+### Translation Dictionary (`utils/uiConfig.jsx`)
 Because the text and iconography heavily differ between themes (e.g., a button might say `[ delete ]` in Minimalist but just display a Trash icon in Modern), TeNo uses a translation dictionary.
-`uiConfig.js` exports a configuration object that components consume. Based on the active `styleMode`, the components dynamically render the correct labels, prefixes, or SVG icons.
+`uiConfig.jsx` exports a configuration object that components consume. Based on the active `styleMode`, the components dynamically render the correct labels, prefixes, or SVG icons.

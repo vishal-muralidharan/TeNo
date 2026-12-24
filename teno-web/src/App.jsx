@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
-import { collection, query, doc, onSnapshot, addDoc, deleteDoc, setDoc, updateDoc, increment } from 'firebase/firestore'
+import { collection, query, doc, onSnapshot, addDoc, deleteDoc, setDoc, updateDoc, increment, serverTimestamp } from 'firebase/firestore'
 import { auth, db } from './firebase'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
@@ -18,6 +18,7 @@ import TermsPage from './pages/TermsPage'
 import TermsAndConditionsPage from './pages/TermsAndConditionsPage'
 import { getDb } from './lib/db'
 import { normalizeText, toTimestamp, sortLinks, sortCartItems, sortReminders, formatTimerMs } from './lib/appHelpers'
+import { MIN_LOAD_MS } from './lib/timing'
 const TAB_INDEX = {
   links: 0,
   cart: 1,
@@ -62,10 +63,10 @@ function App() {
   const dbApi = React.useMemo(() => getDb(user?.uid, isNewSchema), [user?.uid, isNewSchema]);
 
   useEffect(() => {
-    // Ensure loading screen stays for at least 2 seconds
+    // Ensure loading screen stays for at least MIN_LOAD_MS
     const timer = setTimeout(() => {
       setMinLoadTimePending(false)
-    }, 2000)
+    }, MIN_LOAD_MS)
     return () => clearTimeout(timer)
   }, [])
 
@@ -150,6 +151,9 @@ function App() {
     }
   }, [dbApi, isEnabled])
 
+  const timerTabIndex = ['links', 'cart', 'reminders', 'prompts', 'timer'].filter((id) => isEnabled(id)).indexOf('timer')
+  const needsFastTick = terminalVisible || activeTab === timerTabIndex
+
   useEffect(() => {
     if (!isEnabled('timer')) return
 
@@ -181,9 +185,9 @@ function App() {
     }
 
     updateTimer()
-    const intervalId = setInterval(updateTimer, 40)
+    const intervalId = setInterval(updateTimer, needsFastTick ? 40 : 1000)
     return () => clearInterval(intervalId)
-  }, [timerState, timerMode, timerStartTime, timerAccumulatedMs, timerTargetDuration, isEnabled])
+  }, [timerState, timerMode, timerStartTime, timerAccumulatedMs, timerTargetDuration, isEnabled, needsFastTick])
 
 
   const handleLogout = async () => {
@@ -203,7 +207,7 @@ function App() {
     try {
       await dbApi.updateEntry(collectionName, link.id, {
         clickCount: increment(1),
-        lastClickedAt: new Date().toISOString(),
+        lastClickedAt: serverTimestamp(),
       })
     } catch (error) {
       console.error('Failed to record link open:', error)

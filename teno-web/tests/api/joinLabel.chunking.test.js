@@ -16,8 +16,9 @@ vi.mock('firebase-admin/app', () => ({
 
 vi.mock('firebase-admin/auth', () => {
   const verifyIdToken = vi.fn()
+  const getUser = vi.fn(async () => ({ displayName: 'Account Name', email: 'account@test.com' }))
   return {
-    getAuth: vi.fn(() => ({ verifyIdToken })),
+    getAuth: vi.fn(() => ({ verifyIdToken, getUser })),
   }
 })
 
@@ -29,9 +30,7 @@ vi.mock('firebase-admin/firestore', () => ({
   },
 }))
 
-vi.mock('dotenv', () => ({
-  config: vi.fn(),
-}))
+vi.mock('../../api/_lib/rateLimit.js', () => ({ isLimited: async () => false, recordFailure: async () => {} }))
 
 process.env.FIREBASE_SERVICE_ACCOUNT = JSON.stringify({ project_id: 'test' })
 import { getAuth } from 'firebase-admin/auth'

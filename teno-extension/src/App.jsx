@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
-import { doc, onSnapshot, setDoc, updateDoc, increment } from 'firebase/firestore'
+import { doc, onSnapshot, setDoc, updateDoc, increment, serverTimestamp } from 'firebase/firestore'
 import { auth, db } from './firebase'
 import { getDb } from './lib/db'
 import { normalizeText, toTimestamp, sortLinks, sortCartItems, sortReminders, formatTimerMs } from './lib/appHelpers'
@@ -163,7 +163,7 @@ function App() {
     try {
       await dbApi.updateEntry(collectionName, link.id, {
         clickCount: increment(1),
-        lastClickedAt: new Date().toISOString(),
+        lastClickedAt: serverTimestamp(),
       })
     } catch (error) {
       console.error('Failed to record link open:', error)

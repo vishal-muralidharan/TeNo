@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db } from './firebase';
+import { STYLE_CHANGE_MS } from './lib/timing';
 
 const ThemeContext = createContext();
 
@@ -101,7 +102,7 @@ export const ThemeProvider = ({ children }) => {
     // Keep loading screen up long enough for new styles to settle
     styleModeChangeTimerRef.current = setTimeout(() => {
       setStyleModeChanging(false);
-    }, 1800);
+    }, STYLE_CHANGE_MS);
   };
 
   useEffect(() => {

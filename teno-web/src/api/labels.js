@@ -1,4 +1,5 @@
 import { auth } from '../firebase';
+import { fetchJson } from '../lib/fetchJson';
 
 export async function removeLabelMember(labelId, targetUid) {
   const user = auth.currentUser;
@@ -6,15 +7,9 @@ export async function removeLabelMember(labelId, targetUid) {
 
   const idToken = await user.getIdToken();
 
-  const response = await fetch('/api/removeMember', {
+  return fetchJson('/api/removeMember', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ labelId, targetUid, idToken }),
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+    body: JSON.stringify({ labelId, targetUid }),
   });
-
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(body.error || 'Failed to remove member');
-  }
-  return body;
 }
