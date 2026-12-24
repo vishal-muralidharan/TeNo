@@ -8,8 +8,8 @@ export async function removeLabelMember(labelId, targetUid) {
 
   const response = await fetch('/api/removeMember', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ labelId, targetUid, idToken }),
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+    body: JSON.stringify({ labelId, targetUid }),
   });
 
   const body = await response.json().catch(() => ({}));

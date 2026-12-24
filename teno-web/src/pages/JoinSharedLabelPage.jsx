@@ -23,10 +23,9 @@ export default function JoinSharedLabelPage() {
 
         const response = await fetch('/api/joinLabel', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
           body: JSON.stringify({
             inviteToken: token,
-            idToken,
           }),
         });
 

@@ -1,13 +1,15 @@
 import { CHUNK_SIZE, FieldValue, getAdminAuth, getAdminDb } from './_lib/admin.js';
 import { isDocId, isNonEmptyString } from './_lib/validate.js';
 import { getRequestId, logEvent } from './_lib/log.js';
+import { getBearerToken } from './_lib/auth.js';
 
 const ITEM_COLLECTIONS = ['links', 'cart_items', 'reminders', 'prompts'];
 
 /**
  * POST /api/removeMember
  *
- * Body: { labelId, targetUid, idToken }
+ * Body: { labelId, targetUid }. Authorization: Bearer <idToken>.
+ * The body idToken is still accepted for tabs opened before the header change.
  *
  * Removes a member from a label (or lets a member leave it) by removing
  * targetUid from memberUids on all associated items and on the label doc,
@@ -21,7 +23,8 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method Not Allowed', requestId });
   }
 
-  const { labelId, targetUid, idToken } = req.body || {};
+  const { labelId, targetUid } = req.body || {};
+  const idToken = getBearerToken(req);
   if (!isDocId(labelId) || !isDocId(targetUid) || !isNonEmptyString(idToken, 4096)) {
     return res.status(400).json({ error: 'Invalid request', requestId });
   }

@@ -2,11 +2,13 @@ import { CHUNK_SIZE, FieldValue, getAdminAuth, getAdminDb } from './_lib/admin.j
 import { isNonEmptyString } from './_lib/validate.js';
 import { isLimited, recordFailure } from './_lib/rateLimit.js';
 import { getRequestId, logEvent } from './_lib/log.js';
+import { getBearerToken } from './_lib/auth.js';
 
 /**
  * POST /api/joinLabel
  *
- * Body: { inviteToken, idToken }
+ * Body: { inviteToken }. Authorization: Bearer <idToken>.
+ * The body idToken is still accepted for tabs opened before the header change.
  *
  * 1. Verifies the idToken and extracts uid.
  * 2. Finds the label doc by inviteToken (searches root `labels` collection).
@@ -25,7 +27,8 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method Not Allowed', requestId });
   }
 
-  const { inviteToken, idToken } = req.body || {};
+  const { inviteToken } = req.body || {};
+  const idToken = getBearerToken(req);
 
   if (!isNonEmptyString(inviteToken, 128) || !isNonEmptyString(idToken, 4096)) {
     return res.status(400).json({ error: 'Invalid request', requestId });
