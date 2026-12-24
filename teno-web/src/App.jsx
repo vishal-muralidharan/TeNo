@@ -18,6 +18,7 @@ import TermsPage from './pages/TermsPage'
 import TermsAndConditionsPage from './pages/TermsAndConditionsPage'
 import { getDb } from './lib/db'
 import { normalizeText, toTimestamp, sortLinks, sortCartItems, sortReminders, formatTimerMs } from './lib/appHelpers'
+import { MIN_LOAD_MS } from './lib/timing'
 const TAB_INDEX = {
   links: 0,
   cart: 1,
@@ -62,10 +63,10 @@ function App() {
   const dbApi = React.useMemo(() => getDb(user?.uid, isNewSchema), [user?.uid, isNewSchema]);
 
   useEffect(() => {
-    // Ensure loading screen stays for at least 2 seconds
+    // Ensure loading screen stays for at least MIN_LOAD_MS
     const timer = setTimeout(() => {
       setMinLoadTimePending(false)
-    }, 2000)
+    }, MIN_LOAD_MS)
     return () => clearTimeout(timer)
   }, [])
 
