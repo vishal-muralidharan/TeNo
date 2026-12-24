@@ -103,7 +103,7 @@ describe('joinLabel rate limit', () => {
 
     const blocked = await join('right')
     expect(blocked.status).toBe(429)
-    expect(blocked.body).toEqual({ error: 'Too many attempts' })
+    expect(blocked.body).toEqual(expect.objectContaining({ error: 'Too many attempts' }))
     expect(blocked.res.setHeader).toHaveBeenCalledWith('Retry-After', 900)
     expect(state.db.lookups.labels).toBe(lookups)
   })

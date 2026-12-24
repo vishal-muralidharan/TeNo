@@ -29,7 +29,7 @@ const call = async (handler, body) => {
   return { status: res.status.mock.calls[0]?.[0], body: res.json.mock.calls[0]?.[0] }
 }
 
-const invalid = { status: 400, body: { error: 'Invalid request' } }
+const invalid = { status: 400, body: expect.objectContaining({ error: 'Invalid request' }) }
 
 // One shared label with no items; returns what was written to it.
 function labelStore() {

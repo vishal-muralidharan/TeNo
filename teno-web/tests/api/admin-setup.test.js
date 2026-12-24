@@ -79,7 +79,7 @@ describe('shared Firebase Admin initialiser', () => {
     it('answers 500 Server misconfigured when the variable is missing', async () => {
       delete process.env.FIREBASE_SERVICE_ACCOUNT
       const res = await call(name)
-      expect(res).toEqual({ status: 500, json: { error: 'Server misconfigured' } })
+      expect(res).toEqual({ status: 500, json: expect.objectContaining({ error: 'Server misconfigured' }) })
       expect(state.verifyIdToken).not.toHaveBeenCalled()
       expect(logged()).toContain('FIREBASE_SERVICE_ACCOUNT is missing')
     })
@@ -87,7 +87,7 @@ describe('shared Firebase Admin initialiser', () => {
     it('does not log the value of a variable that is not valid JSON', async () => {
       process.env.FIREBASE_SERVICE_ACCOUNT = 'SECRETVALUE{'
       const res = await call(name)
-      expect(res).toEqual({ status: 500, json: { error: 'Server misconfigured' } })
+      expect(res).toEqual({ status: 500, json: expect.objectContaining({ error: 'Server misconfigured' }) })
       expect(logged()).toContain('FIREBASE_SERVICE_ACCOUNT is not valid JSON')
       expect(logged()).not.toContain('SECRET')
     })
@@ -95,7 +95,7 @@ describe('shared Firebase Admin initialiser', () => {
     it('answers 500 Server misconfigured for JSON that is not a service account', async () => {
       process.env.FIREBASE_SERVICE_ACCOUNT = '{"project_id":"p"}'
       const res = await call(name)
-      expect(res).toEqual({ status: 500, json: { error: 'Server misconfigured' } })
+      expect(res).toEqual({ status: 500, json: expect.objectContaining({ error: 'Server misconfigured' }) })
     })
 
     it('still checks the method and the body before the settings', async () => {

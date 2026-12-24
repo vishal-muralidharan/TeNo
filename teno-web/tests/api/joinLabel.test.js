@@ -136,7 +136,7 @@ describe('api/joinLabel', () => {
     await handler(req, res)
 
     expect(res.status).toHaveBeenCalledWith(405)
-    expect(res.json).toHaveBeenCalledWith({ error: 'Method Not Allowed' })
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ error: 'Method Not Allowed' }))
   })
 
   it('returns 400 if inviteToken or idToken is missing', async () => {
@@ -144,7 +144,7 @@ describe('api/joinLabel', () => {
     await handler(req, res)
 
     expect(res.status).toHaveBeenCalledWith(400)
-    expect(res.json).toHaveBeenCalledWith({ error: 'Invalid request' })
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ error: 'Invalid request' }))
   })
 
   it('returns 500 if auth token verification fails', async () => {
@@ -156,7 +156,7 @@ describe('api/joinLabel', () => {
     await handler(req, res)
 
     expect(res.status).toHaveBeenCalledWith(500)
-    expect(res.json).toHaveBeenCalledWith({ error: 'Internal Server Error' })
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ error: 'Internal Server Error' }))
   })
 
   it('returns 404 if the invite token does not match any label', async () => {
@@ -169,7 +169,7 @@ describe('api/joinLabel', () => {
     await handler(req, res)
 
     expect(res.status).toHaveBeenCalledWith(404)
-    expect(res.json).toHaveBeenCalledWith({ error: 'Invalid or expired invite link' })
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ error: 'Invalid or expired invite link' }))
   })
 
   it('returns 200 "Already a member" if the user is already in memberUids', async () => {

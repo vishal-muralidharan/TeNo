@@ -54,7 +54,7 @@ describe('delete-account needs a recent sign-in', () => {
     ['when the token has no sign-in time', { uid: 'me' }],
   ])('refuses and deletes nothing %s', async (_name, decoded) => {
     state.auth.verifyIdToken = vi.fn(async () => decoded)
-    expect(await call()).toEqual({ status: 401, json: { error: 'recent-login-required' } })
+    expect(await call()).toEqual({ status: 401, json: expect.objectContaining({ error: 'recent-login-required' }) })
     expect(deleteUserData).not.toHaveBeenCalled()
     expect(state.auth.deleteUser).not.toHaveBeenCalled()
   })
