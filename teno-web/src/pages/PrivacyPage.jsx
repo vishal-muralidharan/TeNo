@@ -2,7 +2,8 @@ import React from 'react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import SEO from '../components/SEO';
-import { POLICY_UPDATED } from '../lib/legal';
+import LegalValue from '../components/LegalValue';
+import { LEGAL_CONTACTS, POLICY_UPDATED } from '../lib/legal';
 
 export default function PrivacyPage({ currentUser, onSignOut }) {
   return (
@@ -45,7 +46,7 @@ export default function PrivacyPage({ currentUser, onSignOut }) {
 
         <section style={{ marginBottom: '24px', lineHeight: '1.6' }}>
           <h3>7. Contact Us</h3>
-          <p>If you have any questions or concerns about this privacy policy, please contact us at: <span style={{ background: '#fef08a', color: '#854d0e', padding: '2px 4px' }}>[TODO: insert contact email]</span></p>
+          <p>If you have any questions or concerns about this privacy policy, please contact us at: <LegalValue value={LEGAL_CONTACTS.privacyEmail} todo="insert contact email" email /></p>
         </section>
       </main>
       <Footer />

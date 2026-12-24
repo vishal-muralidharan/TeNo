@@ -10,6 +10,8 @@ import { DEFAULT_FEATURE_FLAGS } from '../utils/featureFlags'
 import { deleteUserAccount } from '../api/user'
 import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../lib/password'
 import ConfirmModal from '../components/ConfirmModal'
+import LegalValue from '../components/LegalValue'
+import { LEGAL_CONTACTS } from '../lib/legal'
 
 const normalizeLabel = (value) => (value || '').trim().toLowerCase()
 const getDisplayName = (item) => item.nickname || item.title || item.url || 'untitled'
@@ -367,7 +369,7 @@ export default function SettingsPage({
           <article className="settings-card">
             <h3>{ui.settings.contact}</h3>
             <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginTop: '12px' }}>
-              Need help? Reach out to us at <a href="mailto:[TODO: verify support email]" style={{ color: 'var(--text-primary)' }}>[TODO: verify support email]</a>.
+              Need help? Reach out to us at <LegalValue value={LEGAL_CONTACTS.supportEmail} todo="verify support email" email />.
             </p>
           </article>
 

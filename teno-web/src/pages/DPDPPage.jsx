@@ -6,6 +6,8 @@ import { useTheme } from '../ThemeContext';
 import { getUiConfig } from '../utils/uiConfig';
 import { Link } from 'react-router-dom';
 import SEO from '../components/SEO';
+import LegalValue from '../components/LegalValue';
+import { LEGAL_CONTACTS } from '../lib/legal';
 
 export default function DPDPPage({ currentUser, onSignOut }) {
   const { styleMode } = useTheme();
@@ -85,9 +87,9 @@ export default function DPDPPage({ currentUser, onSignOut }) {
         <section style={{ marginBottom: '32px' }}>
           <h3>Grievance Officer</h3>
           <div style={{ padding: '16px', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: 'var(--border-radius)', marginTop: '12px' }}>
-            <p><strong>Name:</strong> <span style={{ background: '#fef08a', color: '#854d0e', padding: '2px 4px' }}>[TODO: Insert Name]</span></p>
-            <p><strong>Designation:</strong> <span style={{ background: '#fef08a', color: '#854d0e', padding: '2px 4px' }}>[TODO: Insert Designation]</span></p>
-            <p><strong>Email:</strong> <span style={{ background: '#fef08a', color: '#854d0e', padding: '2px 4px' }}>[TODO: Insert Email]</span></p>
+            <p><strong>Name:</strong> <LegalValue value={LEGAL_CONTACTS.grievanceOfficerName} todo="Insert Name" /></p>
+            <p><strong>Designation:</strong> <LegalValue value={LEGAL_CONTACTS.grievanceOfficerDesignation} todo="Insert Designation" /></p>
+            <p><strong>Email:</strong> <LegalValue value={LEGAL_CONTACTS.grievanceOfficerEmail} todo="Insert Email" email /></p>
           </div>
         </section>
       </main>

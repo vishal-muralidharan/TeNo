@@ -72,6 +72,15 @@ const renderPage = (onLogout = vi.fn()) => {
   return { onLogout }
 }
 
+describe('SettingsPage support contact', () => {
+  it('opens no mail to a placeholder address', () => {
+    renderPage()
+
+    expect(screen.getByText(/TODO: verify support email/)).toBeInTheDocument()
+    expect(document.querySelector('a[href^="mailto:"]')).toBeNull()
+  })
+})
+
 const openPasswordModal = async (userEventInstance) => {
   await userEventInstance.click(screen.getByRole('button', { name: ui.settings.changePassword }))
 }
