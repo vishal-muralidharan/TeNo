@@ -35,6 +35,7 @@ export async function deleteUserData(db, uid) {
             await drain(db.collection(itemName).where('labelId', '==', label.id), remove);
           }
         }
+        await db.collection('label_invites').doc(label.id).delete();
         await label.ref.delete();
       }
     }

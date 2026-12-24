@@ -52,6 +52,11 @@ service cloud.firestore {
       return /databases/$(database)/documents/labels/$(labelId);
     }
 
+    // True when the caller is signed in and owns the label document.
+    function ownsLabel(labelId) {
+      return isSignedIn() && get(labelPath(labelId)).data.ownerId == request.auth.uid;
+    }
+
     // True when the item points at a label document. Private items use the
     // default label id (default_UID), which has no document. The default_
     // prefix is reserved: a label with such an id never counts as a label.
@@ -186,6 +191,20 @@ service cloud.firestore {
                     && request.resource.data.get('members', {}).keys().hasOnly([request.auth.uid]);
       allow update: if isOwner(resource.data.ownerId) && keepsOwnership() && sameMemberKeys();
       allow delete: if isOwner(resource.data.ownerId);
+    }
+
+    // ─── OWNER-ONLY INVITE TOKENS ────────────────────────────────────────────
+    // The invite token of a label lives here, so members cannot read or copy it.
+    // Only the label owner may read, set or delete it. No list rule.
+    match /label_invites/{labelId} {
+      allow get, delete: if ownsLabel(labelId);
+      allow create, update: if ownsLabel(labelId)
+                            && !labelId.matches('default_.*')
+                            && request.resource.data.keys().hasOnly(['token'])
+                            && 'token' in request.resource.data
+                            && request.resource.data.token is string
+                            && request.resource.data.token.size() >= 22
+                            && request.resource.data.token.size() <= 128;
     }
 
     // ─── UNIFIED SCHEMA: LINKS ───────────────────────────────────────────────

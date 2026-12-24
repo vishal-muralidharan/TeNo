@@ -62,19 +62,35 @@ export default async function handler(req, res) {
     }
     name = name || 'Unknown User';
 
-    // 2. Find label by inviteToken
-    const labelsRef = db.collection('labels');
-    const snapshot = await labelsRef
-      .where('inviteToken', '==', inviteToken)
-      .limit(1)
+    // 2. Find label by inviteToken: owner-only label_invites first, then the token on the label (older labels)
+    let labelDoc;
+    const inviteSnapshot = await db
+      .collection('label_invites')
+      .where('token', '==', inviteToken)
       .get();
 
-    if (snapshot.empty) {
-      await recordFailure(db, uid, { windowMs: 900000 });
-      return res.status(404).json({ error: 'Invalid or expired invite link', requestId });
+    if (!inviteSnapshot.empty) {
+      const labelSnapshot = await db.collection('labels').doc(inviteSnapshot.docs[0].id).get();
+      if (!labelSnapshot.exists) {
+        await recordFailure(db, uid, { windowMs: 900000 });
+        return res.status(404).json({ error: 'Invalid or expired invite link', requestId });
+      }
+      labelDoc = labelSnapshot;
+    } else {
+      const labelsRef = db.collection('labels');
+      const snapshot = await labelsRef
+        .where('inviteToken', '==', inviteToken)
+        .limit(1)
+        .get();
+
+      if (snapshot.empty) {
+        await recordFailure(db, uid, { windowMs: 900000 });
+        return res.status(404).json({ error: 'Invalid or expired invite link', requestId });
+      }
+
+      labelDoc = snapshot.docs[0];
     }
 
-    const labelDoc = snapshot.docs[0];
     const labelId = labelDoc.id;
     if (labelId.startsWith('default_')) {
       return res.status(404).json({ error: 'Invalid or expired invite link', requestId });

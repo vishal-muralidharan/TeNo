@@ -15,7 +15,7 @@ The serverless functions live in `teno-web/api/`. Each one is listed below with 
 - Request fields:
   - `inviteToken` (body, string): required, at least 1 character after trimming, at most 128 characters.
   - `idToken` (header or body, string): required, at least 1 character after trimming, at most 4096 characters.
-- Behaviour: finds the label whose `inviteToken` matches, then adds the caller to the label's `memberUids` and `members`, and to `memberUids` on every `links`, `cart_items`, `reminders` and `prompts` item with that `labelId`. The label update is committed last, in batches of 450 writes.
+- Behaviour: looks up the token in `label_invites` first, then on the label document (`inviteToken`), then adds the caller to the label's `memberUids` and `members`, and to `memberUids` on every `links`, `cart_items`, `reminders` and `prompts` item with that `labelId`. The label update is committed last, in batches of 450 writes.
 - Rate limit: after 10 failed invite lookups in 15 minutes, the caller gets `429`. A failed lookup is a `404` response.
 - Success `200`:
   - Already a member: `{ success: true, status: 'already_member', message: 'Already a member', labelId, labelName, type }`.
