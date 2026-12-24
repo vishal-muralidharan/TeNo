@@ -26,7 +26,7 @@ vi.mock('firebase-admin/app', () => ({
 }))
 
 vi.mock('firebase-admin/auth', () => ({
-  getAuth: () => ({ verifyIdToken: (...args) => state.verifyIdToken(...args) }),
+  getAuth: () => ({ verifyIdToken: (...args) => state.verifyIdToken(...args), getUser: async () => ({}) }),
 }))
 
 vi.mock('firebase-admin/firestore', () => ({
