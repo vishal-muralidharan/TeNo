@@ -16,8 +16,9 @@ vi.mock('firebase-admin/app', () => ({
 
 vi.mock('firebase-admin/auth', () => {
   const verifyIdToken = vi.fn()
+  const getUser = vi.fn(async () => ({ displayName: 'Account Name', email: 'account@test.com' }))
   return {
-    getAuth: vi.fn(() => ({ verifyIdToken })),
+    getAuth: vi.fn(() => ({ verifyIdToken, getUser })),
   }
 })
 
@@ -27,10 +28,6 @@ vi.mock('firebase-admin/firestore', () => ({
     arrayUnion: vi.fn((val) => `arrayUnion(${val})`),
     serverTimestamp: vi.fn(() => 'serverTimestamp()'),
   },
-}))
-
-vi.mock('dotenv', () => ({
-  config: vi.fn(),
 }))
 
 process.env.FIREBASE_SERVICE_ACCOUNT = JSON.stringify({ project_id: 'test' })

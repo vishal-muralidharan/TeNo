@@ -16,8 +16,9 @@ vi.mock('firebase-admin/app', () => ({
 
 vi.mock('firebase-admin/auth', () => {
   const verifyIdToken = vi.fn()
+  const getUser = vi.fn(async () => ({ displayName: 'Account Name', email: 'account@test.com' }))
   return {
-    getAuth: vi.fn(() => ({ verifyIdToken })),
+    getAuth: vi.fn(() => ({ verifyIdToken, getUser })),
   }
 })
 
@@ -33,10 +34,6 @@ vi.mock('firebase-admin/firestore', () => {
     },
   }
 })
-
-vi.mock('dotenv', () => ({
-  config: vi.fn(),
-}))
 
 process.env.FIREBASE_SERVICE_ACCOUNT = JSON.stringify({ project_id: 'test' })
 import { getAuth } from 'firebase-admin/auth'
@@ -145,7 +142,7 @@ describe('api/joinLabel', () => {
     await handler(req, res)
 
     expect(res.status).toHaveBeenCalledWith(400)
-    expect(res.json).toHaveBeenCalledWith({ error: 'Missing inviteToken or idToken' })
+    expect(res.json).toHaveBeenCalledWith({ error: 'Invalid request' })
   })
 
   it('returns 500 if auth token verification fails', async () => {
@@ -204,7 +201,7 @@ describe('api/joinLabel', () => {
         },
       },
     })
-    // Simulate token verification resolving to a user (no name/email in token to test fallback to req body)
+    // The token has no name or email, so they come from the account, not from the request body
     vi.mocked(getAuth().verifyIdToken).mockResolvedValue({ uid: 'new-user-uid' })
     
     const { mockBatch, labelDoc, linksDocs } = setupFirestoreMock({
@@ -224,8 +221,8 @@ describe('api/joinLabel', () => {
       updatedAt: 'serverTimestamp()',
       'members.new-user-uid': {
         role: 'editor',
-        name: 'Req Name',
-        email: 'Req Email',
+        name: 'Account Name',
+        email: 'account@test.com',
         joinedAt: 'serverTimestamp()',
       },
     })
