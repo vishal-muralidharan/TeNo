@@ -68,6 +68,7 @@ export async function deleteUserData(db, uid) {
     );
   }
 
-  // (e) The user's own tree.
+  // (e) The user's own tree, and the invite-lookup counter.
+  await db.collection('rate_limits').doc(uid).delete();
   await db.recursiveDelete(db.collection('users').doc(uid));
 }

@@ -1,5 +1,6 @@
 import { CHUNK_SIZE, FieldValue, getAdminAuth, getAdminDb } from './_lib/admin.js';
 import { isNonEmptyString } from './_lib/validate.js';
+import { isLimited, recordFailure } from './_lib/rateLimit.js';
 
 /**
  * POST /api/joinLabel
@@ -14,6 +15,7 @@ import { isNonEmptyString } from './_lib/validate.js';
  *       across `links`, `cart_items`, and `reminders` root collections.
  * 4. Returns { success, status, labelId, labelName, type } so the frontend
  *    can redirect the user to the correct tab (links | cart | reminders).
+ * 429 after 10 failed invite lookups in 15 minutes (counted in rate_limits/{uid}).
  */
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -40,6 +42,10 @@ export default async function handler(req, res) {
     // 1. Verify auth token
     const decodedToken = await auth.verifyIdToken(idToken);
     const uid = decodedToken.uid;
+    if (await isLimited(db, uid, { limit: 10, windowMs: 900000 })) {
+      res.setHeader('Retry-After', 900);
+      return res.status(429).json({ error: 'Too many attempts' });
+    }
     let name = decodedToken.name || '';
     let email = decodedToken.email || '';
     if (!name || !email) {
@@ -57,6 +63,7 @@ export default async function handler(req, res) {
       .get();
 
     if (snapshot.empty) {
+      await recordFailure(db, uid, { windowMs: 900000 });
       return res.status(404).json({ error: 'Invalid or expired invite link' });
     }
 
