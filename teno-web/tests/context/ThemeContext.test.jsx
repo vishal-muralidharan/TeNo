@@ -407,3 +407,46 @@ describe('useTheme().setStyleMode()', () => {
     consoleSpy.mockRestore()
   })
 })
+
+// ─────────────────────────────────────────────────────────────────────────────
+// "system" theme — saved for new sign-ups, so it has to resolve to dark or light
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('ThemeProvider — system theme', () => {
+  const original = window.matchMedia
+  const media = { matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }
+
+  beforeEach(() => {
+    window.matchMedia = vi.fn(() => media)
+    vi.mocked(onAuthStateChanged).mockImplementation((_auth, cb) => {
+      cb(null)
+      return vi.fn()
+    })
+  })
+
+  afterEach(() => {
+    window.matchMedia = original
+  })
+
+  const applied = () => document.documentElement.getAttribute('data-theme')
+
+  it.each([[true, 'dark'], [false, 'light']])('follows the OS (prefers dark: %s)', async (matches, expected) => {
+    media.matches = matches
+    await renderTheme({ theme: 'system', styleMode: 'modern' })
+    await waitFor(() => expect(screen.getByTestId('loading').textContent).toBe('false'))
+
+    expect(applied()).toBe(expected)
+    expect(localStorage.getItem('theme')).toBe('system')
+  })
+
+  it('changes with the OS while the page is open', async () => {
+    media.matches = true
+    await renderTheme({ theme: 'system', styleMode: 'modern' })
+    await waitFor(() => expect(screen.getByTestId('loading').textContent).toBe('false'))
+
+    media.matches = false
+    act(() => media.addEventListener.mock.calls.at(-1)[1]())
+
+    expect(applied()).toBe('light')
+  })
+})

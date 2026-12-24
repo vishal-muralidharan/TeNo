@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'firebase/auth'
 import { auth } from '../firebase'
 import { useTheme } from '../ThemeContext'
+import { resolveTheme } from '../lib/resolveTheme'
 import { getUiConfig } from '../utils/uiConfig'
 import { useFeatureFlags } from '../FeatureFlagContext'
 import { DEFAULT_FEATURE_FLAGS } from '../utils/featureFlags'
@@ -220,14 +221,14 @@ export default function SettingsPage({
                 <div style={getToggleContainerStyle()}>
                   <button
                     type="button"
-                    style={getToggleBtnStyle(theme === 'dark')}
+                    style={getToggleBtnStyle(resolveTheme(theme) === 'dark')}
                     onClick={() => setTheme('dark')}
                   >
                     {ui.settings.themeDark}
                   </button>
                   <button
                     type="button"
-                    style={getToggleBtnStyle(theme === 'light', true)}
+                    style={getToggleBtnStyle(resolveTheme(theme) === 'light', true)}
                     onClick={() => setTheme('light')}
                   >
                     {ui.settings.themeLight}
