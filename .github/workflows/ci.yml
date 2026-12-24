@@ -55,7 +55,7 @@ jobs:
         working-directory: teno-web
         env:
           CI: "true"
-        run: npm run test
+        run: npm run test:coverage
       - name: Build (teno-web)
         working-directory: teno-web
         env:
