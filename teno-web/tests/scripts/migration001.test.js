@@ -137,6 +137,19 @@ describe('migration 001', () => {
     expect(root(db, 'links')[0].labelId).toBe('old')
   })
 
+  it('adds the missing type even when every link was copied by an earlier run', async () => {
+    const db = createDb({ a: 1 })
+    db.store.set('labels/old', { ownerId: 'a', isDefaultMigrationLabel: true, memberUids: ['a'] })
+    db.store.set('links/done', { ownerId: 'a', labelId: 'old', memberUids: ['a'], migratedFrom: 'users/a/saved_links/s0' })
+
+    await run(db, { dryRun: true })
+    expect(db.store.get('labels/old').type).toBeUndefined()
+
+    await run(db)
+    expect(db.store.get('labels/old').type).toBe('links')
+    expect(root(db, 'links')).toHaveLength(1)
+  })
+
   it('writes nothing on a dry run', async () => {
     const db = createDb({ a: 3 })
     const lines = []
