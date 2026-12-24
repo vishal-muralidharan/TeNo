@@ -272,6 +272,7 @@ export default function PromptEditorModal({
                 </label>
                 <input
                   id="prompt-title"
+                  maxLength={200}
                   ref={titleInputRef}
                   type="text"
                   value={title}
@@ -293,6 +294,7 @@ export default function PromptEditorModal({
                 </label>
                 <input
                   id="prompt-label"
+                  maxLength={100}
                   type="text"
                   value={label}
                   readOnly={labelLocked || !isViewingCurrent}
@@ -335,6 +337,7 @@ export default function PromptEditorModal({
 
                 <textarea
                   id="prompt-content"
+                  maxLength={100000}
                   ref={textareaRef}
                   value={content}
                   readOnly={!isViewingCurrent}
