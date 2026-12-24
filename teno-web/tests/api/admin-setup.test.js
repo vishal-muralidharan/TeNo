@@ -46,6 +46,8 @@ const HANDLERS = {
   removeMember: { load: () => import('../../api/removeMember'), body: { labelId: 'l', targetUid: 'u', idToken: 'i' } },
 }
 
+vi.mock('../../api/_lib/rateLimit.js', () => ({ isLimited: async () => false, recordFailure: async () => {} }))
+
 async function call(name, { method = 'POST', body = HANDLERS[name].body } = {}) {
   const handler = (await HANDLERS[name].load()).default
   const res = { status: vi.fn().mockReturnThis(), json: vi.fn() }

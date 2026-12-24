@@ -18,6 +18,8 @@ vi.mock('firebase-admin/firestore', () => ({
   FieldValue: { arrayUnion: vi.fn(), arrayRemove: vi.fn(), delete: vi.fn(), serverTimestamp: vi.fn(() => 'now') },
 }))
 
+vi.mock('../../api/_lib/rateLimit.js', () => ({ isLimited: async () => false, recordFailure: async () => {} }))
+
 import joinLabel from '../../api/joinLabel'
 import removeMember from '../../api/removeMember'
 

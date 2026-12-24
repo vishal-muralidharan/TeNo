@@ -35,6 +35,8 @@ vi.mock('firebase-admin/firestore', () => {
   }
 })
 
+vi.mock('../../api/_lib/rateLimit.js', () => ({ isLimited: async () => false, recordFailure: async () => {} }))
+
 process.env.FIREBASE_SERVICE_ACCOUNT = JSON.stringify({ project_id: 'test' })
 import { getAuth } from 'firebase-admin/auth'
 import { getFirestore, FieldValue } from 'firebase-admin/firestore'
