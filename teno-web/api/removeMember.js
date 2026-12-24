@@ -30,7 +30,7 @@ export default async function handler(req, res) {
   }
 
   if (String(labelId).startsWith('default_')) {
-    return res.status(404).json({ error: 'Label not found' });
+    return res.status(404).json({ error: 'Label not found', requestId });
   }
 
   let uid;

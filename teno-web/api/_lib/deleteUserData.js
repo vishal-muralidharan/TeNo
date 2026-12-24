@@ -29,8 +29,11 @@ export async function deleteUserData(db, uid) {
         .get();
       if (snapshot.empty) return;
       for (const label of snapshot.docs) {
-        for (const itemName of itemNames) {
-          await drain(db.collection(itemName).where('labelId', '==', label.id), remove);
+        // A default_ id is reserved, not a real label. Its items may belong to another user, so keep them.
+        if (!label.id.startsWith('default_')) {
+          for (const itemName of itemNames) {
+            await drain(db.collection(itemName).where('labelId', '==', label.id), remove);
+          }
         }
         await label.ref.delete();
       }
