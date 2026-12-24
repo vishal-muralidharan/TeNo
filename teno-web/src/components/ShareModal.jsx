@@ -173,7 +173,18 @@ export default function ShareModal({ label, currentUser, onClose, dbApi }) {
   useEffect(() => {
     setIsShared(label.isShared ?? false);
     setInviteToken(label.inviteToken || null);
-  }, [label.isShared, label.inviteToken]);
+    if (!isOwner || !label.isShared) return undefined;
+    let active = true;
+    (async () => {
+      try {
+        const token = await dbApi?.getInviteToken?.(label.id);
+        if (active && token) setInviteToken(token);
+      } catch {
+        // keep the token from the label
+      }
+    })();
+    return () => { active = false; };
+  }, [label.id, label.isShared, label.inviteToken, isOwner, dbApi]);
 
   useEffect(() => {
     setRemoveError('');
@@ -191,11 +202,13 @@ export default function ShareModal({ label, currentUser, onClose, dbApi }) {
         if (typeof token !== 'string' || token.length < MIN_INVITE_TOKEN_LENGTH) {
           token = generateInviteToken();
         }
-        await dbApi.updateLabel(label.id, { isShared: true, inviteToken: token });
+        await dbApi.setInviteToken(label.id, token);
+        await dbApi.updateLabel(label.id, { isShared: true, inviteToken: null });
         setIsShared(true);
         setInviteToken(token);
       } else {
         await dbApi.updateLabel(label.id, { isShared: false, inviteToken: null });
+        await dbApi.setInviteToken(label.id, null);
         setIsShared(false);
         setInviteToken(null);
       }
@@ -393,7 +406,7 @@ export default function ShareModal({ label, currentUser, onClose, dbApi }) {
         )}
 
         {/* ── Invite Link ────────────────────────────────────── */}
-        {isShared && inviteLink && (
+        {isOwner && isShared && inviteLink && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)', textTransform: 'var(--text-transform)' }}>
               {ui.share.inviteLabel}
