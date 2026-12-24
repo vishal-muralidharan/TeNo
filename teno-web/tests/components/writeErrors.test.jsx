@@ -110,7 +110,7 @@ describe('a failed write shows an error', () => {
         bob: { role: 'viewer', name: 'Bob', email: 'b@example.com' },
       },
     }
-    const dbApi = { updateLabel: denied() }
+    const dbApi = { updateLabel: denied(), setInviteToken: vi.fn().mockResolvedValue() }
     render(<ShareModal label={label} currentUser={{ uid: 'alice' }} onClose={vi.fn()} dbApi={dbApi} />)
 
     fireEvent.click(screen.getByTitle('enable sharing'))

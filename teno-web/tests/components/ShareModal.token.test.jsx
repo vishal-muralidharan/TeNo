@@ -20,7 +20,11 @@ const baseLabel = {
 }
 
 function setup(overrides) {
-  const dbApi = { updateLabel: vi.fn().mockResolvedValue() }
+  const dbApi = {
+    updateLabel: vi.fn().mockResolvedValue(),
+    getInviteToken: vi.fn().mockResolvedValue(null),
+    setInviteToken: vi.fn().mockResolvedValue(),
+  }
   render(
     <ShareModal
       label={{ ...baseLabel, ...overrides }}
@@ -32,37 +36,40 @@ function setup(overrides) {
   return { dbApi }
 }
 
+// The token goes to the invite document, and the label field is cleared so an older link stops working.
+async function enable(overrides) {
+  const { dbApi } = setup(overrides)
+  fireEvent.click(screen.getByTitle('enable sharing'))
+  await waitFor(() => expect(dbApi.updateLabel).toHaveBeenCalledTimes(1))
+  expect(dbApi.updateLabel).toHaveBeenCalledWith('label-1', { isShared: true, inviteToken: null })
+  expect(dbApi.setInviteToken).toHaveBeenCalledTimes(1)
+  const [id, token] = dbApi.setInviteToken.mock.calls[0]
+  expect(id).toBe('label-1')
+  return token
+}
+
 describe('ShareModal invite token', () => {
+  const SHORT_TOKEN = 's'.repeat(12)
+
   it('enabling sharing with a 12 character token stores a new 22 character token', async () => {
-    const { dbApi } = setup({ isShared: false, inviteToken: 'abcdef123456' })
-    fireEvent.click(screen.getByTitle('enable sharing'))
-    await waitFor(() => expect(dbApi.updateLabel).toHaveBeenCalledTimes(1))
-    const [id, patch] = dbApi.updateLabel.mock.calls[0]
-    expect(id).toBe('label-1')
-    expect(patch.isShared).toBe(true)
-    expect(patch.inviteToken).toMatch(/^[A-Za-z0-9_-]{22}$/)
-    expect(patch.inviteToken).not.toBe('abcdef123456')
+    const token = await enable({ isShared: false, inviteToken: SHORT_TOKEN })
+    expect(token).toMatch(/^[A-Za-z0-9_-]{22}$/)
+    expect(token).not.toBe(SHORT_TOKEN)
   })
 
   it('enabling sharing with no token stores a 22 character token', async () => {
-    const { dbApi } = setup({ isShared: false, inviteToken: null })
-    fireEvent.click(screen.getByTitle('enable sharing'))
-    await waitFor(() => expect(dbApi.updateLabel).toHaveBeenCalledTimes(1))
-    expect(dbApi.updateLabel.mock.calls[0][1].inviteToken).toMatch(/^[A-Za-z0-9_-]{22}$/)
+    expect(await enable({ isShared: false, inviteToken: null })).toMatch(/^[A-Za-z0-9_-]{22}$/)
   })
 
   it('enabling sharing keeps an existing 22 character token', async () => {
     const existing = 'A'.repeat(22)
-    const { dbApi } = setup({ isShared: false, inviteToken: existing })
-    fireEvent.click(screen.getByTitle('enable sharing'))
-    await waitFor(() => expect(dbApi.updateLabel).toHaveBeenCalledTimes(1))
-    expect(dbApi.updateLabel.mock.calls[0][1].inviteToken).toBe(existing)
+    expect(await enable({ isShared: false, inviteToken: existing })).toBe(existing)
   })
 
-  it('disabling sharing writes inviteToken null', async () => {
+  it('disabling sharing clears the label field and the invite document', async () => {
     const { dbApi } = setup({ isShared: true, inviteToken: 'A'.repeat(22) })
     fireEvent.click(screen.getByTitle('disable sharing'))
-    await waitFor(() => expect(dbApi.updateLabel).toHaveBeenCalledTimes(1))
-    expect(dbApi.updateLabel.mock.calls[0][1]).toEqual({ isShared: false, inviteToken: null })
+    await waitFor(() => expect(dbApi.setInviteToken).toHaveBeenCalledWith('label-1', null))
+    expect(dbApi.updateLabel).toHaveBeenCalledWith('label-1', { isShared: false, inviteToken: null })
   })
 })
