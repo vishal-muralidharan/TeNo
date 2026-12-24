@@ -151,6 +151,8 @@ export const getUiConfig = (styleMode) => {
       closeBtn:    t('share_close_btn',       styleMode),
       kick:        t('share_kick_member',     styleMode),
       leave:       t('share_leave_label',     styleMode),
+      enable:      t('share_enable',          styleMode),
+      disable:     t('share_disable',         styleMode),
       // Role labels
       roles: {
         owner:  t('role_owner',  styleMode),
