@@ -80,7 +80,7 @@ cd teno-extension
 npm run dev
 ```
 
-Load the unpacked extension directory from `teno-extension/dist` into `chrome://extensions/`.
+No `manifest.json` is in the repository. Add one to `teno-extension/public` before you load the built `teno-extension/dist` folder into `chrome://extensions/` as an unpacked extension.
 
 ## Scripts
 

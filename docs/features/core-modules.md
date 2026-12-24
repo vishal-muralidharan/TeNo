@@ -31,10 +31,11 @@ A minimalist, high-efficiency task manager.
 ## 4. Timer
 A productivity utility designed to keep users focused without leaving their dashboard.
 - **Key Features**:
-  - Pomodoro-style countdown timer.
-  - Native browser notifications upon completion.
-  - Floating UI that persists state even when navigating between other tabs.
-- **UI Components**: Managed by `<Timer />` and related context hooks.
+  - A stopwatch by default. Setting a number of minutes starts a countdown from that value.
+  - Start, pause, and stop (reset) controls.
+  - When a countdown reaches zero, the timer returns to idle. No notification is sent.
+  - The timer state is held in `App.jsx`, so it is kept when switching tabs.
+- **UI Components**: Rendered by `<Timer />`. Its state is held in `App.jsx`.
 
 ## 5. Prompts (AI/LLM Prompt Vault & Version Control)
 The Prompts module stores, organizes, and version-controls rich text prompts for Large Language Models (LLMs).
