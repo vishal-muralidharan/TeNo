@@ -61,11 +61,16 @@ export default function PromptsTab({ user, dbApi }) {
     return map
   }, [labels, user])
 
-  // Turning sharing on also shares what the owner had already filed under the label
-  const attachPrompts = async (label) => {
+  // Before sharing is turned on, the label's prompts are brought in line with what the owner
+  // sees: older ones filed under it are attached, and ones renamed away are taken out.
+  const alignPrompts = async (label) => {
     const target = { labelId: label.id, memberUids: label.memberUids || [user.uid] }
-    for (const prompt of unattachedPrompts(prompts, label, user.uid)) {
-      await dbApi.movePrompt(prompt.id, target, {})
+    const unattached = unattachedPrompts(prompts, label, user.uid)
+    for (const prompt of prompts) {
+      const to = unattached.includes(prompt)
+        ? target
+        : prompt.labelId === label.id && moveTarget({ prompt, name: prompt.label, labels, uid: user.uid })
+      if (to) await dbApi.movePrompt(prompt.id, to, {})
     }
   }
 
@@ -351,7 +356,7 @@ export default function PromptsTab({ user, dbApi }) {
       {shareModalTarget && (
         <ShareModal
           label={labels.find((l) => l.id === shareModalTarget.id) || shareModalTarget}
-          beforeEnable={attachPrompts}
+          beforeEnable={alignPrompts}
           currentUser={user}
           onClose={() => setShareModalTarget(null)}
           dbApi={dbApi}

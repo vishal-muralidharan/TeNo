@@ -106,6 +106,16 @@ describe('PromptsTab sharing', () => {
     expect(dbApi.movePrompt).toHaveBeenCalledWith('p-old', { labelId: 'L-team', memberUids: ['ann', 'bob'] }, {})
   })
 
+  it('takes out a prompt that was renamed earlier but never moved, when sharing is turned on', async () => {
+    renderTab([attached, { ...attached, id: 'p-stray', title: 'Stray', label: 'private' }])
+
+    fireEvent.click(screen.getAllByRole('button', { name: /share/i }).at(-1))
+    fireEvent.click(screen.getByRole('button', { name: 'mock enable' }))
+
+    await waitFor(() => expect(dbApi.movePrompt).toHaveBeenCalledTimes(1))
+    expect(dbApi.movePrompt).toHaveBeenCalledWith('p-stray', { labelId: 'default_ann', memberUids: ['ann'] }, {})
+  })
+
   it('shows the share dialog the current label, not the one it opened with', async () => {
     renderTab([attached])
     fireEvent.click(screen.getByRole('button', { name: /share/i }))
