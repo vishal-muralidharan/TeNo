@@ -22,6 +22,8 @@ favourite links, and handle `pendingWebsiteAdd`.
 |---|---|
 | Drag and drop, FLIP animation | `favoritesRowCount` |
 | Sharing (`ShareModal`, shared label documents) | |
+| Theme-aware text (`useTheme`, `getUiConfig`) | Fixed text, no theme context |
+| "Copied" overlay after copying | Copies with no feedback |
 
 ## Test coverage today
 
@@ -52,7 +54,8 @@ One commit each. Every step keeps behaviour the same.
 3. Move the dialogs, then the form, then the card and section header.
 4. Move the hooks: data, actions, ordering.
 5. Make the extension use the web components one at a time, starting with the form and dialogs.
-   Drag and drop and sharing stay off there through props. `dedupe` in the extension's Vite config
+   Drag and drop and sharing stay off there through props. The web components call `useTheme`,
+   which the extension does not provide, so pass the text and theme in as props or add a provider. `dedupe` in the extension's Vite config
    already handles React, Firebase and the icons.
 
 Stop after step 4 if the extension copies turn out to differ more than the table shows.
