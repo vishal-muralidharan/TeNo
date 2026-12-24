@@ -8,6 +8,8 @@ const roleIn = (label, uid) => {
   return typeof entry === 'string' ? entry : entry?.role
 }
 
+const canFile = (label, uid) => label.ownerId === uid || ['owner', 'editor'].includes(roleIn(label, uid))
+
 /** The label with this name that the user may file prompts in: their own first. */
 export function labelFor(labels, name, uid) {
   const wanted = normalize(name)
@@ -42,6 +44,21 @@ export function moveTarget({ prompt, name, labels, uid }) {
     return label.id === prompt.labelId ? null : { labelId: label.id, memberUids: label.memberUids || [uid] }
   }
   return attached ? { labelId: privateId, memberUids: [uid] } : null
+}
+
+/**
+ * Mirrors canWriteItem in firestore.rules: whether the user may edit or delete the prompt.
+ * A label that is not loaded is left to the rules.
+ */
+export function canWritePrompt(prompt, labels, uid) {
+  if (!prompt.labelId || prompt.labelId.startsWith('default_')) return true
+  const label = labels.find((l) => l.id === prompt.labelId)
+  return !label || canFile(label, uid)
+}
+
+/** A label name the user can see but cannot file prompts in. */
+export function isViewOnly(labels, name, uid) {
+  return !labelFor(labels, name, uid) && labels.some((label) => normalize(label.name) === normalize(name))
 }
 
 /** The user's own private prompts filed under this label, which its members cannot see yet. */

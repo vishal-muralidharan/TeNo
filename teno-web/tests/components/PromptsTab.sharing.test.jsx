@@ -36,7 +36,7 @@ const snapshot = (items) => ({ docs: items.map(({ id, ...data }) => ({ id, data:
 let dbApi
 let emitLabels
 
-function renderTab(prompts) {
+function renderTab(prompts, startLabel = teamLabel) {
   dbApi = {
     subscribePrompts: vi.fn((cb) => {
       cb(snapshot(prompts))
@@ -44,7 +44,7 @@ function renderTab(prompts) {
     }),
     subscribeLabelsForSection: vi.fn((type, cb) => {
       emitLabels = (labels) => cb(snapshot(labels))
-      emitLabels([teamLabel])
+      emitLabels([startLabel])
       return () => {}
     }),
     updatePrompt: vi.fn().mockResolvedValue(),
@@ -135,5 +135,47 @@ describe('PromptsTab sharing', () => {
     const toast = await screen.findByRole('status')
     expect(toast).toHaveTextContent(/failed to save/i)
     expect(container.contains(toast)).toBe(false)
+  })
+})
+
+describe('PromptsTab for a viewer', () => {
+  const viewerOf = (role) => ({
+    ...teamLabel, ownerId: 'bob', members: { bob: { role: 'owner' }, ann: { role } },
+  })
+  const withHistory = {
+    ...theirs,
+    currentVersionId: 'v2',
+    versions: [{ id: 'v1', content: 'first' }, { id: 'v2', content: 'second' }],
+  }
+
+  it('offers no edit, delete or add on a label the user can only view', () => {
+    renderTab([withHistory], viewerOf('viewer'))
+
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
+    expect(screen.queryByTitle('Add prompt to team')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument()
+  })
+
+  it('opens the prompt and its history read-only', () => {
+    renderTab([withHistory], viewerOf('viewer'))
+    fireEvent.click(screen.getByRole('button', { name: 'View' }))
+
+    expect(document.getElementById('prompt-title').readOnly).toBe(true)
+    expect(document.getElementById('prompt-label').readOnly).toBe(true)
+    expect(document.getElementById('prompt-content').readOnly).toBe(true)
+    expect(screen.queryByRole('button', { name: /update current|save as new|restore/i })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Version v1' }))
+    expect(document.getElementById('prompt-content').value).toBe('first')
+    expect(screen.queryByRole('button', { name: /restore/i })).toBeNull()
+  })
+
+  it('keeps every control for an editor', () => {
+    renderTab([withHistory], viewerOf('editor'))
+
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument()
+    expect(screen.getByTitle('Add prompt to team')).toBeInTheDocument()
   })
 })

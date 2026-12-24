@@ -1,11 +1,12 @@
 import React, { useState } from 'react'
-import { Copy, Edit2, Trash2, Check } from 'lucide-react'
+import { Copy, Edit2, Eye, Trash2, Check } from 'lucide-react'
 import { useTheme } from '../ThemeContext'
 import { getUiConfig } from '../utils/uiConfig'
 import { getPromptCurrentContent, getPromptCurrentVersion } from '../lib/db'
 
 export default function PromptCard({
   prompt,
+  readOnly = false,
   onEdit,
   onDelete,
   onCopySuccess,
@@ -97,10 +98,12 @@ export default function PromptCard({
               type="button"
               className="prompt-card-btn prompt-card-btn-edit"
               onClick={handleEditClick}
-              title={ui.prompts.edit}
-              aria-label={ui.prompts.edit}
+              title={readOnly ? ui.prompts.view : ui.prompts.edit}
+              aria-label={readOnly ? ui.prompts.view : ui.prompts.edit}
             >
-              {isModern ? <Edit2 size={14} /> : ui.prompts.edit}
+              {isModern
+                ? (readOnly ? <Eye size={14} /> : <Edit2 size={14} />)
+                : (readOnly ? ui.prompts.view : ui.prompts.edit)}
             </button>
           )}
           {onDelete && (
