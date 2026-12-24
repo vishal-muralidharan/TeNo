@@ -36,6 +36,11 @@ jobs:
         env:
           CI: "true"
         run: npm run lint
+      - name: Test (teno-extension)
+        working-directory: teno-extension
+        env:
+          CI: "true"
+        run: npm run test
       - name: Build (teno-extension)
         working-directory: teno-extension
         env:
