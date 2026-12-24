@@ -48,6 +48,10 @@ function setupDb() {
   const db = {
     batch: vi.fn(() => batch),
     collection: vi.fn((name) => {
+      // The join rate limit reads this first: no earlier failed lookups.
+      if (name === 'rate_limits') {
+        return { doc: vi.fn(() => ({ get: vi.fn(async () => ({ exists: false, data: () => undefined })) })) }
+      }
       if (name === 'labels') {
         return {
           doc: vi.fn(() => ({ get: vi.fn(async () => snap) })),
