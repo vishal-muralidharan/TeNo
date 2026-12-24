@@ -7,6 +7,7 @@ import {
   signInWithEmailAndPassword,
 } from 'firebase/auth'
 import { auth } from '../firebase'
+import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../lib/password'
 
 function getAuthErrorMessage(error) {
   if (!error) return 'Authentication failed.'
@@ -23,15 +24,6 @@ function getAuthErrorMessage(error) {
   if (code === 'auth/wrong-password') return 'Incorrect password.'
 
   return error.message || 'Authentication failed.'
-}
-
-function isStrongPassword(pass) {
-  const minLength = 8
-  const hasUpper = /[A-Z]/.test(pass)
-  const hasLower = /[a-z]/.test(pass)
-  const hasNumber = /[0-9]/.test(pass)
-  const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(pass)
-  return pass.length >= minLength && hasUpper && hasLower && hasNumber && hasSpecial
 }
 
 export default function LoginPage({ user, loadingAuth }) {
@@ -92,7 +84,7 @@ export default function LoginPage({ user, loadingAuth }) {
         }
 
         if (!isStrongPassword(password)) {
-          setAuthError('Password must be at least 8 characters long and include an uppercase letter, a lowercase letter, a number, and a special character.')
+          setAuthError(PASSWORD_POLICY_MESSAGE)
           return
         }
 

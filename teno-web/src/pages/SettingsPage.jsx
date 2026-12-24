@@ -7,6 +7,7 @@ import { getUiConfig } from '../utils/uiConfig'
 import { useFeatureFlags } from '../FeatureFlagContext'
 import { DEFAULT_FEATURE_FLAGS } from '../utils/featureFlags'
 import { deleteUserAccount } from '../api/user'
+import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../lib/password'
 import ConfirmModal from '../components/ConfirmModal'
 
 const normalizeLabel = (value) => (value || '').trim().toLowerCase()
@@ -125,8 +126,8 @@ export default function SettingsPage({
       return
     }
 
-    if (newPassword.length < 8) {
-      setPasswordError('new password must be at least 8 characters long.')
+    if (!isStrongPassword(newPassword)) {
+      setPasswordError(PASSWORD_POLICY_MESSAGE.toLowerCase())
       setPasswordStatus('')
       return
     }
