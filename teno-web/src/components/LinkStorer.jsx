@@ -7,7 +7,7 @@ import ShareModal from './ShareModal';
 import { canShareSection } from '../lib/sharing';
 import { isSafeHttpUrl } from '../lib/url';
 import { getSortKey, toMs } from '../lib/linkOrder';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 
 export default function LinkStorer({ collectionName = 'saved_links', title = 'Saved Links', isActive = true, user, dbApi, openFormSignal, terminalVisible = false, terminalHeight = 0, onLinkOpen }) {
@@ -111,7 +111,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     });
 
     const unsub = dbApi.subscribeEntries(collectionName, (snapshot) => {
-      const data = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      const data = snapshot.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }));
       
       // Sort: favorites first (by favoritedAt asc — starred in order), then regular (by sortKey, falling back to createdAt)
       data.sort((a, b) => {
@@ -316,7 +316,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       // (favorites sorted by favoritedAt asc, so newest star = last)
       await dbApi.updateEntry(collectionName, id, {
         isFavorite: true,
-        favoritedAt: new Date().toISOString(),
+        favoritedAt: serverTimestamp(),
       });
     } else {
       // Unstarring: set sortKey to 0 so item floats to TOP of its label group

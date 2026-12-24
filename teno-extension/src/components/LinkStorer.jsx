@@ -79,7 +79,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     });
 
     const unsub = dbApi.subscribeEntries(collectionName, (snapshot) => {
-      const data = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      const data = snapshot.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }));
       
       // Sort: favorites first (by favoritedAt asc — starred in order), then regular (by createdAt asc)
       data.sort((a, b) => {

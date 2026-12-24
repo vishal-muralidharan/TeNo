@@ -1,4 +1,4 @@
-import { doc, getDoc, collection, getDocs, query, where, setDoc } from 'firebase/firestore';
+import { doc, getDoc, collection, getDocs, query, where, setDoc, serverTimestamp } from 'firebase/firestore';
 import { EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth';
 import { auth, db } from '../firebase';
 import { termsConsentFields } from '../lib/legal';
@@ -154,6 +154,6 @@ export async function acceptTermsAndConditions() {
     email: user.email || "",
     name: user.displayName || "",
     ...termsConsentFields(),
-    updatedAt: new Date().toISOString()
+    updatedAt: serverTimestamp()
   }, { merge: true });
 }

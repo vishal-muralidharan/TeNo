@@ -7,7 +7,7 @@ import {
   signInWithEmailAndPassword,
 } from 'firebase/auth'
 import { auth, db } from '../firebase'
-import { doc, setDoc } from 'firebase/firestore'
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
 import { useTheme } from '../ThemeContext'
 import { getUiConfig } from '../utils/uiConfig'
 import { termsConsentFields } from '../lib/legal'
@@ -118,7 +118,7 @@ export default function LoginPage({ user, loadingAuth }) {
           uid: userCredential.user.uid,
           name: name,
           email: email,
-          createdAt: new Date().toISOString(),
+          createdAt: serverTimestamp(),
           ...termsConsentFields(),
           preferences: { theme: 'system', styleMode: 'modern' }
         })
