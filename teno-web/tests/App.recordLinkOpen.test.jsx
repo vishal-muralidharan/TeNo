@@ -96,7 +96,7 @@ describe('App recordLinkOpen', () => {
     expect(collectionName).toBe('cart_items')
     expect(id).toBe('c1')
     expect(payload.clickCount).toEqual({ __increment: 1 })
-    expect(typeof payload.lastClickedAt).toBe('string')
+    expect(payload.lastClickedAt).toEqual({ _type: 'serverTimestamp' })
     expect(shared.api.updateLink).not.toHaveBeenCalled()
   })
 

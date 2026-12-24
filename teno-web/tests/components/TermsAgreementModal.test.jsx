@@ -42,7 +42,7 @@ describe('TermsAgreementModal', () => {
     const [ref, data, options] = vi.mocked(setDoc).mock.calls[0]
     expect(ref.path).toBe('users/u1')
     expect(data).toMatchObject({ uid: 'u1', email: 'u1@test.com', agreed_to_terms: true })
-    expect(typeof data.updatedAt).toBe('string')
+    expect(data.updatedAt).toEqual({ _type: 'serverTimestamp' })
     expect(options).toEqual({ merge: true })
     expect(updateDoc).not.toHaveBeenCalled()
     await waitFor(() => expect(onClose).toHaveBeenCalled())
