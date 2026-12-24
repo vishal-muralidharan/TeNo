@@ -142,6 +142,26 @@ The web application deploys to Vercel.
 - Serverless API routes: hosted in `teno-web/api/`
 - Extension build: packaged from `teno-extension/dist` for distribution
 
+## Admin claim
+
+Feature flag writes need the `admin` custom claim. The admin panel shows for the uid in `VITE_ADMIN_UID`, but the claim is not set automatically. Grant it with the script in `teno-web/scripts/set-admin-claim.js`.
+
+Check the uid first with a dry run. It changes nothing and needs no credentials:
+
+```bash
+cd teno-web && node scripts/set-admin-claim.js UID --dry-run
+```
+
+Then grant the claim. Replace `serviceAccount.json` with the path to your Firebase service account key:
+
+```bash
+cd teno-web && FIREBASE_SERVICE_ACCOUNT="$(cat serviceAccount.json)" node scripts/set-admin-claim.js UID
+```
+
+Never commit the service account key file. Keep it out of the repo.
+
+The user must sign out and sign in again before the claim takes effect.
+
 ## Author and License
 
 Created by Vishal Muralidharan
