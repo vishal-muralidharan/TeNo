@@ -32,7 +32,10 @@ vi.mock('firebase-admin/auth', () => ({
 vi.mock('firebase-admin/firestore', () => ({
   getFirestore: () => ({
     collection: () => ({
-      where: () => ({ limit: () => ({ get: async () => ({ empty: true, docs: [] }) }) }),
+      where: () => {
+        const query = { limit: () => query, get: async () => ({ empty: true, docs: [] }) }
+        return query
+      },
       doc: () => ({ get: async () => ({ exists: false }) }),
     }),
   }),
