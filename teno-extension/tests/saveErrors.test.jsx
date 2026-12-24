@@ -1,0 +1,71 @@
+// A failed write must be said out loud and leave the form usable, as in the web app.
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import LinkStorer from '../src/components/LinkStorer.jsx'
+import Reminders from '../src/components/Reminders.jsx'
+
+vi.mock('../src/firebase', () => ({ auth: {}, db: {} }))
+
+const user = { uid: 'u' }
+const link = { domain: 'a.com', label: '', description: '', nickname: 'A', url: 'https://a.com' }
+const snapshot = (items) => ({ docs: items.map((item, i) => ({ id: `id${i}`, data: () => item })) })
+
+const linkApi = (items = []) => ({
+  subscribeLabelOrder: vi.fn((_, cb) => {
+    cb({ exists: () => false })
+    return vi.fn()
+  }),
+  subscribeEntries: vi.fn((_, cb) => {
+    cb(snapshot(items))
+    return vi.fn()
+  }),
+  addEntry: vi.fn().mockRejectedValue(new Error('denied')),
+  updateEntry: vi.fn().mockRejectedValue(new Error('denied')),
+})
+
+const type = (placeholder, value) =>
+  fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value } })
+
+describe('extension save errors', () => {
+  afterEach(cleanup)
+
+  it('keeps a new link in the form and lets the user try again', async () => {
+    render(<LinkStorer user={user} dbApi={linkApi()} />)
+
+    type('Add Nickname', 'Docs')
+    type('Enter URL', 'example.com')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect((await screen.findByRole('alert')).textContent).toContain('could not save')
+    expect(screen.getByPlaceholderText('Add Nickname').value).toBe('Docs')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' }).disabled).toBe(false))
+  })
+
+  it('keeps the edit dialog open when an edit fails', async () => {
+    render(<LinkStorer user={user} dbApi={linkApi([link])} />)
+
+    fireEvent.click(document.querySelector('.menu-wrapper button'))
+    fireEvent.click(screen.getByRole('button', { name: /edit/i }))
+    fireEvent.submit(document.querySelector('.custom-modal form'))
+
+    expect((await screen.findByRole('alert')).textContent).toContain('could not save')
+    expect(document.querySelector('.custom-modal')).not.toBeNull()
+  })
+
+  it('keeps a new reminder in the form when it cannot be saved', async () => {
+    const dbApi = {
+      subscribeReminders: vi.fn((cb) => {
+        cb(snapshot([]))
+        return vi.fn()
+      }),
+      addReminder: vi.fn().mockRejectedValue(new Error('denied')),
+    }
+    render(<Reminders user={user} dbApi={dbApi} />)
+
+    type('Add new reminder here', 'Call')
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+    expect((await screen.findByRole('alert')).textContent).toContain('could not save')
+    expect(screen.getByPlaceholderText('Add new reminder here').value).toBe('Call')
+  })
+})

@@ -13,6 +13,8 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
   const [label, setLabel] = useState('');
   const [links, setLinks] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [editError, setEditError] = useState('');
   const [activeMenu, setActiveMenu] = useState(null);
   const [activeMenuDirection, setActiveMenuDirection] = useState('down');
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -26,6 +28,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
   const [editingItem, setEditingItem] = useState(null);
   
   const [labelOrder, setLabelOrder] = useState([]);
+  const [orderError, setOrderError] = useState('');
   const lastOpenSignal = useRef(openFormSignal);
   const nicknameInputRef = useRef(null);
   const formRef = useRef(null);
@@ -45,14 +48,11 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     const newIndex = oldIndex + direction;
     if (newIndex < 0 || newIndex >= currentLabels.length) return;
 
+    setOrderError('');
     const newLabels = [...currentLabels];
     const temp = newLabels[newIndex];
     newLabels[newIndex] = newLabels[oldIndex];
     newLabels[oldIndex] = temp;
-
-    console.log("Moving label", sectionLabel, "Direction:", direction);
-    console.log("Old array:", currentLabels);
-    console.log("New array:", newLabels);
 
     try {
       // Optimistically update local state so UI updates instantly
@@ -62,8 +62,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       }
     } catch (err) {
       console.error("Error updating label order:", err);
-      // Revert optimism if needed (won't bother for visual feedback alert test)
-      alert("Failed to reorder: " + err.message);
+      setOrderError('could not reorder, try again.');
     }
   };
 
@@ -178,6 +177,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError('');
     if (!url.trim() || !nickname.trim() || !user) return;
 
     let cleanUrl = url.trim();
@@ -204,24 +204,30 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     setIsSubmitting(true);
     const cleanLabel = label.trim().toLowerCase();
     
-    if (dbApi) {
-      await dbApi.addEntry(collectionName, {
-        url: cleanUrl,
-        ...(cleanAltUrl ? { altUrl: /^https?:\/\//.test(cleanAltUrl) ? cleanAltUrl : 'https://' + cleanAltUrl, altDomain } : {}),
-        nickname: nickname.trim(),
-        description: description.trim(),
-        label: cleanLabel,
-        domain: domain,
-        isFavorite: false,
-      });
+    try {
+      if (dbApi) {
+        await dbApi.addEntry(collectionName, {
+          url: cleanUrl,
+          ...(cleanAltUrl ? { altUrl: /^https?:\/\//.test(cleanAltUrl) ? cleanAltUrl : 'https://' + cleanAltUrl, altDomain } : {}),
+          nickname: nickname.trim(),
+          description: description.trim(),
+          label: cleanLabel,
+          domain: domain,
+          isFavorite: false,
+        });
+      }
+
+      setUrl('');
+      setAltUrl('');
+      setNickname('');
+      setDescription('');
+      setLabel('');
+    } catch (err) {
+      console.error('Failed to add link:', err);
+      setFormError('could not save, try again.');
+    } finally {
+      setIsSubmitting(false);
     }
-    
-    setUrl('');
-    setAltUrl('');
-    setNickname('');
-    setDescription('');
-    setLabel('');
-    setIsSubmitting(false);
   };
 
   const handleOpen = useCallback((e, link, newWindow = false) => {
@@ -245,12 +251,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       }
     } else {
       // Fallback for non-extension environment (Vite Dev Server)
-      const win = window.open(link.url, '_blank');
-      if (win) {
-        win.blur();
-        window.focus();
-        setTimeout(() => window.focus(), 10); // Attempt to steal focus back
-      }
+      window.open(link.url, '_blank', 'noopener,noreferrer');
     }
     setActiveMenu(null);
   }, [collectionName, onLinkOpen]);
@@ -339,6 +340,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
 
   const handleEditSave = async (e) => {
     e.preventDefault();
+    setEditError('');
     if (!editingItem.nickname.trim() || !editingItem.url.trim()) return;
 
     let cleanUrl = editingItem.url.trim();
@@ -363,17 +365,22 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       try { altDomain = new URL(normalAlt).hostname; } catch { altDomain = normalAlt; }
     }
     
-    if (dbApi) {
-      await dbApi.updateEntry(collectionName, editingItem.id, {
-         nickname: editingItem.nickname.trim(),
-         url: cleanUrl,
-         domain,
-         ...(cleanAltUrl ? { altUrl: /^https?:\/\//.test(cleanAltUrl) ? cleanAltUrl : 'https://' + cleanAltUrl, altDomain } : { altUrl: '', altDomain: '' }),
-         description: editingItem.description.trim(),
-         label: cleanLabel,
-      });
+    try {
+      if (dbApi) {
+        await dbApi.updateEntry(collectionName, editingItem.id, {
+           nickname: editingItem.nickname.trim(),
+           url: cleanUrl,
+           domain,
+           ...(cleanAltUrl ? { altUrl: /^https?:\/\//.test(cleanAltUrl) ? cleanAltUrl : 'https://' + cleanAltUrl, altDomain } : { altUrl: '', altDomain: '' }),
+           description: editingItem.description.trim(),
+           label: cleanLabel,
+        });
+      }
+      setEditingItem(null);
+    } catch (err) {
+      console.error('Failed to save link:', err);
+      setEditError('could not save, try again.');
     }
-    setEditingItem(null);
   };
 
   const handleMoveUp = async (e, index) => {
@@ -706,10 +713,12 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
           />
         </div>
         <button type="submit" disabled={isSubmitting || !url || !nickname}>Save</button>
+        {formError && <p role="alert">{formError}</p>}
         </form>
       </div>
 
       <h2 className="tab-title">{title}</h2>
+      {orderError && <p role="alert">{orderError}</p>}
 
       {displaySections.filter((section) => section.key === 'favorites').map((section) => (
         <section key={section.key} className="section-block favorites-section">
@@ -893,6 +902,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                    placeholder="Description"
                  />
                </div>
+               {editError && <p role="alert">{editError}</p>}
                <div className="modal-actions" style={{marginTop: "8px"}}>
                  <button type="button" onClick={() => setEditingItem(null)}>Cancel</button>
                  <button type="submit" className="btn-primary" disabled={!editingItem.nickname.trim()}>Save</button>
