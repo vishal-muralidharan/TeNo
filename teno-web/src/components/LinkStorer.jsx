@@ -939,6 +939,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
         <div className="typing-caret-field" data-empty={!nickname}>
           <input
             id="add-nickname"
+            maxLength={200}
             name="add-nickname"
             ref={nicknameInputRef}
             type="text"
@@ -961,6 +962,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
         <div className="typing-caret-field" data-empty={!label}>
           <input
             id="add-label"
+            maxLength={100}
             name="add-label"
             type="text"
             placeholder="Label"
@@ -1010,6 +1012,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                     <input
                       autoFocus
                       value={editingLabelValue}
+                      maxLength={100}
                       onChange={e => setEditingLabelValue(e.target.value)}
                       onBlur={() => saveEditLabel(section.key)}
                       onKeyDown={e => {
@@ -1199,6 +1202,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                <div className="typing-caret-field" data-empty={!editingItem.nickname}>
                  <input 
                    id="edit-nickname"
+                   maxLength={200}
                    name="edit-nickname"
                    type="text" 
                    value={editingItem.nickname} 
@@ -1229,6 +1233,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                <div className="typing-caret-field" data-empty={!editingItem.label}>
                  <input 
                    id="edit-label"
+                   maxLength={100}
                    name="edit-label"
                    type="text" 
                    value={editingItem.label} 

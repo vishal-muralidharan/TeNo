@@ -3,6 +3,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import { STYLE_CHANGE_MS } from './lib/timing';
+import { resolveTheme } from './lib/resolveTheme';
 
 const ThemeContext = createContext();
 
@@ -32,7 +33,7 @@ try {
   _bootstrapStyle = localStorage.getItem('styleMode') || 'minimal';
 }
 
-document.documentElement.setAttribute('data-theme', _bootstrapTheme);
+document.documentElement.setAttribute('data-theme', resolveTheme(_bootstrapTheme));
 document.documentElement.setAttribute('data-style', _bootstrapStyle);
 // ────────────────────────────────────────────────────────────────────────────
 
@@ -49,9 +50,17 @@ export const ThemeProvider = ({ children }) => {
 
   // Apply theme attributes to document
   const applyTheme = (newTheme, newStyleMode) => {
-    document.documentElement.setAttribute('data-theme', newTheme);
+    document.documentElement.setAttribute('data-theme', resolveTheme(newTheme));
     document.documentElement.setAttribute('data-style', newStyleMode);
   };
+
+  useEffect(() => {
+    if (theme !== 'system') return undefined;
+    const media = window.matchMedia?.('(prefers-color-scheme: dark)');
+    const follow = () => applyTheme(theme, styleMode);
+    media?.addEventListener?.('change', follow);
+    return () => media?.removeEventListener?.('change', follow);
+  }, [theme, styleMode]);
 
   // Sync state to local storage and document
   const setTheme = async (newTheme) => {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { Plus, Search, UserPlus } from 'lucide-react'
 import { useTheme } from '../ThemeContext'
 import { getUiConfig } from '../utils/uiConfig'
@@ -7,6 +8,7 @@ import PromptEditorModal from './PromptEditorModal'
 import ConfirmModal from './ConfirmModal'
 import ShareModal from './ShareModal'
 import { getPromptCurrentContent } from '../lib/db'
+import { labelFor, moveTarget, unattachedPrompts } from '../lib/promptLabels'
 import { doc, getDoc } from 'firebase/firestore'
 import { db } from '../firebase'
 
@@ -16,7 +18,7 @@ export default function PromptsTab({ user, dbApi }) {
   const isModern = styleMode === 'modern'
 
   const [prompts, setPrompts] = useState([])
-  const [sectionLabels, setSectionLabels] = useState({})
+  const [labels, setLabels] = useState([])
   const [searchQuery, setSearchQuery] = useState('')
   const [editorState, setEditorState] = useState(null) // { isOpen: true, prompt: null | prompt, initialLabel: '' }
   const [pendingDelete, setPendingDelete] = useState(null)
@@ -44,15 +46,33 @@ export default function PromptsTab({ user, dbApi }) {
   useEffect(() => {
     if (!user || !dbApi) return
     const unsub = dbApi.subscribeLabelsForSection('prompts', (snapshot) => {
-      const map = {}
-      snapshot.docs.forEach((d) => {
-        const data = { id: d.id, ...d.data() }
-        map[(data.name || '').toLowerCase()] = data
-      })
-      setSectionLabels(map)
+      setLabels(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })))
     })
     return () => unsub?.()
   }, [user, dbApi])
+
+  // One label per name. The user's own wins over another owner's with the same name.
+  const sectionLabels = useMemo(() => {
+    const map = {}
+    labels.forEach((label) => {
+      const key = (label.name || '').toLowerCase()
+      if (!map[key] || label.ownerId === user?.uid) map[key] = label
+    })
+    return map
+  }, [labels, user])
+
+  // Before sharing is turned on, the label's prompts are brought in line with what the owner
+  // sees: older ones filed under it are attached, and ones renamed away are taken out.
+  const alignPrompts = async (label) => {
+    const target = { labelId: label.id, memberUids: label.memberUids || [user.uid] }
+    const unattached = unattachedPrompts(prompts, label, user.uid)
+    for (const prompt of prompts) {
+      const to = unattached.includes(prompt)
+        ? target
+        : prompt.labelId === label.id && moveTarget({ prompt, name: prompt.label, labels, uid: user.uid })
+      if (to) await dbApi.movePrompt(prompt.id, to, {})
+    }
+  }
 
   // Toast helper
   const showToast = (message) => {
@@ -107,7 +127,8 @@ export default function PromptsTab({ user, dbApi }) {
 
     const isNewVersion = isNewVersionParam ?? data.isNewVersion ?? (data.saveType === 'new_version')
     const labelName = (data.label || '').trim().toLowerCase()
-    const parentLabel = labelName ? sectionLabels[labelName] : null
+    const parentLabel = labelFor(labels, labelName, user?.uid)
+    const existing = data.id ? prompts.find((p) => p.id === data.id) : null
 
     const payload = {
       title: data.title,
@@ -119,7 +140,12 @@ export default function PromptsTab({ user, dbApi }) {
 
     try {
       if (data.id) {
-        await dbApi.updatePrompt(data.id, payload)
+        const target = existing && moveTarget({ prompt: existing, name: labelName, labels, uid: user.uid })
+        if (target) {
+          await dbApi.movePrompt(data.id, target, payload)
+        } else {
+          await dbApi.updatePrompt(data.id, payload)
+        }
         if (isNewVersion) {
           showToast(isModern ? 'New version saved' : 'new version saved')
         } else if (data.saveType === 'restore_version') {
@@ -309,6 +335,7 @@ export default function PromptsTab({ user, dbApi }) {
           isOpen={true}
           prompt={editorState.prompt}
           initialLabel={editorState.initialLabel}
+          labelLocked={Boolean(editorState.prompt?.ownerId) && editorState.prompt.ownerId !== user?.uid}
           onSave={handleSavePrompt}
           onClose={() => setEditorState(null)}
         />
@@ -328,7 +355,8 @@ export default function PromptsTab({ user, dbApi }) {
       {/* Share Modal */}
       {shareModalTarget && (
         <ShareModal
-          label={shareModalTarget}
+          label={labels.find((l) => l.id === shareModalTarget.id) || shareModalTarget}
+          beforeEnable={alignPrompts}
           currentUser={user}
           onClose={() => setShareModalTarget(null)}
           dbApi={dbApi}
@@ -336,10 +364,11 @@ export default function PromptsTab({ user, dbApi }) {
       )}
 
       {/* Floating Toast Notification */}
-      {toastMessage && (
+      {toastMessage && createPortal(
         <div className="prompts-floating-toast" role="status">
           {toastMessage}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )

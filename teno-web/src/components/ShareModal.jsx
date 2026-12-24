@@ -132,7 +132,7 @@ function MemberRow({ uid, data, isSelf, isOwner, onRoleChange, onRemove, ui, isM
           </span>
         )}
 
-        {((isOwner && role !== 'owner') || isSelf) && (
+        {role !== 'owner' && (isOwner || isSelf) && (
           <button
             className="icon-btn"
             title={isSelf ? ui.share.leave : ui.share.kick}
@@ -149,7 +149,7 @@ function MemberRow({ uid, data, isSelf, isOwner, onRoleChange, onRemove, ui, isM
 
 // ─── ShareModal ──────────────────────────────────────────────────────────────
 
-export default function ShareModal({ label, currentUser, onClose, dbApi }) {
+export default function ShareModal({ label, currentUser, onClose, dbApi, beforeEnable }) {
   const { styleMode } = useTheme();
   const ui = getUiConfig(styleMode);
   const isModern = styleMode === 'modern';
@@ -202,6 +202,7 @@ export default function ShareModal({ label, currentUser, onClose, dbApi }) {
         if (typeof token !== 'string' || token.length < MIN_INVITE_TOKEN_LENGTH) {
           token = generateInviteToken();
         }
+        if (beforeEnable) await beforeEnable(label);
         await dbApi.setInviteToken(label.id, token);
         await dbApi.updateLabel(label.id, { isShared: true, inviteToken: null });
         setIsShared(true);

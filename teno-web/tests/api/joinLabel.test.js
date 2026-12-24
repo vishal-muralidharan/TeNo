@@ -147,7 +147,7 @@ describe('api/joinLabel', () => {
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ error: 'Invalid request' }))
   })
 
-  it('returns 500 if auth token verification fails', async () => {
+  it('returns 401 if auth token verification fails', async () => {
     const { req, res } = buildHttpMocks({
       req: { body: { inviteToken: 'abc', idToken: 'bad-token' } },
     })
@@ -155,8 +155,8 @@ describe('api/joinLabel', () => {
 
     await handler(req, res)
 
-    expect(res.status).toHaveBeenCalledWith(500)
-    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ error: 'Internal Server Error' }))
+    expect(res.status).toHaveBeenCalledWith(401)
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ error: 'Invalid auth token' }))
   })
 
   it('returns 404 if the invite token does not match any label', async () => {

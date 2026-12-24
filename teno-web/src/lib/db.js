@@ -317,6 +317,34 @@ export class TeNoDatabase {
   }
 
   // existingVersions is accepted for caller compatibility but unused: the stored document is the source of truth.
+  /**
+   * Moves the caller's own prompt to another label, saving `data` in the same step.
+   * Rules never let a labelId or a member list change, so the prompt is written as a new
+   * document and the old one is removed, in one transaction.
+   *
+   * @param {string} id
+   * @param {{ labelId: string, memberUids: string[] }} target
+   * @param {object} data - fields edited in the same save
+   */
+  async movePrompt(id, { labelId, memberUids }, data) {
+    const ref = doc(db, 'prompts', id);
+    return runTransaction(db, async (tx) => {
+      const snapshot = await tx.get(ref);
+      // An old `members` map would keep its accounts' read access, so it is left behind.
+      const { members: _, ...current } = snapshot.data();
+      // Creating a document skips the rule that keeps saved versions, so it is checked here.
+      if (data.versions && (current.versions || []).some((v) => !data.versions.some((kept) => kept.id === v.id))) {
+        throw new Error('prompt changed since it was opened');
+      }
+      const next = { ...current, ...data, labelId, memberUids, updatedAt: serverTimestamp() };
+      if (data.versions && data.currentVersionId && data.content === undefined) {
+        const active = data.versions.find((v) => v.id === data.currentVersionId);
+        if (active) next.content = active.content;
+      }
+      tx.set(doc(collection(db, 'prompts')), next);
+      tx.delete(ref);
+    });
+  }
   async addPromptVersion(id, { content, existingVersions = [] }) {
     const ref = doc(db, 'prompts', id);
     return runTransaction(db, async (tx) => {
