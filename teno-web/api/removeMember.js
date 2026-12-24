@@ -1,5 +1,6 @@
 import { CHUNK_SIZE, FieldValue, getAdminAuth, getAdminDb } from './_lib/admin.js';
 import { isDocId, isNonEmptyString } from './_lib/validate.js';
+import { getRequestId, logEvent } from './_lib/log.js';
 
 const ITEM_COLLECTIONS = ['links', 'cart_items', 'reminders', 'prompts'];
 
@@ -14,53 +15,55 @@ const ITEM_COLLECTIONS = ['links', 'cart_items', 'reminders', 'prompts'];
  * committed last so a failed call can be retried.
  */
 export default async function handler(req, res) {
+  const requestId = getRequestId(req);
+
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method Not Allowed' });
+    return res.status(405).json({ error: 'Method Not Allowed', requestId });
   }
 
   const { labelId, targetUid, idToken } = req.body || {};
   if (!isDocId(labelId) || !isDocId(targetUid) || !isNonEmptyString(idToken, 4096)) {
-    return res.status(400).json({ error: 'Invalid request' });
+    return res.status(400).json({ error: 'Invalid request', requestId });
   }
 
+  let uid;
   let auth;
   let db;
   try {
     auth = getAdminAuth();
     db = getAdminDb();
   } catch (error) {
-    console.error('Firebase Admin initialization error:', error.message);
-    return res.status(500).json({ error: 'Server misconfigured' });
+    logEvent('error', 'removeMember.failed', { requestId, uid, message: error.message });
+    return res.status(500).json({ error: 'Server misconfigured', requestId });
   }
 
-  let uid;
   try {
     uid = (await auth.verifyIdToken(idToken)).uid;
   } catch {
-    return res.status(401).json({ error: 'Invalid auth token' });
+    return res.status(401).json({ error: 'Invalid auth token', requestId });
   }
 
   try {
     const labelSnap = await db.collection('labels').doc(labelId).get();
     if (!labelSnap.exists) {
-      return res.status(404).json({ error: 'Label not found' });
+      return res.status(404).json({ error: 'Label not found', requestId });
     }
 
     const label = labelSnap.data();
 
     if (targetUid === label.ownerId) {
-      return res.status(400).json({ error: 'The owner cannot be removed' });
+      return res.status(400).json({ error: 'The owner cannot be removed', requestId });
     }
 
     if (uid !== label.ownerId && uid !== targetUid) {
-      return res.status(403).json({ error: 'Not allowed' });
+      return res.status(403).json({ error: 'Not allowed', requestId });
     }
 
     const isMember =
       (label.memberUids || []).includes(targetUid) ||
       Boolean((label.members || {})[targetUid]);
     if (!isMember) {
-      return res.status(404).json({ error: 'Not a member of this label' });
+      return res.status(404).json({ error: 'Not a member of this label', requestId });
     }
 
     const ops = [];
@@ -95,7 +98,7 @@ export default async function handler(req, res) {
       labelId,
     });
   } catch (error) {
-    console.error('Error removing member:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    logEvent('error', 'removeMember.failed', { requestId, uid, message: error.message });
+    return res.status(500).json({ error: 'Internal Server Error', requestId });
   }
 }

@@ -1,6 +1,7 @@
 import { CHUNK_SIZE, FieldValue, getAdminAuth, getAdminDb } from './_lib/admin.js';
 import { isNonEmptyString } from './_lib/validate.js';
 import { isLimited, recordFailure } from './_lib/rateLimit.js';
+import { getRequestId, logEvent } from './_lib/log.js';
 
 /**
  * POST /api/joinLabel
@@ -18,33 +19,36 @@ import { isLimited, recordFailure } from './_lib/rateLimit.js';
  * 429 after 10 failed invite lookups in 15 minutes (counted in rate_limits/{uid}).
  */
 export default async function handler(req, res) {
+  const requestId = getRequestId(req);
+
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method Not Allowed' });
+    return res.status(405).json({ error: 'Method Not Allowed', requestId });
   }
 
   const { inviteToken, idToken } = req.body || {};
 
   if (!isNonEmptyString(inviteToken, 128) || !isNonEmptyString(idToken, 4096)) {
-    return res.status(400).json({ error: 'Invalid request' });
+    return res.status(400).json({ error: 'Invalid request', requestId });
   }
 
+  let uid;
   let auth;
   let db;
   try {
     auth = getAdminAuth();
     db = getAdminDb();
   } catch (error) {
-    console.error('Firebase Admin initialization error:', error.message);
-    return res.status(500).json({ error: 'Server misconfigured' });
+    logEvent('error', 'joinLabel.failed', { requestId, uid, message: error.message });
+    return res.status(500).json({ error: 'Server misconfigured', requestId });
   }
 
   try {
     // 1. Verify auth token
     const decodedToken = await auth.verifyIdToken(idToken);
-    const uid = decodedToken.uid;
+    uid = decodedToken.uid;
     if (await isLimited(db, uid, { limit: 10, windowMs: 900000 })) {
       res.setHeader('Retry-After', 900);
-      return res.status(429).json({ error: 'Too many attempts' });
+      return res.status(429).json({ error: 'Too many attempts', requestId });
     }
     let name = decodedToken.name || '';
     let email = decodedToken.email || '';
@@ -64,7 +68,7 @@ export default async function handler(req, res) {
 
     if (snapshot.empty) {
       await recordFailure(db, uid, { windowMs: 900000 });
-      return res.status(404).json({ error: 'Invalid or expired invite link' });
+      return res.status(404).json({ error: 'Invalid or expired invite link', requestId });
     }
 
     const labelDoc = snapshot.docs[0];
@@ -87,7 +91,7 @@ export default async function handler(req, res) {
 
     // Check if sharing is still enabled
     if (labelData.isShared === false) {
-      return res.status(403).json({ error: 'Sharing has been disabled for this label' });
+      return res.status(403).json({ error: 'Sharing has been disabled for this label', requestId });
     }
 
     // 3. Write in chunks. A batch holds at most 500 writes. The label update goes last, so a failed join can be retried.
@@ -140,7 +144,7 @@ export default async function handler(req, res) {
       type: labelType,
     });
   } catch (error) {
-    console.error('Error joining label:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    logEvent('error', 'joinLabel.failed', { requestId, uid, message: error.message });
+    return res.status(500).json({ error: 'Internal Server Error', requestId });
   }
 }
