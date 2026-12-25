@@ -9,7 +9,7 @@ An item is ticked only when a test or an observed result proves it. The proof is
 |---|---|---|---|---|---|---|
 | 1 | F2 | Timer that alerts and survives a reload | Must | M | none | Done |
 | 2 | F1 | Search on every list | Must | M | none | Done |
-| 3 | F3 | Reminder due dates and alerts | Must | L | F2 | Not started |
+| 3 | F3 | Reminder due dates and alerts | Must | L | F2 | Done |
 | 4 | F4 | Completed reminders | Should | M | none | Not started |
 | 5 | F7 | Undo delete | Should | M | none | Not started |
 | 6 | F9 | Edit your name | Should | S | none | Not started |
@@ -56,14 +56,14 @@ Out of scope: syncing the timer between devices, Pomodoro cycles.
 
 An optional date and time on each reminder, with overdue marking and an alert when due. Adds an optional `dueAt` field.
 
-- [ ] A due date can be added, changed and removed. Existing reminders still work without one.
-- [ ] Invalid dates show an error and are not saved. Past dates save as overdue.
-- [ ] Overdue and due-today items are marked in words, not only colour.
-- [ ] Each due time alerts once per device. Changing the date arms it again.
-- [ ] Opening the app with several overdue items shows one summary.
-- [ ] Times follow the device's time zone.
-- [ ] A failed save keeps the form open with an error.
-- [ ] The screen says that alerts need TeNo to be open.
+- [x] A due date can be added, changed and removed. Existing reminders still work without one.
+- [x] Invalid dates show an error and are not saved. Past dates save as overdue.
+- [x] Overdue and due-today items are marked in words, not only colour.
+- [x] Each due time alerts once per device. Changing the date arms it again.
+- [x] Opening the app with several overdue items shows one summary.
+- [x] Times follow the device's time zone.
+- [x] A failed save keeps the form open with an error.
+- [x] The screen says that alerts need TeNo to be open.
 
 Out of scope: push, email, repeating reminders, a calendar grid.
 
@@ -168,3 +168,4 @@ Not approved. Ask before building any of these.
 - X5: ask again when the terms version changes.
 - X6: a label and a confirmation on the `new_db_schema` switch.
 - X7: correct the remaining stale docs.
+- X8: on phones, the tab bar of the modern theme is wider than the screen, so the Timer tab is cut off. Found while testing F3; it was there before.
