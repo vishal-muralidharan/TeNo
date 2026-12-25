@@ -13,7 +13,7 @@ An item is ticked only when a test or an observed result proves it. The proof is
 | 4 | F4 | Completed reminders | Should | M | none | Done |
 | 5 | F7 | Undo delete | Should | M | none | Done |
 | 6 | F9 | Edit your name | Should | S | none | Done |
-| 7 | F5 | Prompt variables | Should | M | none | Not started |
+| 7 | F5 | Prompt variables | Should | M | none | Done |
 | 8 | F6 | Import and duplicate check | Should | L | none | Not started |
 | 9 | F8 | Terminal: open, find and prompts | Could | M | F1 | Not started |
 
@@ -86,14 +86,14 @@ Out of scope: automatic clean-up, statistics.
 
 Write `{{topic}}` in a prompt, and TeNo asks for the value when you copy it.
 
-- [ ] Prompts without variables still copy in one click.
-- [ ] Each variable is asked for once, even if repeated.
-- [ ] Values are inserted exactly as typed, including symbols and line breaks.
-- [ ] A blank value leaves the placeholder in place and says so.
-- [ ] "Copy as is" is available.
-- [ ] The editor lists the variables it finds. Malformed braces stay plain text.
-- [ ] Viewers of shared prompts can use it, and the saved prompt never changes.
-- [ ] A clipboard failure shows an error. It works in both apps.
+- [x] Prompts without variables still copy in one click.
+- [x] Each variable is asked for once, even if repeated.
+- [x] Values are inserted exactly as typed, including symbols and line breaks.
+- [x] A blank value leaves the placeholder in place and says so.
+- [x] "Copy as is" is available.
+- [x] The editor lists the variables it finds. Malformed braces stay plain text.
+- [x] Viewers of shared prompts can use it, and the saved prompt never changes.
+- [x] A clipboard failure shows an error. It works in both apps.
 
 Out of scope: remembered values, dropdowns, sending prompts to an AI.
 
