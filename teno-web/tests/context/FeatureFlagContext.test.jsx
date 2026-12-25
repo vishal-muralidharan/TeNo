@@ -9,38 +9,24 @@
  * • We reach into the mock via vi.mocked() to control what onSnapshot yields.
  * • A helper <Consumer> component reads the context and renders values to the
  *   DOM so assertions stay in userland (no internal state inspection).
- * • setFlag writes are tested by asserting that setDoc was called with the
- *   correct arguments, without ever touching real Firestore.
+ * • Writes belong to the admin page: see tests/admin/adminClient.test.js.
  */
 
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, act, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 
 import { FeatureFlagProvider, useFeatureFlags } from '../../src/FeatureFlagContext'
 import { DEFAULT_FEATURE_FLAGS } from '../../src/utils/featureFlags'
-import { onSnapshot, setDoc, doc } from 'firebase/firestore'
+import { onSnapshot } from 'firebase/firestore'
 
 // ── Test consumer ─────────────────────────────────────────────────────────────
 function FlagConsumer({ flagKey }) {
-  const { flags, isEnabled, setFlag } = useFeatureFlags()
+  const { flags, isEnabled } = useFeatureFlags()
   return (
     <div>
       <span data-testid="flag-value">{String(flags[flagKey])}</span>
       <span data-testid="is-enabled">{String(isEnabled(flagKey))}</span>
-      <button
-        data-testid="set-false"
-        onClick={() => setFlag(flagKey, false)}
-      >
-        disable
-      </button>
-      <button
-        data-testid="set-unknown"
-        onClick={() => setFlag('nonExistentKey', true)}
-      >
-        bad key
-      </button>
     </div>
   )
 }
@@ -176,6 +162,15 @@ describe('FeatureFlagProvider — snapshot merging', () => {
     )
   })
 
+  it('goes back to the default when a saved flag is removed', async () => {
+    const { fireSnapshot } = setupSnapshot()
+    renderWithProvider('cart')
+    fireSnapshot({ cart: false })
+    expect(screen.getByTestId('flag-value').textContent).toBe('false')
+    fireSnapshot({})
+    expect(screen.getByTestId('flag-value').textContent).toBe('true')
+  })
+
   it('ignores non-boolean values from Firestore', async () => {
     const { fireSnapshot } = setupSnapshot()
     renderWithProvider('links')
@@ -246,67 +241,7 @@ describe('FeatureFlagProvider — error handling', () => {
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 5. setFlag() — write path
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('useFeatureFlags().setFlag()', () => {
-  beforeEach(() => {
-    vi.mocked(onSnapshot).mockReturnValue(vi.fn())
-    vi.mocked(setDoc).mockResolvedValue(undefined)
-  })
-
-  it('calls setDoc with the correct flag key and value', async () => {
-    const user = userEvent.setup()
-    renderWithProvider('links')
-
-    await user.click(screen.getByTestId('set-false'))
-
-    await waitFor(() =>
-      expect(setDoc).toHaveBeenCalledWith(
-        expect.anything(),         // doc ref
-        { links: false },
-        { merge: true }
-      )
-    )
-  })
-
-  it('logs a console.warn and skips setDoc for unknown flag keys', async () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const user = userEvent.setup()
-    renderWithProvider('links')
-
-    await user.click(screen.getByTestId('set-unknown'))
-
-    expect(setDoc).not.toHaveBeenCalled()
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('[FeatureFlags] Unknown flag key: "nonExistentKey"')
-    )
-    warnSpy.mockRestore()
-  })
-
-  it('logs console.error and does not throw when setDoc rejects', async () => {
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    vi.mocked(setDoc).mockRejectedValue(new Error('network error'))
-    const user = userEvent.setup()
-    renderWithProvider('links')
-
-    // Should not throw
-    await expect(
-      user.click(screen.getByTestId('set-false'))
-    ).resolves.not.toThrow()
-
-    await waitFor(() =>
-      expect(consoleSpy).toHaveBeenCalledWith(
-        expect.stringContaining('[FeatureFlags]'),
-        expect.any(Error)
-      )
-    )
-    consoleSpy.mockRestore()
-  })
-})
-
-// ─────────────────────────────────────────────────────────────────────────────
-// 6. isEnabled() via context
+// 5. isEnabled() via context
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('useFeatureFlags().isEnabled()', () => {

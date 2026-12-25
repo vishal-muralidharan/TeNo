@@ -7,6 +7,7 @@ import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import SettingsPage from './pages/SettingsPage'
 import JoinSharedLabelPage from './pages/JoinSharedLabelPage'
+import SharingOffPage from './pages/SharingOffPage'
 import { setupTypingCaret } from '../sm/typingCaret'
 import { useTheme } from './ThemeContext'
 import { useFeatureFlags } from './FeatureFlagContext'
@@ -295,7 +296,7 @@ function App() {
     uid: user?.uid,
     reminders,
     words: ui.due.alert,
-    enabled: isEnabled('reminders'),
+    enabled: isEnabled('reminders') && isEnabled('reminderAlerts'),
   })
 
   const alerts = [finished && {
@@ -375,7 +376,7 @@ function App() {
                   )
                 }
               />
-              <Route path="/join/:token" element={<JoinSharedLabelPage />} />
+              <Route path="/join/:token" element={isEnabled('shared') ? <JoinSharedLabelPage /> : <SharingOffPage />} />
               <Route path="/dpdp" element={user ? <DPDPPage currentUser={user} onSignOut={handleLogout} /> : <Navigate to="/login" replace />} />
               <Route path="/privacy" element={<PrivacyPage currentUser={user} onSignOut={handleLogout} />} />
               <Route path="/terms" element={<TermsPage currentUser={user} onSignOut={handleLogout} />} />

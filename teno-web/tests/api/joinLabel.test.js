@@ -147,6 +147,21 @@ describe('api/joinLabel', () => {
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ error: 'Invalid request' }))
   })
 
+  it('returns 403 and adds nobody while sharing is switched off', async () => {
+    const { mockDb, mockBatch } = setupFirestoreMock()
+    const collection = mockDb.collection
+    mockDb.collection = vi.fn((path) => path === 'system_config'
+      ? { doc: () => ({ get: async () => ({ data: () => ({ shared: false }) }) }) }
+      : collection(path))
+    vi.mocked(getAuth().verifyIdToken).mockResolvedValue({ uid: 'user-uid', name: 'N', email: 'e@example.com' })
+    const { req, res } = buildHttpMocks({ req: { body: { inviteToken: 'abc', idToken: 'good' } } })
+
+    await handler(req, res)
+
+    expect(res.status).toHaveBeenCalledWith(403)
+    expect(mockBatch.update).not.toHaveBeenCalled()
+  })
+
   it('returns 401 if auth token verification fails', async () => {
     const { req, res } = buildHttpMocks({
       req: { body: { inviteToken: 'abc', idToken: 'bad-token' } },

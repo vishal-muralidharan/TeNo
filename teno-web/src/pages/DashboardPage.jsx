@@ -69,6 +69,11 @@ export default function DashboardPage({
     }
   }, [location.state, tabs, activeTab, setActiveTab, navigate, location.pathname])
 
+  // A feature that is switched off takes its tab away, so the open tab may be gone
+  useEffect(() => {
+    if (tabs.length > 0 && activeTab >= tabs.length) setActiveTab(0)
+  }, [activeTab, tabs.length, setActiveTab])
+
   useEffect(() => {
     let focusTimer
     const focusApp = () => {
@@ -102,7 +107,7 @@ export default function DashboardPage({
       if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA' || event.target.tagName === 'SELECT') return
       if (event.target.isContentEditable === true) return
 
-      if (event.key.toLowerCase() === 's') {
+      if (event.key.toLowerCase() === 's' && tabs.length > 0) {
         const nextIndex = (activeTab + 1) % tabs.length
         setActiveTab(nextIndex)
       }

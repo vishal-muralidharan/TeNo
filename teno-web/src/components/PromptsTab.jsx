@@ -7,6 +7,7 @@ import PromptCard from './PromptCard'
 import PromptEditorModal from './PromptEditorModal'
 import ConfirmModal from './ConfirmModal'
 import ShareModal from './ShareModal'
+import { useFeatureFlags } from '../FeatureFlagContext'
 import { getPromptCurrentContent } from '../lib/db'
 import { canWriteItem, isViewOnly, labelFor, moveTarget, unattachedItems } from '../lib/itemLabels'
 import { canRestore, offerUndo } from '../lib/undo'
@@ -15,6 +16,7 @@ import { db } from '../firebase'
 
 export default function PromptsTab({ user, dbApi }) {
   const { styleMode } = useTheme()
+  const { isEnabled } = useFeatureFlags()
   const ui = getUiConfig(styleMode)
   const isModern = styleMode === 'modern'
 
@@ -283,7 +285,7 @@ export default function PromptsTab({ user, dbApi }) {
                   )}
 
                   {/* Share button */}
-                  {hasLabel && (
+                  {isEnabled('shared') && hasLabel && (
                     <button
                       type="button"
                       className="icon-btn share-trigger"
@@ -370,7 +372,7 @@ export default function PromptsTab({ user, dbApi }) {
       )}
 
       {/* Share Modal */}
-      {shareModalTarget && (
+      {isEnabled('shared') && shareModalTarget && (
         <ShareModal
           label={labels.find((l) => l.id === shareModalTarget.id) || shareModalTarget}
           beforeEnable={alignPrompts}

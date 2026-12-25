@@ -3,6 +3,7 @@ import { isNonEmptyString } from './_lib/validate.js';
 import { isLimited, recordFailure } from './_lib/rateLimit.js';
 import { getRequestId, logEvent } from './_lib/log.js';
 import { getBearerToken } from './_lib/auth.js';
+import { isFlagOn } from './_lib/flags.js';
 
 /**
  * POST /api/joinLabel
@@ -18,6 +19,7 @@ import { getBearerToken } from './_lib/auth.js';
  *       across `links`, `cart_items`, and `reminders` root collections.
  * 4. Returns { success, status, labelId, labelName, type } so the frontend
  *    can redirect the user to the correct tab (links | cart | reminders).
+ * 403 while the `shared` feature flag is off.
  * 429 after 10 failed invite lookups in 15 minutes (counted in rate_limits/{uid}).
  */
 export default async function handler(req, res) {
@@ -55,6 +57,9 @@ export default async function handler(req, res) {
 
   try {
     uid = decodedToken.uid;
+    if (!(await isFlagOn(db, 'shared'))) {
+      return res.status(403).json({ error: 'Sharing is off for now', requestId });
+    }
     if (await isLimited(db, uid, { limit: 10, windowMs: 900000 })) {
       res.setHeader('Retry-After', 900);
       return res.status(429).json({ error: 'Too many attempts', requestId });

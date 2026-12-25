@@ -9,7 +9,7 @@
  */
 
 import { describe, it, expect } from 'vitest'
-import { DEFAULT_FEATURE_FLAGS, isEnabled } from '../../src/utils/featureFlags'
+import { DEFAULT_FEATURE_FLAGS, isEnabled, resolveFlags } from '../../src/utils/featureFlags'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 1. DEFAULT_FEATURE_FLAGS — registry integrity
@@ -20,6 +20,7 @@ describe('DEFAULT_FEATURE_FLAGS', () => {
     'links', 'cart', 'reminders', 'prompts', 'timer', 'shared',
     'terminal', 'modernTheme',
     'settings', 'clickStats', 'changePassword',
+    'reminderAlerts', 'importData', 'signup',
   ]
 
   it('exports a plain object', () => {
@@ -28,7 +29,7 @@ describe('DEFAULT_FEATURE_FLAGS', () => {
     expect(Array.isArray(DEFAULT_FEATURE_FLAGS)).toBe(false)
   })
 
-  it('contains exactly the expected 12 keys', () => {
+  it('contains exactly the expected 15 keys', () => {
     const allKeys = [...EXPECTED_KEYS, 'new_db_schema']
     const keys = Object.keys(DEFAULT_FEATURE_FLAGS)
     expect(keys).toHaveLength(allKeys.length)
@@ -47,6 +48,16 @@ describe('DEFAULT_FEATURE_FLAGS', () => {
     for (const value of Object.values(DEFAULT_FEATURE_FLAGS)) {
       expect(typeof value).toBe('boolean')
     }
+  })
+})
+
+describe('resolveFlags(saved)', () => {
+  it('gives the defaults when nothing is saved', () => {
+    for (const saved of [null, undefined, {}]) expect(resolveFlags(saved)).toEqual(DEFAULT_FEATURE_FLAGS)
+  })
+
+  it('takes only known keys with true or false', () => {
+    expect(resolveFlags({ cart: false, links: 'no', timer: 0, unknown: false })).toEqual({ ...DEFAULT_FEATURE_FLAGS, cart: false })
   })
 })
 

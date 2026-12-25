@@ -187,14 +187,6 @@ export const getUiConfig = (styleMode) => {
       },
     },
 
-    // ── Database layout switch (admin) ───────────────────────────────────────
-    schemaSwitch: {
-      label:   t('flag_schema_label',   styleMode),
-      message: t('flag_schema_message', styleMode),
-      confirm: t('flag_schema_confirm', styleMode),
-      cancel:  t('flag_schema_cancel',  styleMode),
-    },
-
     // ── Prompt variables ─────────────────────────────────────────────────────
     variables: {
       title:      t('variables_title',  styleMode),
