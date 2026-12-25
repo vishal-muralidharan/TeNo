@@ -55,7 +55,7 @@ A minimalist, high-efficiency task manager.
   - An optional due date, typed or set with a quick pick, in the time zone of the device. An empty time means 09:00. Overdue and due-today reminders say so in words.
   - A sound, a message and an optional browser notification when a reminder is due. Each due time alerts once per device, and reminders that are due together give one message. Alerts only work while TeNo is open.
   - One click completes a reminder (`completedAt`) and moves it to a collapsed list, where it can be restored or deleted for good. Active lists, counts, alerts and terminal commands leave completed reminders out through `lib/reminders.js`.
-  - Sharing is not offered for reminders at present.
+  - A label can be shared, as in the other lists. See [collaboration and sharing](collaboration-and-sharing.md).
 - **UI Components**: Rendered by `<Reminders />`, `<DueDateField />` and `<CompletedReminders />`. Dates are read in `lib/dueDate.js`, and alerts run in `lib/useReminderAlerts.js`, which remembers them in `localStorage` (`teno_reminder_alerts`).
 
 ## 4. Timer

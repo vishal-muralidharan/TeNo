@@ -197,10 +197,29 @@ Also fixed: in the modern theme, cards stayed out of place after a delete or a r
 Data: two optional fields, `price` and `boughtAt`. Nothing is migrated and the rules stay the same. To roll back, revert the pull request: older code ignores both fields and shows bought items in the cart again.
 Out of scope: a total, currencies, price tracking.
 
-## Approved, not started
+## U2. Sharing for links, cart and reminders
 
-- U2: sharing for links, cart and reminders.
-- U4: legal contact details. Needs the real values from the owner.
+Status: Done.
+
+- [x] A label in links, cart or reminders can be shared from the web app, and older items filed under it are included.
+- [x] Someone who opens the invite link sees the items next to their own.
+- [x] An editor adds, changes and deletes items, and everyone sees it.
+- [x] A viewer sees the items, and gets no controls or accepted writes.
+- [x] Moving an item into or out of a shared label keeps its fields. Private items stay private.
+- [x] Someone who is removed loses access. A stranger never has it.
+- [x] Undo puts an own item back in the label, or makes it private when the label is gone.
+- [x] Renaming works for the owner. A label that others use cannot be deleted from the list.
+- [x] The extension shows shared items and follows the roles.
+- [x] Works with `new_db_schema` on and off, at phone and desktop size, in both themes.
+
+Also fixed: the share dialog was unreadable in the modern light theme, its switch and the share button were white on white in light themes, and the invite link was shown in lowercase in the minimal theme although its code is case-sensitive.
+Data: no new fields, rules or indexes. Items in a shared label move to the root collections, where shared prompts already are. To roll back, set `SHARING_SECTIONS` to `['prompts']`: the share buttons go away and shared items keep working. A full revert loses nothing, but the older code does not show items that were moved.
+Known limits: an editor cannot undo deleting someone else's item. A removed member loses the items they added. Extension builds from before this change do not show shared items.
+Out of scope: sharing from the extension, a personal star or order inside a shared label.
+
+## U4. Legal contact details
+
+Status: Blocked. `LEGAL_CONTACTS` in `teno-web/src/lib/legal.js` needs six real values from the owner: the grievance officer's name, designation and email, a privacy email, a support email and the jurisdiction. Until then the pages show a visible placeholder in each place.
 
 ## Later
 

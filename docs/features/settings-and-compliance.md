@@ -15,7 +15,7 @@ Users have the right to access the data they have stored in TeNo.
 - **How it works**:
   - `readImport()` in `teno-web/src/lib/importData.js` keeps known fields only, accepts http and https links only, and shortens text to the limits in `firestore.rules`.
   - `planImport()` compares the file with the saved data on the server. The preview shows new, duplicate and skipped counts before anything is saved. Links count as duplicates by address (`lib/urlKey.js`), reminders by text, label, due time and whether they are done, prompts by title and content.
-  - `importItems()` in `lib/db.js` saves in batches of 450. Everything is saved as private; shared labels and their members are not restored.
+  - `importItems()` in `lib/db.js` saves in batches of 450. Shared items in an export are read too. Everything is saved as private; shared labels and their members are not restored.
 
 ## Server-Side Account Deletion
 To ensure data is fully scrubbed from the system upon request, account deletion is handled via a secure backend process.
