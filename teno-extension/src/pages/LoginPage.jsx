@@ -26,12 +26,13 @@ function getAuthErrorMessage(error) {
   return error.message || 'Authentication failed.'
 }
 
-export default function LoginPage({ user, loadingAuth }) {
+export default function LoginPage({ user, loadingAuth, canRegister = true }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [isRegistering, setIsRegistering] = useState(false)
+  const [wantsToRegister, setIsRegistering] = useState(false)
+  const isRegistering = canRegister && wantsToRegister // the flag can change while the form is open
   const [isResettingPassword, setIsResettingPassword] = useState(false)
   const [authError, setAuthError] = useState('')
   const [authStatus, setAuthStatus] = useState('')
@@ -237,7 +238,7 @@ export default function LoginPage({ user, loadingAuth }) {
               <button type="submit" style={{ width: '100%', padding: '0.75rem', background: '#2ba84a', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '1rem', fontFamily: 'inherit', fontWeight: '500' }}>
                 {isRegistering ? 'Create Account' : 'Log in'}
               </button>
-              <p
+              {canRegister && <p
                 onClick={() => {
                   setIsRegistering(!isRegistering)
                   setAuthError('')
@@ -248,7 +249,7 @@ export default function LoginPage({ user, loadingAuth }) {
                 style={{ textAlign: 'center', fontSize: '0.95rem', color: '#aaa', cursor: 'pointer', marginTop: '1rem', textDecoration: 'underline', marginBottom: '0' }}
               >
                 {isRegistering ? 'Already have an account? Log in' : 'Need an account? Register'}
-              </p>
+              </p>}
             </div>
           </form>
         )}

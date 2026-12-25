@@ -9,6 +9,7 @@ import {
 import { auth, db } from '../firebase'
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
 import { useTheme } from '../ThemeContext'
+import { useFeatureFlags } from '../FeatureFlagContext'
 import { getUiConfig } from '../utils/uiConfig'
 import { termsConsentFields } from '../lib/legal'
 import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../lib/password'
@@ -39,7 +40,10 @@ export default function LoginPage({ user, loadingAuth }) {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [agreedToTerms, setAgreedToTerms] = useState(false)
-  const [isRegistering, setIsRegistering] = useState(false)
+  const { isEnabled } = useFeatureFlags()
+  const canRegister = isEnabled('signup')
+  const [wantsToRegister, setIsRegistering] = useState(false)
+  const isRegistering = canRegister && wantsToRegister // the flag can change while the form is open
   const [isResettingPassword, setIsResettingPassword] = useState(false)
   const [authError, setAuthError] = useState('')
   const [authStatus, setAuthStatus] = useState('')
@@ -286,7 +290,7 @@ export default function LoginPage({ user, loadingAuth }) {
               <button type="submit" className="btn-primary" style={{ width: '100%', padding: '0.75rem', fontSize: '1rem', fontFamily: 'inherit', fontWeight: '500' }}>
                 {isRegistering ? 'Create Account' : 'Log in'}
               </button>
-              <p
+              {canRegister && <p
                 onClick={() => {
                   setIsRegistering(!isRegistering)
                   setAuthError('')
@@ -297,7 +301,7 @@ export default function LoginPage({ user, loadingAuth }) {
                 style={{ textAlign: 'center', fontSize: '0.95rem', color: 'var(--text-muted)', cursor: 'pointer', marginTop: '1rem', textDecoration: 'underline', marginBottom: '0' }}
               >
                 {isRegistering ? 'Already have an account? Log in' : 'Need an account? Register'}
-              </p>
+              </p>}
             </div>
           </form>
         )}

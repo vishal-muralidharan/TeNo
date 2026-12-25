@@ -48,7 +48,6 @@ In `teno-web/.env.local`:
 - `VITE_FIREBASE_MESSAGING_SENDER_ID`
 - `VITE_FIREBASE_APP_ID`
 - `VITE_FIREBASE_MEASUREMENT_ID`
-- `VITE_ADMIN_UID`
 - `FIREBASE_SERVICE_ACCOUNT`
 
 In `teno-extension/.env`:
@@ -147,9 +146,22 @@ The web application deploys to Vercel.
 
 The serverless API endpoints are documented in [docs/api.md](docs/api.md).
 
+## Feature flags
+
+Every feature can be switched on or off for everyone, without a deploy. The web app and the extension both follow the flags.
+
+- **Change a flag:** open `/admin/login` and sign in with an admin account. This sign in is separate from TeNo and ends when the tab closes.
+- **Add a flag:** add 1 entry to `teno-web/src/utils/featureFlags.js`, then check it with `isEnabled('yourKey')` where the feature is shown. The admin page lists it by itself. A test fails when a flag is never checked.
+- **Defaults:** when a flag was never saved, or Firestore cannot be reached, the default in that file counts.
+- **What stays:** a flag hides a feature and keeps its data. Sign in, sign out, the legal pages, data export and account deletion have no flag.
+
+The flags are saved in `system_config/feature_flags`. Deploy the rules when they change: `cd teno-web && npx firebase deploy --config ../firebase.json --only firestore:rules`.
+
+To try flags without changing them for real people, start the emulators with a project id that starts with `demo-`, and run `npm run dev` with `VITE_USE_EMULATORS=true` and the same `VITE_FIREBASE_PROJECT_ID`.
+
 ## Admin claim
 
-Feature flag writes need the `admin` custom claim. The admin panel shows for the uid in `VITE_ADMIN_UID`, but the claim is not set automatically. Grant it with the script in `teno-web/scripts/set-admin-claim.js`.
+The admin page and the Firestore rules both check the `admin` custom claim. It is not set automatically. Grant it with the script in `teno-web/scripts/set-admin-claim.js`.
 
 Check the uid first with a dry run. It changes nothing and needs no credentials:
 
@@ -165,7 +177,7 @@ cd teno-web && FIREBASE_SERVICE_ACCOUNT="$(cat serviceAccount.json)" node script
 
 Never commit the service account key file. Keep it out of the repo.
 
-The user must sign out and sign in again before the claim takes effect.
+The claim takes effect at the next sign in at `/admin/login`.
 
 ## Author and License
 

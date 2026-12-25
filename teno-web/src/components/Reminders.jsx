@@ -4,6 +4,7 @@ import { Edit2, ChevronUp, ChevronDown, Copy, UserPlus } from 'lucide-react';
 import { useTheme } from '../ThemeContext';
 import { getUiConfig } from '../utils/uiConfig';
 import ShareModal from './ShareModal';
+import { useFeatureFlags } from '../FeatureFlagContext';
 import { canShareSection } from '../lib/sharing';
 
 import { matchesReminder, statusAfter } from '../lib/search';
@@ -19,6 +20,7 @@ import { useNow } from '../lib/useNow';
 
 export default function Reminders({ user, dbApi, isActive = true }) {
   const { styleMode } = useTheme();
+  const { isEnabled } = useFeatureFlags();
   const ui = getUiConfig(styleMode);
   const isModern = styleMode === 'modern';
   const [text, setText] = useState('');
@@ -280,7 +282,7 @@ export default function Reminders({ user, dbApi, isActive = true }) {
             )}
 
             {/* Share button (only for named sections, not ungrouped) */}
-            {section.label && canShareSection("reminders") && (
+            {isEnabled('shared') && section.label && canShareSection("reminders") && (
               <button
                 className="icon-btn share-trigger"
                 title={ui.share.btn}
@@ -419,7 +421,7 @@ export default function Reminders({ user, dbApi, isActive = true }) {
       )}
 
       {/* Share Modal */}
-      {sharing.shareTarget && user && (
+      {isEnabled('shared') && sharing.shareTarget && user && (
         <ShareModal
           label={sharing.shareTarget}
           beforeEnable={sharing.alignItems}

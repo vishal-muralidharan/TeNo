@@ -4,6 +4,7 @@ import { ExternalLink, MoreVertical, Trash2, Globe, Star, Edit2, ChevronUp, Chev
 import { useTheme } from '../ThemeContext';
 import { getUiConfig } from '../utils/uiConfig';
 import ShareModal from './ShareModal';
+import { useFeatureFlags } from '../FeatureFlagContext';
 import { canShareSection } from '../lib/sharing';
 import { isSafeHttpUrl } from '../lib/url';
 import { getSortKey, toMs } from '../lib/linkOrder';
@@ -19,6 +20,7 @@ import { doc, getDoc, serverTimestamp } from 'firebase/firestore';
 
 export default function LinkStorer({ collectionName = 'saved_links', title = 'Saved Links', isActive = true, user, dbApi, openFormSignal, terminalVisible = false, terminalHeight = 0, onLinkOpen }) {
   const { styleMode } = useTheme();
+  const { isEnabled } = useFeatureFlags();
   const ui = getUiConfig(styleMode);
   const words = ui.bought;
   const [url, setUrl] = useState('');
@@ -1206,7 +1208,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                   )}
 
                   {/* Share button */}
-                  {canShareSection(shareSectionType) && (
+                  {isEnabled('shared') && canShareSection(shareSectionType) && (
                   <button
                     className="icon-btn share-trigger"
                     title={ui.share.btn}
@@ -1380,7 +1382,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       )}
 
       {/* Share Modal — mounts when user clicks share on a section header */}
-      {sharing.shareTarget && user && (
+      {isEnabled('shared') && sharing.shareTarget && user && (
         <ShareModal
           label={sharing.shareTarget}
           beforeEnable={sharing.alignItems}

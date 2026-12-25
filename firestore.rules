@@ -149,9 +149,14 @@ service cloud.firestore {
     }
 
     // ─── SYSTEM PATHS ────────────────────────────────────────────────────────
+    // Feature flags. Everyone reads them, also before sign in. Only an admin changes them, and only to true or
+    // false. The names are not listed here, so a new flag needs no new rules. The app ignores names it does not know.
     match /system_config/feature_flags {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create, update: if isAdmin()
+                            && request.resource.data.values().hasOnly([true, false])
+                            && request.resource.data.size() <= 100;
+      allow delete: if false;
     }
 
     // Quota and admin fields on the profile document. Clients may never set

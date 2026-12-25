@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { BrowserRouter, HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
 import { doc, onSnapshot, setDoc, updateDoc, increment, serverTimestamp } from 'firebase/firestore'
@@ -19,6 +19,7 @@ import { isPopup } from './browserTab'
 import { setupTypingCaret } from '../sm/typingCaret'
 import AlertBanner from '../../teno-web/src/components/AlertBanner'
 import { getUiConfig } from '../../teno-web/src/utils/uiConfig'
+import { DEFAULT_FEATURE_FLAGS, isEnabled as isFlagEnabled, resolveFlags } from '../../teno-web/src/utils/featureFlags'
 
 const TAB_INDEX = {
   links: 0,
@@ -46,7 +47,8 @@ function App() {
   const [reminders, setReminders] = useState([])
   const [prompts, setPrompts] = useState([]) // `content` is the text of the current version
   const [favoritesRowCount, setFavoritesRowCount] = useState(2)
-  const [flags, setFlags] = useState({})
+  const [flags, setFlags] = useState(DEFAULT_FEATURE_FLAGS)
+  const isEnabled = useCallback((key) => isFlagEnabled(flags, key), [flags])
 
   const isNewSchema = flags.new_db_schema === true
   const dbApi = React.useMemo(() => getDb(user?.uid, isNewSchema), [user?.uid, isNewSchema])
@@ -85,7 +87,9 @@ function App() {
     const flagsRef = doc(db, 'system_config', 'feature_flags')
 
     const unsubFlags = onSnapshot(flagsRef, (snapshot) => {
-      setFlags({ new_db_schema: snapshot.data()?.new_db_schema === true })
+      setFlags(resolveFlags(snapshot.data()))
+    }, (error) => {
+      console.error('[FeatureFlags] Firestore listener error:', error)
     })
 
     return unsubFlags
@@ -100,39 +104,41 @@ function App() {
       return undefined
     }
 
-    const unsubLinks = dbApi.subscribeLinks((snapshot) => {
+    const unsubLinks = isEnabled('links') ? dbApi.subscribeLinks((snapshot) => {
       const data = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
       setSavedLinks(sortLinks(data))
-    })
+    }) : null
 
-    const unsubCart = dbApi.subscribeCart((snapshot) => {
+    const unsubCart = isEnabled('cart') ? dbApi.subscribeCart((snapshot) => {
       const data = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
       setCartItems(sortCartItems(itemsToBuy(data)))
-    })
+    }) : null
 
-    const unsubReminders = dbApi.subscribeReminders((snapshot) => {
+    const unsubReminders = isEnabled('reminders') ? dbApi.subscribeReminders((snapshot) => {
       const data = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
       setReminders(inTabOrder(activeReminders(data)))
-    })
+    }) : null
 
-    const unsubPrompts = dbApi.subscribePrompts((snapshot) => {
+    const unsubPrompts = isEnabled('prompts') ? dbApi.subscribePrompts((snapshot) => {
       const data = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
       setPrompts(data
         .map((prompt) => ({ ...prompt, content: getPromptCurrentContent(prompt) }))
         .sort((a, b) => normalizeText(a.title).localeCompare(normalizeText(b.title))))
-    })
+    }) : null
 
     return () => {
-      unsubLinks()
-      unsubCart()
-      unsubReminders()
-      unsubPrompts()
+      if (unsubLinks) unsubLinks()
+      if (unsubCart) unsubCart()
+      if (unsubReminders) unsubReminders()
+      if (unsubPrompts) unsubPrompts()
     }
-  }, [dbApi])
+  }, [dbApi, isEnabled])
 
+  const timerTabIndex = Object.keys(TAB_INDEX).filter((id) => isEnabled(id)).indexOf('timer')
   const { timerApi, finished, dismissFinished } = useTimer({
     uid: user?.uid,
-    fastTick: terminalVisible || activeTab === TAB_INDEX.timer,
+    enabled: isEnabled('timer'),
+    fastTick: terminalVisible || activeTab === timerTabIndex,
   })
 
   const handleLogout = async () => {
@@ -258,6 +264,7 @@ function App() {
     uid: user?.uid,
     reminders,
     words: ui.due.alert,
+    enabled: isEnabled('reminders') && isEnabled('reminderAlerts'),
   })
 
   const alerts = [finished && {
@@ -277,7 +284,7 @@ function App() {
       <Router>
         <Routes>
           <Route path="/" element={<Navigate to={user ? '/app' : '/login'} replace />} />
-          <Route path="/login" element={<LoginPage user={user} loadingAuth={loadingAuth} />} />
+          <Route path="/login" element={<LoginPage user={user} loadingAuth={loadingAuth} canRegister={isEnabled('signup')} />} />
           <Route
             path="/app"
             element={
@@ -306,6 +313,7 @@ function App() {
                   recordLinkOpen={recordLinkOpen}
                   dbApi={dbApi}
                   timerApi={timerApi}
+                  isEnabled={isEnabled}
                 />
               ) : (
                 <Navigate to="/login" replace />
