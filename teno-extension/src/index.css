@@ -533,6 +533,68 @@ button.danger:hover {
   text-transform: lowercase;
 }
 
+/* Prompt variables */
+.custom-modal.variables-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(420px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  text-align: left;
+}
+
+/* A tall dialog would leave the screen if it moved up for the terminal */
+.terminal-open .custom-modal.variables-modal {
+  transform: none;
+}
+
+.variables-modal h3 {
+  overflow-wrap: anywhere;
+}
+
+.variables-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.variables-field textarea {
+  width: 100%;
+  padding: 8px;
+  background: transparent;
+  color: var(--color-text-main);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 16px;
+  text-transform: none;
+  resize: vertical;
+}
+
+.variables-field label,
+.variables-note {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+
+.variables-error {
+  color: var(--color-danger);
+  font-size: 0.85rem;
+}
+
+.variables-modal .modal-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.variables-modal .modal-actions button {
+  min-height: 44px;
+}
+
 /* Undo message after a delete. It sits above the terminal bar. */
 .undo-region {
   position: fixed;
