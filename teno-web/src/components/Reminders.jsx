@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Edit2, ChevronUp, ChevronDown, Copy, UserPlus } from 'lucide-react';
 import { useTheme } from '../ThemeContext';
@@ -8,13 +8,20 @@ import { canShareSection } from '../lib/sharing';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 
-export default function Reminders({ user, dbApi }) {
+import { matchesReminder, statusAfter } from '../lib/search';
+import ListSearch from './ListSearch';
+import ListStatus from './ListStatus';
+
+export default function Reminders({ user, dbApi, isActive = true }) {
   const { styleMode } = useTheme();
   const ui = getUiConfig(styleMode);
   const isModern = styleMode === 'modern';
   const [text, setText] = useState('');
   const [label, setLabel] = useState('');
   const [reminders, setReminders] = useState([]);
+  const [loadStatus, setLoadStatus] = useState('loading');
+  const [search, setSearch] = useState('');
+  const textInputRef = useRef(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [reminderError, setReminderError] = useState('');
 
@@ -29,6 +36,7 @@ export default function Reminders({ user, dbApi }) {
 
   useEffect(() => {
     if (!user || !dbApi) return;
+    setLoadStatus('loading');
     const unsub = dbApi.subscribeReminders((snapshot) => {
       const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       
@@ -38,7 +46,8 @@ export default function Reminders({ user, dbApi }) {
         return timeA - timeB; 
       });
       setReminders(data);
-    });
+      setLoadStatus((previous) => statusAfter(snapshot, previous));
+    }, () => setLoadStatus('error'));
     return unsub;
   }, [user, dbApi]);
 
@@ -74,6 +83,7 @@ export default function Reminders({ user, dbApi }) {
 
       setText('');
       setLabel('');
+      setSearch(''); // the new reminder may not match
     } catch (err) {
       setReminderError('could not save, try again.');
     } finally {
@@ -130,7 +140,10 @@ export default function Reminders({ user, dbApi }) {
     }
   };
 
-  const groupedReminders = reminders.reduce((groups, reminder) => {
+  const isSearching = search.trim() !== '';
+  const shownReminders = isSearching ? reminders.filter((reminder) => matchesReminder(search, reminder)) : reminders;
+
+  const groupedReminders = shownReminders.reduce((groups, reminder) => {
     const labelKey = reminder.label ? reminder.label.trim().toLowerCase() : '';
     const sectionKey = labelKey || 'ungrouped';
 
@@ -190,6 +203,7 @@ export default function Reminders({ user, dbApi }) {
       <form className="input-group" onSubmit={handleSubmit}>
         <div className="typing-caret-field" data-empty={!text}>
           <input
+            ref={textInputRef}
             type="text"
             placeholder="Add new reminder here"
             value={text}
@@ -209,6 +223,10 @@ export default function Reminders({ user, dbApi }) {
       {reminderError && <p role="alert">{reminderError}</p>}
 
       <h2 className="tab-title">{ui.tabs.reminders}</h2>
+
+      {reminders.length > 0 && <ListSearch value={search} onChange={setSearch} isActive={isActive} styleMode={styleMode} name="reminders" />}
+      {reminders.length === 0 && <ListStatus kind={loadStatus === 'ready' ? 'empty' : loadStatus} onAction={() => textInputRef.current?.focus()} styleMode={styleMode} />}
+      {reminders.length > 0 && shownReminders.length === 0 && <ListStatus kind="noMatches" styleMode={styleMode} />}
 
       {reminderSections.map((section) => (
         <section key={section.key} className="section-block">
@@ -279,8 +297,8 @@ export default function Reminders({ user, dbApi }) {
               const globalIndex = findReminderPosition(r.id);
               const prevEntry = globalIndex > 0 ? flattenedReminders[globalIndex - 1] : null;
               const nextEntry = globalIndex < flattenedReminders.length - 1 ? flattenedReminders[globalIndex + 1] : null;
-              const canMoveUp = globalIndex > 0 && prevEntry && prevEntry.sectionKey === section.key;
-              const canMoveDown = globalIndex < flattenedReminders.length - 1 && nextEntry && nextEntry.sectionKey === section.key;
+              const canMoveUp = !isSearching && globalIndex > 0 && prevEntry && prevEntry.sectionKey === section.key;
+              const canMoveDown = !isSearching && globalIndex < flattenedReminders.length - 1 && nextEntry && nextEntry.sectionKey === section.key;
 
               return (
                 <div key={r.id} className="list-item reminder-item">

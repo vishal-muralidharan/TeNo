@@ -300,6 +300,36 @@ export const themeTranslations = {
     modern: 'Countdown finished at {time}, while TeNo was closed.',
   },
 
+  // ── Lists ─────────────────────────────────────────────────────────────────
+  list_search: {
+    minimal: 'search... ( / )',
+    modern: 'Search... ( / )',
+  },
+  list_clear: {
+    minimal: '[ clear ]',
+    modern: 'Clear',
+  },
+  list_loading: {
+    minimal: '$_ loading...',
+    modern: 'Loading...',
+  },
+  list_error: {
+    minimal: '$_ could not load. check your connection and reload the page.',
+    modern: 'Could not load. Check your connection and reload the page.',
+  },
+  list_empty: {
+    minimal: '$_ nothing saved yet.',
+    modern: 'Nothing saved yet.',
+  },
+  list_no_matches: {
+    minimal: '$_ no matches.',
+    modern: 'No matches.',
+  },
+  list_add_first: {
+    minimal: '[ + add_first ]',
+    modern: 'Add your first one',
+  },
+
   // ── Form placeholders ─────────────────────────────────────────────────────
   placeholder_search: {
     minimal: 'search...',

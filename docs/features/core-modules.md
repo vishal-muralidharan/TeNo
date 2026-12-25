@@ -2,6 +2,13 @@
 
 TeNo is divided into five primary functional modules, each represented by a dedicated tab in the application.
 
+## Search in Links, Cart and Reminders
+- A search box filters the list as you type. Links and cart items match on nickname, URLs, label and description. Reminders match on text and label.
+- `/` focuses the box, `Esc` clears it, and `Enter` leaves it. The keys `1` to `9` then open the results in the order shown.
+- Reordering is off while a search is active. Renaming or deleting a label still applies to all its items, also the ones the search hides.
+- An empty list says why: loading, could not load, nothing saved yet, or no matches.
+- **UI Components**: `<ListSearch />` and `<ListStatus />`, used by both apps. The matching is in `lib/search.js`.
+
 ## 1. Links (Bookmarks)
 The Links module acts as a high-speed bookmark manager.
 - **Data Structure**: Stores a URL, optional alternative URL (`altUrl`), Domain, Nickname, and Label. 
