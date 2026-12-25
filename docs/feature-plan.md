@@ -8,7 +8,7 @@ An item is ticked only when a test or an observed result proves it. The proof is
 | Step | ID | Feature | Priority | Size | Depends on | Status |
 |---|---|---|---|---|---|---|
 | 1 | F2 | Timer that alerts and survives a reload | Must | M | none | Done |
-| 2 | F1 | Search on every list | Must | M | none | Not started |
+| 2 | F1 | Search on every list | Must | M | none | Done |
 | 3 | F3 | Reminder due dates and alerts | Must | L | F2 | Not started |
 | 4 | F4 | Completed reminders | Should | M | none | Not started |
 | 5 | F7 | Undo delete | Should | M | none | Not started |
@@ -28,13 +28,13 @@ An item is ticked only when a test or an observed result proves it. The proof is
 
 A search box on Links, Cart and Reminders that filters as you type, in both apps.
 
-- [ ] Links and Cart match nickname, URL, label and description, ignoring case.
-- [ ] Reminders match text and label.
-- [ ] `/` focuses search, but not while typing in a field or with a dialog open.
-- [ ] Esc clears the search.
-- [ ] Keys 1 to 9 open the filtered results in the order shown.
-- [ ] Reordering is off while filtering, so hidden items keep their place.
-- [ ] "No matches", "nothing saved yet", "loading" and "could not load" are four different messages.
+- [x] Links and Cart match nickname, URL, label and description, ignoring case.
+- [x] Reminders match text and label.
+- [x] `/` focuses search, but not while typing in a field or with a dialog open.
+- [x] Esc clears the search.
+- [x] Keys 1 to 9 open the filtered results in the order shown.
+- [x] Reordering is off while filtering, so hidden items keep their place.
+- [x] "No matches", "nothing saved yet", "loading" and "could not load" are four different messages.
 
 Out of scope: one search across all tabs, fuzzy matching.
 
