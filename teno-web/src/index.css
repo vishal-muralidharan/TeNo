@@ -602,7 +602,7 @@ textarea.meta-input {
 }
 
 .collapsible-form.open {
-  max-height: 400px;
+  max-height: 600px;
   /* enough to expand form */
 }
 
@@ -1156,6 +1156,12 @@ input[type="text"].list-search-input:focus {
   line-height: 1.25;
   max-height: none;
   word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.item-price {
+  font-size: 0.9rem;
+  color: var(--color-text-main);
   overflow-wrap: anywhere;
 }
 

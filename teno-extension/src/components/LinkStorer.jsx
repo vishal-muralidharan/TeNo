@@ -2,10 +2,13 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { createPortal } from 'react-dom';
 import { db } from '../firebase';
 import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, deleteDoc, doc, updateDoc, where, setDoc } from 'firebase/firestore';
-import { ExternalLink, MoreVertical, Trash2, Globe, Star, Edit2, ChevronUp, ChevronDown, Copy } from 'lucide-react';
+import { ExternalLink, MoreVertical, Trash2, Globe, Star, Edit2, ChevronUp, ChevronDown, Copy, Check } from 'lucide-react';
 import { isSafeHttpUrl } from '../lib/url';
 import { getSortKey } from '../lib/linkOrder';
 import { canRestore, deleteWithUndo } from '../lib/undo';
+import { MAX_PRICE, boughtItems, cleanPrice, itemsToBuy } from '../lib/cart';
+import { getUiConfig } from '../../../teno-web/src/utils/uiConfig';
+import CompletedReminders from '../../../teno-web/src/components/CompletedReminders';
 import { findDuplicate } from '../lib/urlKey';
 import { matchesLink, statusAfter } from '../lib/search';
 import { canReadTab, currentTabFields, pageFields } from '../browserTab';
@@ -15,6 +18,7 @@ import ListStatus from '../../../teno-web/src/components/ListStatus';
 export default function LinkStorer({ collectionName = 'saved_links', title = 'Saved Links', isActive = true, user, dbApi, openFormSignal, terminalVisible = false, terminalHeight = 0, favoritesRowCount = 2, onLinkOpen, onPendingAdd }) {
   const [url, setUrl] = useState('');
   const [altUrl, setAltUrl] = useState('');
+  const [price, setPrice] = useState('');
   const [nickname, setNickname] = useState('');
   const [description, setDescription] = useState('');
   const [label, setLabel] = useState('');
@@ -25,6 +29,8 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
   const [formError, setFormError] = useState('');
   const [editError, setEditError] = useState('');
   const [activeMenu, setActiveMenu] = useState(null);
+  const isCart = collectionName === 'cart_items';
+  const words = getUiConfig('minimal').bought;
   const [activeMenuDirection, setActiveMenuDirection] = useState('down');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [scrollTrigger, setScrollTrigger] = useState(0);
@@ -47,9 +53,10 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     e.preventDefault();
     e.stopPropagation();
     
-    const currentLabels = displaySections
+    const labelsOf = (sections) => sections
       .filter(s => s.key !== 'favorites' && s.key !== 'ungrouped')
       .map(s => s.label);
+    const currentLabels = labelsOf(displaySections);
 
     const oldIndex = currentLabels.indexOf(sectionLabel);
     if (oldIndex === -1) return;
@@ -58,10 +65,9 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     if (newIndex < 0 || newIndex >= currentLabels.length) return;
 
     setActionError('');
-    const newLabels = [...currentLabels];
-    const temp = newLabels[newIndex];
-    newLabels[newIndex] = newLabels[oldIndex];
-    newLabels[oldIndex] = temp;
+    // Labels that only hold bought items are not shown, but keep their place
+    const swapped = { [sectionLabel]: currentLabels[newIndex], [currentLabels[newIndex]]: sectionLabel };
+    const newLabels = labelsOf(allSections).map((name) => swapped[name] || name);
 
     try {
       // Optimistically update local state so UI updates instantly
@@ -237,6 +243,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
           ...(cleanAltUrl ? { altUrl: /^https?:\/\//.test(cleanAltUrl) ? cleanAltUrl : 'https://' + cleanAltUrl, altDomain } : {}),
           nickname: nickname.trim(),
           description: description.trim(),
+          ...(isCart && cleanPrice(price) ? { price: cleanPrice(price) } : {}),
           label: cleanLabel,
           domain: domain,
           isFavorite: false,
@@ -245,6 +252,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
 
       setUrl('');
       setAltUrl('');
+      setPrice('');
       setNickname('');
       setDescription('');
       setLabel('');
@@ -303,6 +311,17 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
         favoritedAt: !currentFav ? serverTimestamp() : null
       }));
     }
+  };
+
+  const markBought = (id, boughtAt) => attempt(() => dbApi.updateEntry(collectionName, id, { boughtAt }));
+
+  const deleteBought = async (ids) => {
+    const items = links.filter((link) => ids.includes(link.id));
+    await deleteWithUndo({
+      ...(items.length === 1 ? { name: items[0].nickname } : { count: items.length }),
+      remove: () => Promise.all(items.map((item) => dbApi.deleteEntry(collectionName, item.id))),
+      restore: items.every((item) => canRestore(item, user.uid)) ? () => dbApi.restoreEntries(collectionName, items) : undefined,
+    });
   };
 
   const requestDelete = (id) => {
@@ -381,6 +400,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       nickname: link.nickname,
       url: link.url,
       altUrl: link.altUrl || '',
+      price: cleanPrice(link.price),
       description: link.description || '',
       label: link.label || '',
     });
@@ -423,6 +443,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
            domain,
            ...(cleanAltUrl ? { altUrl: /^https?:\/\//.test(cleanAltUrl) ? cleanAltUrl : 'https://' + cleanAltUrl, altDomain } : { altUrl: '', altDomain: '' }),
            description: editingItem.description.trim(),
+          ...(isCart ? { price: cleanPrice(editingItem.price) } : {}),
            label: cleanLabel,
         });
       }
@@ -504,12 +525,13 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     });
 
   const isSearching = search.trim() !== '';
-  const duplicate = useMemo(() => findDuplicate(links, url), [links, url]);
-  const displaySections = isSearching
-    ? allSections
-      .map((section) => ({ ...section, items: section.items.filter((link) => matchesLink(search, link)) }))
-      .filter((section) => section.items.length > 0)
-    : allSections;
+  const shown = (link) => !(isCart && link.boughtAt) && (!isSearching || matchesLink(search, link));
+  // Something bought before can go in the cart again
+  const duplicate = useMemo(() => findDuplicate(isCart ? itemsToBuy(links) : links, url), [links, url, isCart]);
+  const displaySections = allSections
+    .map((section) => ({ ...section, items: section.items.filter(shown) }))
+    .filter((section) => section.items.length > 0);
+  const bought = isCart ? boughtItems(links).filter((link) => !isSearching || matchesLink(search, link)) : [];
 
   const flattenedDisplay = displaySections.flatMap((section) =>
     section.items.map((link) => ({
@@ -633,6 +655,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                       {link.nickname}
                     </span>
                     {showLabelChip && link.label && <span className="label-chip">{link.label}</span>}
+                    {isCart && link.price && <span className="item-price">{link.price}</span>}
                     {link.description && <span className="item-desc">{link.description}</span>}
                   </div>
                 </div>
@@ -656,6 +679,17 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                       <ChevronDown size={12} opacity={canMoveDown ? 0.8 : 0.3} />
                     </button>
                   </div>
+
+                  {isCart && (
+                    <button
+                      className="icon-btn"
+                      onClick={(e) => { e.stopPropagation(); markBought(link.id, new Date()); }}
+                      title={words.mark}
+                      aria-label={words.mark}
+                    >
+                      <Check size={14} />
+                    </button>
+                  )}
 
                   <button
                     className={`icon-btn ${link.isFavorite ? 'favorited' : ''}`}
@@ -764,6 +798,19 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
             onChange={(e) => setAltUrl(e.target.value)}
           />
         </div>
+        {isCart && (
+        <div className="typing-caret-field" data-empty={!price}>
+          <input
+            id="ext-add-price"
+            name="ext-add-price"
+            type="text"
+            maxLength={MAX_PRICE}
+            placeholder={words.price}
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+          />
+        </div>
+        )}
         <div className="typing-caret-field" data-empty={!label}>
           <input
             id="ext-add-label"
@@ -798,7 +845,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
 
       {links.length > 0 && <ListSearch value={search} onChange={setSearch} isActive={isActive} name={title} />}
       {links.length === 0 && <ListStatus kind={loadStatus === 'ready' ? 'empty' : loadStatus} onAction={() => setIsFormOpen(true)} />}
-      {links.length > 0 && displaySections.length === 0 && <ListStatus kind="noMatches" />}
+      {links.length > 0 && displaySections.length === 0 && <ListStatus kind={isSearching ? 'noMatches' : 'allDone'} />}
 
       {displaySections.filter((section) => section.key === 'favorites').map((section) => (
         <section key={section.key} className="section-block favorites-section">
@@ -901,6 +948,17 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
         </section>
       ))}
 
+      {isCart && links.length > 0 && (
+        <CompletedReminders
+          words={words}
+          reminders={bought.map((item) => ({ id: item.id, text: item.price ? `${item.nickname} (${item.price})` : item.nickname, label: item.label, completedAt: item.boughtAt }))}
+          onRestore={(id) => markBought(id, null)}
+          onDelete={deleteBought}
+          now={Date.now()}
+          styleMode="minimal"
+        />
+      )}
+
       {pendingDelete && createPortal(
         <div className="custom-modal-overlay">
           <div className="custom-modal">
@@ -963,6 +1021,19 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                    placeholder="Alt URL (optional)"
                  />
                </div>
+               {isCart && (
+               <div className="typing-caret-field" data-empty={!editingItem.price}>
+                 <input
+                   id="edit-price"
+                   name="edit-price"
+                   type="text"
+                   maxLength={MAX_PRICE}
+                   placeholder={words.price}
+                   value={editingItem.price}
+                   onChange={(e) => setEditingItem({...editingItem, price: e.target.value})}
+                 />
+               </div>
+               )}
                <div className="typing-caret-field" data-empty={!editingItem.label}>
                  <input 
                    id="ext-edit-label"

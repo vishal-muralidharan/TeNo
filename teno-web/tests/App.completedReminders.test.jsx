@@ -1,11 +1,11 @@
-/** Completed reminders stay out of the terminal, the counts and the alerts. */
+/** Completed reminders and bought cart items stay out of the terminal, the counts and the alerts. */
 
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, act, screen } from '@testing-library/react'
 
 const shared = vi.hoisted(() => ({
-  api: { subscribeReminders: vi.fn(), completeReminder: vi.fn(), deleteAllReminders: vi.fn(), restoreReminders: vi.fn(), deleteReminder: vi.fn() },
+  api: { subscribeCart: vi.fn(), subscribeReminders: vi.fn(), completeReminder: vi.fn(), deleteAllReminders: vi.fn(), restoreReminders: vi.fn(), deleteReminder: vi.fn() },
   props: {},
 }))
 
@@ -81,6 +81,10 @@ beforeEach(() => {
     callback({ docs: ITEMS.map((item) => ({ id: item.id, data: () => item })) })
     return vi.fn()
   })
+  shared.api.subscribeCart.mockImplementation((callback) => {
+    callback({ docs: ['wanted', 'bought'].map((id) => ({ id, data: () => ({ nickname: id, boughtAt: id === 'bought' ? past : null }) })) })
+    return vi.fn()
+  })
   shared.props = {}
   vi.mocked(onAuthStateChanged).mockImplementation((_auth, cb) => {
     Promise.resolve().then(() => cb({ uid: 'u1', email: 'u1@test.com' }))
@@ -105,6 +109,11 @@ describe('App and completed reminders', () => {
     await renderSignedIn()
     expect(shared.props.reminders.map((reminder) => reminder.id)).toEqual(['open'])
     expect(screen.queryByText(/reminder due/i)).toBeNull()
+  })
+
+  it('passes on cart items that are still to buy only', async () => {
+    await renderSignedIn()
+    expect(shared.props.cartItems.map((item) => item.id)).toEqual(['wanted'])
   })
 
   it('"rm done" completes instead of deleting', async () => {

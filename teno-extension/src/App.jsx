@@ -5,6 +5,7 @@ import { doc, onSnapshot, setDoc, updateDoc, increment, serverTimestamp } from '
 import { auth, db } from './firebase'
 import { getDb, getPromptCurrentContent } from './lib/db'
 import { normalizeText, toTimestamp, sortLinks, sortCartItems, formatClock } from './lib/appHelpers'
+import { itemsToBuy } from './lib/cart'
 import { useTimer } from './lib/useTimer'
 import { useReminderAlerts } from './lib/useReminderAlerts'
 import { activeReminders, inTabOrder } from './lib/reminders'
@@ -105,7 +106,7 @@ function App() {
 
     const unsubCart = dbApi.subscribeCart((snapshot) => {
       const data = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
-      setCartItems(sortCartItems(data))
+      setCartItems(sortCartItems(itemsToBuy(data)))
     })
 
     const unsubReminders = dbApi.subscribeReminders((snapshot) => {

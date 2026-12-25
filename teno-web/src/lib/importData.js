@@ -1,13 +1,14 @@
 import { toMs } from './linkOrder'
 import { isSafeHttpUrl } from './url'
 import { urlKey } from './urlKey'
+import { MAX_PRICE } from './cart'
 import { getPromptCurrentContent, getPromptVersions } from './db'
 
 export const MAX_IMPORT_BYTES = 5 * 1024 * 1024
 export const KINDS = ['links', 'cart', 'reminders', 'prompts']
 
 // The limits in firestore.rules. Reminders have none there, so theirs only keeps a document small.
-const LIMITS = { nickname: 200, title: 200, description: 1000, label: 100, content: 100000, text: 10000 }
+const LIMITS = { nickname: 200, title: 200, description: 1000, label: 100, content: 100000, text: 10000, price: MAX_PRICE }
 const MAX_URL = 2048
 const MAX_VERSIONS = 200
 const MAX_PROMPT_BYTES = 1000000 // Firestore refuses documents over 1 MiB
@@ -77,6 +78,12 @@ function makeCleaner() {
     }
   }
 
+  cleaner.cartItem = (raw) => {
+    const item = cleaner.link(raw)
+    const price = clip(Number.isFinite(raw.price) ? String(raw.price) : textOf(raw.price), 'price')
+    return item && { ...item, ...(price ? { price } : {}), ...dates(raw, ['boughtAt']) }
+  }
+
   cleaner.reminder = (raw) => {
     const text = textOf(raw.text)
     if (!text) return null
@@ -128,7 +135,7 @@ function readExport(text, clean) {
   return {
     // The export keeps links in one or the other list, depending on the database layout
     links: read(clean.link, 'saved_links', 'links'),
-    cart: read(clean.link, 'cart_items'),
+    cart: read(clean.cartItem, 'cart_items'),
     reminders: read(clean.reminder, 'reminders'),
     prompts: read(clean.prompt, 'prompts'),
   }
@@ -174,12 +181,14 @@ export function readImport(text) {
 
 // The same text can be done once and still to do again
 const reminderKey = ({ text, label, dueAt, completedAt }) => JSON.stringify([textOf(text).toLowerCase(), textOf(label).toLowerCase(), exactMs(dueAt), Boolean(completedAt)])
+// The same goes for something bought once and in the cart again
+const cartKey = ({ url, boughtAt }) => JSON.stringify([urlKey(url), Boolean(boughtAt)])
 const promptKey = (title, content) => JSON.stringify([textOf(title).toLowerCase(), textOf(content)])
 
 // keys: what an item counts as. A saved prompt counts as each of its versions, so an older export adds no copy.
 const IDENTITY = {
   links: { key: ({ url }) => urlKey(url), keys: ({ url }) => [urlKey(url)] },
-  cart: { key: ({ url }) => urlKey(url), keys: ({ url }) => [urlKey(url)] },
+  cart: { key: cartKey, keys: (item) => [cartKey(item)] },
   reminders: { key: reminderKey, keys: (item) => [reminderKey(item)] },
   prompts: {
     key: ({ title, content }) => promptKey(title, content),

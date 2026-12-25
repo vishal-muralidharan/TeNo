@@ -596,6 +596,60 @@ export const themeTranslations = {
     modern: 'Cancel',
   },
 
+  // ── Cart: price and bought items ──────────────────────────────────────────
+  bought_show: {
+    minimal: '[ + bought: {n} ]',
+    modern: 'Show bought ({n})',
+  },
+  bought_hide: {
+    minimal: '[ - bought: {n} ]',
+    modern: 'Hide bought ({n})',
+  },
+  bought_empty: {
+    minimal: '$_ nothing bought yet.',
+    modern: 'Nothing bought yet.',
+  },
+  bought_when: {
+    minimal: 'bought: {when}',
+    modern: 'Bought: {when}',
+  },
+  bought_restore: {
+    minimal: '[ to_cart ]',
+    modern: 'Back to cart',
+  },
+  bought_remove: {
+    minimal: '[ delete ]',
+    modern: 'Delete',
+  },
+  bought_clear: {
+    minimal: '[ delete all bought ]',
+    modern: 'Delete all bought',
+  },
+  bought_confirm_one: {
+    minimal: 'delete this item for good?',
+    modern: 'Delete this item for good?',
+  },
+  bought_confirm_all: {
+    minimal: 'delete {n} bought items for good?',
+    modern: 'Delete {n} bought items for good?',
+  },
+  bought_confirm: {
+    minimal: 'delete for good',
+    modern: 'Delete for good',
+  },
+  bought_cancel: {
+    minimal: 'cancel',
+    modern: 'Cancel',
+  },
+  bought_mark: {
+    minimal: 'mark as bought',
+    modern: 'Mark as bought',
+  },
+  bought_price: {
+    minimal: 'Price (optional)',
+    modern: 'Price (optional)',
+  },
+
   // ── Due dates ─────────────────────────────────────────────────────────────
   due_add: {
     minimal: '[ + due_date ]',

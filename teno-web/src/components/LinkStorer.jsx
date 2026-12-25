@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { ExternalLink, MoreVertical, Trash2, Globe, Star, Edit2, ChevronUp, ChevronDown, Copy, GripVertical, Plus, UserPlus } from 'lucide-react';
+import { ExternalLink, MoreVertical, Trash2, Globe, Star, Edit2, ChevronUp, ChevronDown, Copy, GripVertical, Plus, UserPlus, Check } from 'lucide-react';
 import { useTheme } from '../ThemeContext';
 import { getUiConfig } from '../utils/uiConfig';
 import ShareModal from './ShareModal';
@@ -8,6 +8,8 @@ import { canShareSection } from '../lib/sharing';
 import { isSafeHttpUrl } from '../lib/url';
 import { getSortKey, toMs } from '../lib/linkOrder';
 import { canRestore, deleteWithUndo } from '../lib/undo';
+import { MAX_PRICE, boughtItems, cleanPrice, itemsToBuy } from '../lib/cart';
+import CompletedReminders from './CompletedReminders';
 import { findDuplicate } from '../lib/urlKey';
 import { matchesLink, statusAfter } from '../lib/search';
 import ListSearch from './ListSearch';
@@ -18,8 +20,10 @@ import { db } from '../firebase';
 export default function LinkStorer({ collectionName = 'saved_links', title = 'Saved Links', isActive = true, user, dbApi, openFormSignal, terminalVisible = false, terminalHeight = 0, onLinkOpen }) {
   const { styleMode } = useTheme();
   const ui = getUiConfig(styleMode);
+  const words = ui.bought;
   const [url, setUrl] = useState('');
   const [altUrl, setAltUrl] = useState('');
+  const [price, setPrice] = useState('');
   const [nickname, setNickname] = useState('');
   const [description, setDescription] = useState('');
   const [label, setLabel] = useState('');
@@ -30,6 +34,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
   const [formError, setFormError] = useState('');
   const [editError, setEditError] = useState('');
   const [activeMenu, setActiveMenu] = useState(null);
+  const isCart = collectionName === 'cart_items';
   const [activeMenuDirection, setActiveMenuDirection] = useState('down');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [scrollTrigger, setScrollTrigger] = useState(0);
@@ -65,6 +70,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
   const dragSourceRef = useRef(null);   // { id, sectionKey } — globalIndex recalculated at drop time
   
   // FLIP animation state
+  const paneRef = useRef(null);
   const prevRectsRef = useRef({});
   // Tracks the serialized item order from the previous render.
   // Used to skip FLIP when Firestore fires a second snapshot with identical order
@@ -75,9 +81,10 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     e.preventDefault();
     e.stopPropagation();
     
-    const currentLabels = displaySections
+    const labelsOf = (sections) => sections
       .filter(s => s.key !== 'favorites' && s.key !== 'ungrouped')
       .map(s => s.label);
+    const currentLabels = labelsOf(displaySections);
 
     const oldIndex = currentLabels.indexOf(sectionLabel);
     if (oldIndex === -1) return;
@@ -86,10 +93,9 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     if (newIndex < 0 || newIndex >= currentLabels.length) return;
 
     setActionError('');
-    const newLabels = [...currentLabels];
-    const temp = newLabels[newIndex];
-    newLabels[newIndex] = newLabels[oldIndex];
-    newLabels[oldIndex] = temp;
+    // Labels that only hold bought items are not shown, but keep their place
+    const swapped = { [sectionLabel]: currentLabels[newIndex], [currentLabels[newIndex]]: sectionLabel };
+    const newLabels = labelsOf(allSections).map((name) => swapped[name] || name);
 
     try {
       // Optimistically update local state so UI updates instantly
@@ -269,6 +275,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
           ...(cleanAltUrl ? { altUrl: /^https?:\/\//.test(cleanAltUrl) ? cleanAltUrl : 'https://' + cleanAltUrl, altDomain } : {}),
           nickname: nickname.trim(),
           description: description.trim(),
+          ...(isCart && cleanPrice(price) ? { price: cleanPrice(price) } : {}),
           label: cleanLabel,
           domain: domain,
           isFavorite: false,
@@ -277,6 +284,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
 
       setUrl('');
       setAltUrl('');
+      setPrice('');
       setNickname('');
       setDescription('');
       setLabel('');
@@ -347,6 +355,17 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
         sortKey: 0,
       }));
     }
+  };
+
+  const markBought = (id, boughtAt) => attempt(() => dbApi.updateEntry(collectionName, id, { boughtAt }));
+
+  const deleteBought = async (ids) => {
+    const items = links.filter((link) => ids.includes(link.id));
+    await deleteWithUndo({
+      ...(items.length === 1 ? { name: items[0].nickname } : { count: items.length }),
+      remove: () => Promise.all(items.map((item) => dbApi.deleteEntry(collectionName, item.id))),
+      restore: items.every((item) => canRestore(item, user.uid)) ? () => dbApi.restoreEntries(collectionName, items) : undefined,
+    });
   };
 
   const requestDelete = (id) => {
@@ -425,6 +444,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       nickname: link.nickname,
       url: link.url,
       altUrl: link.altUrl || '',
+      price: cleanPrice(link.price),
       description: link.description || '',
       label: link.label || '',
     });
@@ -467,6 +487,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
           domain,
           ...(cleanAltUrl ? { altUrl: /^https?:\/\//.test(cleanAltUrl) ? cleanAltUrl : 'https://' + cleanAltUrl, altDomain } : { altUrl: '', altDomain: '' }),
           description: editingItem.description.trim(),
+          ...(isCart ? { price: cleanPrice(editingItem.price) } : {}),
           label: cleanLabel,
         });
       }
@@ -569,12 +590,13 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     });
 
   const isSearching = search.trim() !== '';
-  const duplicate = useMemo(() => findDuplicate(links, url), [links, url]);
-  const displaySections = isSearching
-    ? allSections
-      .map((section) => ({ ...section, items: section.items.filter((link) => matchesLink(search, link)) }))
-      .filter((section) => section.items.length > 0)
-    : allSections;
+  const shown = (link) => !(isCart && link.boughtAt) && (!isSearching || matchesLink(search, link));
+  // Something bought before can go in the cart again
+  const duplicate = useMemo(() => findDuplicate(isCart ? itemsToBuy(links) : links, url), [links, url, isCart]);
+  const displaySections = allSections
+    .map((section) => ({ ...section, items: section.items.filter(shown) }))
+    .filter((section) => section.items.length > 0);
+  const bought = isCart ? boughtItems(links).filter((link) => !isSearching || matchesLink(search, link)) : [];
 
   const flattenedDisplay = displaySections.flatMap((section) =>
     section.items.map((link) => ({
@@ -648,21 +670,25 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     }
     prevFlattenedKeyRef.current = currentKey;
 
-    const elements = Array.from(document.querySelectorAll('.list-item[data-link-id]'));
+    const elements = Array.from(paneRef.current.querySelectorAll('.list-item[data-link-id]'));
     const currentRects = {};
+    const moved = [];
 
     // 0. Crucial fix: Clear any mid-flight animations BEFORE reading the new bounding rect.
     // If a previous FLIP animation was still running, getBoundingClientRect would read the
     // visual position (with transform) rather than the new natural DOM position.
     elements.forEach(el => {
+      clearTimeout(el._flipTimeout);
       el.style.transition = 'none';
       el.style.transform = 'none';
     });
 
-    // 1. Snapshot new natural positions
+    // 1. Snapshot new natural positions, measured from the tab: it can have scrolled or slid in since
+    const pane = paneRef.current.getBoundingClientRect();
     elements.forEach(el => {
       const id = el.getAttribute('data-link-id');
-      currentRects[id] = el.getBoundingClientRect();
+      const rect = el.getBoundingClientRect();
+      currentRects[id] = { top: rect.top - pane.top, left: rect.left - pane.left };
     });
 
     // 2. Invert (apply transform to move element back to old position instantly).
@@ -679,6 +705,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
 
         if (deltaX !== 0 || deltaY !== 0) {
           el.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
+          moved.push(el);
         }
       }
     });
@@ -689,27 +716,15 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
 
     // 4. Play (remove transform and add transition to animate to new position)
     requestAnimationFrame(() => {
-      elements.forEach(el => {
-        const id = el.getAttribute('data-link-id');
-        const prevRect = prevRectsRef.current[id];
-        const currentRect = currentRects[id];
+      moved.forEach(el => {
+        el.style.transform = 'translate(0, 0)';
+        el.style.transition = 'transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1)';
 
-        if (prevRect && !el.classList.contains('dragging')) {
-          const deltaY = prevRect.top - currentRect.top;
-          const deltaX = prevRect.left - currentRect.left;
-
-          if (deltaX !== 0 || deltaY !== 0) {
-            el.style.transform = 'translate(0, 0)';
-            el.style.transition = 'transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1)';
-
-            // Clear transition after animation to prevent layout thrashing on window resize
-            clearTimeout(el._flipTimeout);
-            el._flipTimeout = setTimeout(() => {
-              el.style.transition = 'none';
-              el.style.transform = 'none';
-            }, 450);
-          }
-        }
+        // Clear transition after animation to prevent layout thrashing on window resize
+        el._flipTimeout = setTimeout(() => {
+          el.style.transition = 'none';
+          el.style.transform = 'none';
+        }, 450);
       });
     });
 
@@ -862,6 +877,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                       {link.nickname}
                     </span>
                     {showLabelChip && link.label && <span className="label-chip">{link.label}</span>}
+                    {isCart && link.price && <span className="item-price">{link.price}</span>}
                     {link.description && <span className="item-desc">{link.description}</span>}
                   </div>
                 </div>
@@ -886,6 +902,17 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                         <ChevronDown size={12} opacity={canMoveDown ? 0.8 : 0.3} />
                       </button>
                     </div>
+                  )}
+
+                  {isCart && (
+                    <button
+                      className="icon-btn"
+                      onClick={(e) => { e.stopPropagation(); markBought(link.id, new Date()); }}
+                      title={words.mark}
+                      aria-label={words.mark}
+                    >
+                      <Check size={14} />
+                    </button>
                   )}
 
                   <button
@@ -963,7 +990,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
   const shareSectionType = { saved_links: 'links', links: 'links', cart_items: 'cart', reminders: 'reminders' }[collectionName] || 'links';
 
   return (
-    <div className="tab-pane">
+    <div className="tab-pane" ref={paneRef}>
       <button 
         type="button"
         ref={toggleBtnRef}
@@ -1007,6 +1034,19 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
             onChange={(e) => setAltUrl(e.target.value)}
           />
         </div>
+        {isCart && (
+        <div className="typing-caret-field" data-empty={!price}>
+          <input
+            id="add-price"
+            name="add-price"
+            type="text"
+            maxLength={MAX_PRICE}
+            placeholder={words.price}
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+          />
+        </div>
+        )}
         <div className="typing-caret-field" data-empty={!label}>
           <input
             id="add-label"
@@ -1042,7 +1082,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
 
       {links.length > 0 && <ListSearch value={search} onChange={setSearch} isActive={isActive} styleMode={styleMode} name={title} />}
       {links.length === 0 && <ListStatus kind={loadStatus === 'ready' ? 'empty' : loadStatus} onAction={() => setIsFormOpen(true)} styleMode={styleMode} />}
-      {links.length > 0 && displaySections.length === 0 && <ListStatus kind="noMatches" styleMode={styleMode} />}
+      {links.length > 0 && displaySections.length === 0 && <ListStatus kind={isSearching ? 'noMatches' : 'allDone'} styleMode={styleMode} />}
 
       {displaySections.filter((section) => section.key === 'favorites').map((section) => (
         <section key={section.key} className="section-block favorites-section">
@@ -1223,6 +1263,17 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
         </section>
       ))}
 
+      {isCart && links.length > 0 && (
+        <CompletedReminders
+          words={words}
+          reminders={bought.map((item) => ({ id: item.id, text: item.price ? `${item.nickname} (${item.price})` : item.nickname, label: item.label, completedAt: item.boughtAt }))}
+          onRestore={(id) => markBought(id, null)}
+          onDelete={deleteBought}
+          now={Date.now()}
+          styleMode={styleMode}
+        />
+      )}
+
       {pendingDelete && createPortal(
         <div className="custom-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setPendingDelete(null); }}>
           <div className="custom-modal">
@@ -1286,6 +1337,19 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                    placeholder="Alt URL (optional)"
                  />
                </div>
+               {isCart && (
+               <div className="typing-caret-field" data-empty={!editingItem.price}>
+                 <input
+                   id="edit-price"
+                   name="edit-price"
+                   type="text"
+                   maxLength={MAX_PRICE}
+                   placeholder={words.price}
+                   value={editingItem.price}
+                   onChange={(e) => setEditingItem({...editingItem, price: e.target.value})}
+                 />
+               </div>
+               )}
                <div className="typing-caret-field" data-empty={!editingItem.label}>
                  <input 
                    id="edit-label"
