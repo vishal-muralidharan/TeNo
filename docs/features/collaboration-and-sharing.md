@@ -41,6 +41,6 @@ A prompt's access comes from its `labelId` and `memberUids`, which the rules nev
 - **Where items live**: private cart items and reminders stay in `users/{uid}/...`, and so do links unless `new_db_schema` is on. Items in a label with a document live in the root collections. The lists show both (`subscribeWithShared` in `lib/db.js`).
 - **Moving**: changing an item's label to or from such a label moves it in one transaction (`moveItem`) and keeps every field. The item gets a new id. Only the owner of the item can do this, so the label field is locked for others.
 - **What members share**: the favourite star, the order, the bought and completed states, and due dates. Reminder alerts reach every member who has TeNo open. Opens are counted only on a user's own links.
-- **Limits on bulk actions**: a label that others use cannot be deleted from the list, and only its owner can rename it. `rm nuke` in the terminal leaves shared reminders alone.
+- **Limits on bulk actions**: a label that others use cannot be deleted from the list, and only its owner can rename it. `rm nuke` in the terminal leaves shared reminders alone. "Delete all" in the completed and bought lists leaves the items of other members.
 - **Undo**: a user can undo deleting their own items. The rules do not let anyone recreate an item that belongs to someone else, so an editor gets no undo there. If the label is gone in the meantime, the item comes back as private.
 - **Leaving**: someone who leaves or is removed loses access to every item in the label, including the ones they added.
