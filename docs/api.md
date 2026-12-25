@@ -27,6 +27,7 @@ The serverless functions live in `teno-web/api/`. Each one is listed below with 
   - `500` `Internal Server Error`: any other failure. This includes an ID token that fails verification, which returns `500` and not `401`.
   - `429` `Too many attempts`, with the header `Retry-After: 900`.
   - `404` `Invalid or expired invite link`.
+  - `403` `Sharing is off for now`: the `shared` feature flag is off. The check runs before the invite lookup.
   - `403` `Sharing has been disabled for this label`: the label has `isShared` set to `false`. The check runs after the already-a-member check.
 
 ## POST /api/removeMember
