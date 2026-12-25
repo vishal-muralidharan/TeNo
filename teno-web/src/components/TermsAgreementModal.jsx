@@ -5,7 +5,7 @@ import { db } from '../firebase';
 import { termsConsentFields } from '../lib/legal';
 import { useDialog } from '../lib/useDialog';
 
-export default function TermsAgreementModal({ user, onClose }) {
+export default function TermsAgreementModal({ user, profileName, onClose }) {
   const { styleMode } = useTheme();
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -25,7 +25,7 @@ export default function TermsAgreementModal({ user, onClose }) {
       await setDoc(userRef, {
         uid: user.uid,
         email: user.email || '',
-        name: user.displayName || '',
+        name: profileName || user.displayName || '',
         ...termsConsentFields(),
         updatedAt: serverTimestamp()
       }, { merge: true });

@@ -80,6 +80,39 @@ describe('a failed write shows an error', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  const LINKS = ['Bowl', 'Cup'].map((nickname, i) => ({ id: `l${i}`, nickname, url: `https://${nickname}.com`, domain: `${nickname}.com`, label: 'kitchen', description: '', isFavorite: false, createdAt: null, sortKey: i }))
+
+  it('a failed label rename shows an error and keeps the typed name', async () => {
+    const dbApi = linkApi(LINKS, { updateEntry: denied() })
+    const { container } = renderLinks(dbApi)
+    fireEvent.click(screen.getByTitle(/rename/i))
+    const input = [...container.querySelectorAll('input')].find((field) => field.value === 'kitchen')
+    type(input, 'garden')
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not save, try again.')
+    expect(input).toHaveValue('garden')
+  })
+
+  it('number keys with Cmd, Ctrl or Alt open nothing', () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    render(<LinkStorer collectionName="saved_links" title="Saved Links" user={user} dbApi={linkApi(LINKS)} isActive />)
+    for (const key of ['metaKey', 'ctrlKey', 'altKey']) fireEvent.keyDown(window.document.body, { key: '1', [key]: true })
+    expect(open).not.toHaveBeenCalled()
+    fireEvent.keyDown(window.document.body, { key: '1' })
+    expect(open).toHaveBeenCalledTimes(1)
+  })
+
+  it('the add form saves an alternate URL', async () => {
+    const dbApi = linkApi([], { addEntry: vi.fn().mockResolvedValue() })
+    renderLinks(dbApi)
+    type(screen.getByPlaceholderText('Add Nickname'), 'bowl')
+    type(screen.getByPlaceholderText('Enter URL'), 'example.com')
+    type(screen.getByPlaceholderText('Alternate URL (optional)'), 'https://other.com')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(dbApi.addEntry).toHaveBeenCalled())
+    expect(JSON.stringify(dbApi.addEntry.mock.calls[0])).toContain('other.com')
+  })
+
   it('Reminders add form does the same for addReminder', async () => {
     const dbApi = {
       subscribeReminders: vi.fn((cb) => { cb(snapshot([])); return vi.fn() }),
