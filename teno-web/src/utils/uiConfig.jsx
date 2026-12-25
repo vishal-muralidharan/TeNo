@@ -141,6 +141,17 @@ export const getUiConfig = (styleMode) => {
       timerFinishedClosed: t('timer_finished_closed', styleMode),
     },
 
+    // ── Lists ────────────────────────────────────────────────────────────────
+    list: {
+      search:    t('list_search',     styleMode),
+      clear:     t('list_clear',      styleMode),
+      loading:   t('list_loading',    styleMode),
+      error:     t('list_error',      styleMode),
+      empty:     t('list_empty',      styleMode),
+      noMatches: t('list_no_matches', styleMode),
+      addFirst:  t('list_add_first',  styleMode),
+    },
+
     // ── Placeholders ──────────────────────────────────────────────────────────
     placeholders: {
       search: t('placeholder_search', styleMode),

@@ -81,16 +81,17 @@ export class TeNoDatabase {
   }
 
   // --- Links ---
-  subscribeLinks(callback) {
+  // `onError` is called when a list cannot be loaded. Firestore then stops that subscription.
+  subscribeLinks(callback, onError) {
     if (this.isNewSchema) {
       const q = query(
         collection(db, 'links'),
         where('memberUids', 'array-contains', this.uid)
       );
-      return onSnapshot(q, callback);
+      return onSnapshot(q, callback, onError);
     } else {
       const q = query(collection(db, 'users', this.uid, 'saved_links'));
-      return onSnapshot(q, callback);
+      return onSnapshot(q, callback, onError);
     }
   }
 
@@ -134,9 +135,9 @@ export class TeNoDatabase {
   }
 
   // --- Cart ---
-  subscribeCart(callback) {
+  subscribeCart(callback, onError) {
     const q = query(collection(db, 'users', this.uid, 'cart_items'));
-    return onSnapshot(q, callback);
+    return onSnapshot(q, callback, onError);
   }
 
   /**
@@ -197,9 +198,9 @@ export class TeNoDatabase {
   }
 
   // --- Reminders ---
-  subscribeReminders(callback) {
+  subscribeReminders(callback, onError) {
     const q = query(collection(db, 'users', this.uid, 'reminders'));
-    return onSnapshot(q, callback);
+    return onSnapshot(q, callback, onError);
   }
 
   /**
@@ -598,9 +599,9 @@ export class TeNoDatabase {
 
   // --- Generic Helpers for LinkStorer ---
 
-  subscribeEntries(collectionName, callback) {
-    if (collectionName === 'saved_links' || collectionName === 'links') return this.subscribeLinks(callback);
-    if (collectionName === 'cart_items') return this.subscribeCart(callback);
+  subscribeEntries(collectionName, callback, onError) {
+    if (collectionName === 'saved_links' || collectionName === 'links') return this.subscribeLinks(callback, onError);
+    if (collectionName === 'cart_items') return this.subscribeCart(callback, onError);
   }
 
   async addEntry(collectionName, data) {
