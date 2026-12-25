@@ -9,6 +9,7 @@ import ConfirmModal from './ConfirmModal'
 import ShareModal from './ShareModal'
 import { getPromptCurrentContent } from '../lib/db'
 import { canWritePrompt, isViewOnly, labelFor, moveTarget, unattachedPrompts } from '../lib/promptLabels'
+import { canRestore, offerUndo } from '../lib/undo'
 import { doc, getDoc } from 'firebase/firestore'
 import { db } from '../firebase'
 
@@ -176,7 +177,11 @@ export default function PromptsTab({ user, dbApi }) {
     if (!pendingDelete || !dbApi) return
     try {
       await dbApi.deletePrompt(pendingDelete.id)
-      showToast(isModern ? 'Prompt deleted' : 'prompt deleted')
+      if (canRestore(pendingDelete, user.uid)) {
+        offerUndo({ name: pendingDelete.title, restore: () => dbApi.restorePrompt(pendingDelete) })
+      } else {
+        showToast(isModern ? 'Prompt deleted' : 'prompt deleted')
+      }
     } catch (err) {
       console.error('Failed to delete prompt:', err)
       showToast(isModern ? 'Failed to delete prompt. Please try again.' : 'error: failed to delete prompt')

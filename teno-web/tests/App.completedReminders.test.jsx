@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, act, screen } from '@testing-library/react'
 
 const shared = vi.hoisted(() => ({
-  api: { subscribeReminders: vi.fn(), completeReminder: vi.fn(), deleteAllReminders: vi.fn(), deleteReminder: vi.fn() },
+  api: { subscribeReminders: vi.fn(), completeReminder: vi.fn(), deleteAllReminders: vi.fn(), restoreReminders: vi.fn(), deleteReminder: vi.fn() },
   props: {},
 }))
 
@@ -126,5 +126,19 @@ describe('App and completed reminders', () => {
     await renderSignedIn()
     await shared.props.deleteAllReminders()
     expect(shared.api.deleteAllReminders).toHaveBeenCalledWith(['open'])
+  })
+
+  it('terminal deletes offer an undo, and say when they fail', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    await renderSignedIn()
+    await act(async () => { await shared.props.deleteAllReminders() })
+    await act(async () => { screen.getByRole('button', { name: '[ undo ]' }).click() })
+    expect(shared.api.restoreReminders).toHaveBeenCalledWith([ITEMS[0]])
+
+    shared.api.deleteAllReminders.mockRejectedValue(new Error('denied'))
+    let result
+    await act(async () => { result = await shared.props.deleteAllReminders() })
+    expect(result).toEqual({ ok: false, message: 'could not delete, try again.' })
+    error.mockRestore()
   })
 })

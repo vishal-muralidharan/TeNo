@@ -623,6 +623,63 @@ export class TeNoDatabase {
     if (collectionName === 'cart_items') return this.updateCartItem(id, data);
   }
 
+  // --- Undo of a delete ---
+  // Items come back under their old id with every field, so repeating a restore is safe.
+
+  /** @param {object[]} items - links or cart items as they were, with their id */
+  async restoreEntries(collectionName, items) {
+    if (collectionName === 'cart_items') return this.restorePrivate('cart_items', items);
+    return this.isNewSchema ? this.restoreShared('links', items) : this.restorePrivate('saved_links', items);
+  }
+
+  async restoreReminders(items) {
+    return this.restorePrivate('reminders', items);
+  }
+
+  async restorePrompt(prompt) {
+    return this.restoreShared('prompts', [prompt]);
+  }
+
+  async restorePrivate(subcollection, items) {
+    for (const part of chunk(items, 450)) {
+      const batch = writeBatch(db);
+      part.forEach(({ id, ...data }) => batch.set(doc(db, 'users', this.uid, subcollection, id), data));
+      await batch.commit();
+    }
+  }
+
+  /**
+   * For root collections. An item returns to its label with the members the label has now.
+   * When the label is gone, or the user is no longer in it, the item returns as private.
+   * Written one by one: rules look up the label of each item, and a batch allows few lookups.
+   */
+  async restoreShared(collectionName, items) {
+    const labelIds = [...new Set(items.map((item) => item.labelId))];
+    const members = new Map(await Promise.all(labelIds.map(async (labelId) => [labelId, await this.labelMembers(labelId)])));
+    // An old `members` map would keep its accounts' read access, so it is left behind.
+    await Promise.all(items.map(({ id, members: _, ...data }) => {
+      const memberUids = members.get(data.labelId);
+      return setDoc(doc(db, collectionName, id), {
+        ...data,
+        ownerId: this.uid,
+        ...(memberUids ? { memberUids } : { labelId: this.defaultLabelId, memberUids: [this.uid] }),
+      });
+    }));
+  }
+
+  /** Who is in this label now, or null when there is no such label for this user. */
+  async labelMembers(labelId) {
+    if (!labelId || labelId.startsWith('default_')) return null;
+    try {
+      const snapshot = await getDoc(doc(db, 'labels', labelId));
+      return snapshot.exists() ? snapshot.data().memberUids || [this.uid] : null;
+    } catch (error) {
+      // Rules refuse to read a label that does not exist
+      if (error.code === 'permission-denied') return null;
+      throw error;
+    }
+  }
+
   async deleteEntry(collectionName, id) {
     if (collectionName === 'saved_links' || collectionName === 'links') return this.deleteLink(id);
     if (collectionName === 'cart_items') return this.deleteCartItem(id);
