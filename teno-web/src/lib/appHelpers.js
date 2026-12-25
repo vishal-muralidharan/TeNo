@@ -25,3 +25,11 @@ export const formatTimerMs = (ms) => {
   const hundredths = Math.floor((Math.max(0, ms) % 1000) / 10)
   return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${hundredths.toString().padStart(2, '0')}`
 }
+
+/** A clock time in the device's time zone, with the date when it is not today. */
+export const formatClock = (ms, now = Date.now()) => {
+  const date = new Date(ms)
+  const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  if (date.toDateString() === new Date(now).toDateString()) return time
+  return `${date.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${time}`
+}

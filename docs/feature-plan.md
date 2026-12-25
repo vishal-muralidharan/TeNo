@@ -7,7 +7,7 @@ An item is ticked only when a test or an observed result proves it. The proof is
 
 | Step | ID | Feature | Priority | Size | Depends on | Status |
 |---|---|---|---|---|---|---|
-| 1 | F2 | Timer that alerts and survives a reload | Must | M | none | Not started |
+| 1 | F2 | Timer that alerts and survives a reload | Must | M | none | Done |
 | 2 | F1 | Search on every list | Must | M | none | Not started |
 | 3 | F3 | Reminder due dates and alerts | Must | L | F2 | Not started |
 | 4 | F4 | Completed reminders | Should | M | none | Not started |
@@ -42,13 +42,13 @@ Out of scope: one search across all tabs, fuzzy matching.
 
 A finished countdown plays a sound, shows a message and can send a browser notification. A running timer continues after a reload.
 
-- [ ] Zero triggers one sound and one on-screen message.
-- [ ] A notification appears if allowed. If it is blocked or unsupported, the on-screen message still works.
-- [ ] Permission is requested only after a click.
-- [ ] Running, paused and stopwatch states survive a reload.
-- [ ] A countdown that ended while closed says when it finished, once.
-- [ ] Two open tabs do not both alert.
-- [ ] Damaged saved data is ignored, and signing out clears the timer.
+- [x] Zero triggers one sound and one on-screen message.
+- [x] A notification appears if allowed. If it is blocked or unsupported, the on-screen message still works.
+- [x] Permission is requested only after a click.
+- [x] Running, paused and stopwatch states survive a reload.
+- [x] A countdown that ended while closed says when it finished, once.
+- [x] Two open tabs do not both alert.
+- [x] Damaged saved data is ignored, and signing out clears the timer.
 
 Out of scope: syncing the timer between devices, Pomodoro cycles.
 

@@ -12,12 +12,15 @@ import { useTheme } from './ThemeContext'
 import { useFeatureFlags } from './FeatureFlagContext'
 import LoadingScreen from './components/LoadingScreen'
 import TermsAgreementModal from './components/TermsAgreementModal'
+import AlertBanner from './components/AlertBanner'
+import { getUiConfig } from './utils/uiConfig'
 import DPDPPage from './pages/DPDPPage'
 import PrivacyPage from './pages/PrivacyPage'
 import TermsPage from './pages/TermsPage'
 import TermsAndConditionsPage from './pages/TermsAndConditionsPage'
 import { getDb } from './lib/db'
-import { normalizeText, toTimestamp, sortLinks, sortCartItems, sortReminders, formatTimerMs } from './lib/appHelpers'
+import { normalizeText, toTimestamp, sortLinks, sortCartItems, sortReminders, formatClock } from './lib/appHelpers'
+import { useTimer } from './lib/useTimer'
 import { MIN_LOAD_MS } from './lib/timing'
 const TAB_INDEX = {
   links: 0,
@@ -26,11 +29,11 @@ const TAB_INDEX = {
   timer: 3,
 }
 
-
 function App() {
   const { isThemeReady, styleModeChanging, styleMode } = useTheme()
   const { flags, isEnabled } = useFeatureFlags()
   const isNewSchema = flags?.new_db_schema === true
+  const ui = getUiConfig(styleMode)
 
   const [user, setUser] = useState(null)
   const [userProfile, setUserProfile] = useState(() => {
@@ -51,14 +54,6 @@ function App() {
   const [cartItems, setCartItems] = useState([])
   const [reminders, setReminders] = useState([])
   const [favoritesRowCount, setFavoritesRowCount] = useState(2)
-
-  const [timerState, setTimerState] = useState('idle')
-  const [timerMode, setTimerMode] = useState('stopwatch')
-  const [timerStartTime, setTimerStartTime] = useState(null)
-  const [timerAccumulatedMs, setTimerAccumulatedMs] = useState(0)
-  const [timerTargetDuration, setTimerTargetDuration] = useState(0)
-  const [timerInputMinutes, setTimerInputMinutes] = useState(0)
-  const [timerDisplayMs, setTimerDisplayMs] = useState(0)
 
   const dbApi = React.useMemo(() => getDb(user?.uid, isNewSchema), [user?.uid, isNewSchema]);
 
@@ -154,41 +149,11 @@ function App() {
   const timerTabIndex = ['links', 'cart', 'reminders', 'prompts', 'timer'].filter((id) => isEnabled(id)).indexOf('timer')
   const needsFastTick = terminalVisible || activeTab === timerTabIndex
 
-  useEffect(() => {
-    if (!isEnabled('timer')) return
-
-    const updateTimer = () => {
-      const now = Date.now()
-      let calcAccumulated = timerAccumulatedMs
-
-      if (timerState === 'running' && timerStartTime) {
-        calcAccumulated += now - timerStartTime
-      }
-
-      if (timerMode === 'countdown') {
-        const remaining = timerTargetDuration - calcAccumulated
-        if (remaining <= 0 && timerState === 'running') {
-          setTimerDisplayMs(0)
-          setTimerState('idle')
-          setTimerMode('stopwatch')
-          setTimerAccumulatedMs(0)
-          setTimerStartTime(null)
-          setTimerTargetDuration(0)
-          return
-        }
-
-        setTimerDisplayMs(Math.max(0, remaining))
-        return
-      }
-
-      setTimerDisplayMs(calcAccumulated)
-    }
-
-    updateTimer()
-    const intervalId = setInterval(updateTimer, needsFastTick ? 40 : 1000)
-    return () => clearInterval(intervalId)
-  }, [timerState, timerMode, timerStartTime, timerAccumulatedMs, timerTargetDuration, isEnabled, needsFastTick])
-
+  const { timerApi, finished, dismissFinished } = useTimer({
+    uid: user?.uid,
+    enabled: isEnabled('timer'),
+    fastTick: needsFastTick,
+  })
 
   const handleLogout = async () => {
     try {
@@ -286,78 +251,11 @@ function App() {
     return { ok: true, message: `deleted cart item: ${target.title || target.nickname}` }
   }
 
-  const startTimerCountdown = (minutes) => {
-    const parsedMinutes = Number(minutes)
-    if (!Number.isFinite(parsedMinutes) || parsedMinutes <= 0) {
-      return { ok: false, message: 'invalid timer value.' }
-    }
-
-    const now = Date.now()
-    const targetDuration = parsedMinutes * 60 * 1000
-    setTimerMode('countdown')
-    setTimerState('running')
-    setTimerStartTime(now)
-    setTimerAccumulatedMs(0)
-    setTimerTargetDuration(targetDuration)
-    setTimerInputMinutes(0)
-    setTimerDisplayMs(targetDuration)
-
-    return { ok: true, message: `timer started for ${parsedMinutes} minute${parsedMinutes === 1 ? '' : 's'}.` }
-  }
-
-  const stopTimer = () => {
-    setTimerState('idle')
-    setTimerMode('stopwatch')
-    setTimerAccumulatedMs(0)
-    setTimerStartTime(null)
-    setTimerTargetDuration(0)
-    setTimerInputMinutes(0)
-    setTimerDisplayMs(0)
-    return { ok: true, message: 'timer stopped.' }
-  }
-
-  const handleTimerStart = () => {
-    const now = Date.now()
-
-    if (timerState === 'idle') {
-      const minutes = Number(timerInputMinutes)
-      if (minutes > 0) {
-        setTimerMode('countdown')
-        setTimerTargetDuration(minutes * 60 * 1000)
-      } else {
-        setTimerMode('stopwatch')
-        setTimerTargetDuration(0)
-      }
-
-      setTimerAccumulatedMs(0)
-      setTimerInputMinutes(0)
-    }
-
-    setTimerState('running')
-    setTimerStartTime(now)
-  }
-
-  const handleTimerPause = () => {
-    if (timerState !== 'running' || !timerStartTime) return
-
-    const now = Date.now()
-    const elapsed = now - timerStartTime
-    setTimerAccumulatedMs((value) => value + elapsed)
-    setTimerState('paused')
-    setTimerStartTime(null)
-  }
-
-  const handleTimerStop = () => {
-    stopTimer()
-  }
-
-  const getTimerStatus = () => {
-    if (timerState === 'idle') {
-      return 'timer inactive.'
-    }
-
-    return `${timerMode} ${timerState}: ${formatTimerMs(timerDisplayMs)}`
-  }
+  const alerts = finished ? [{
+    id: 'timer',
+    text: (finished.closed ? ui.alerts.timerFinishedClosed : ui.alerts.timerFinished).replace('{time}', formatClock(finished.at)),
+    onDismiss: dismissFinished,
+  }] : []
 
   // We no longer return a simple loading div, we rely on our global LoadingScreen
   // which stays mounted until the theme is ready and the minimum load time passes.
@@ -370,6 +268,7 @@ function App() {
     <>
       {!isReadyToRender && <LoadingScreen styleMode={styleMode} />}
       {showTermsModal && <TermsAgreementModal user={user} onClose={() => {}} />}
+      <AlertBanner alerts={alerts} styleMode={styleMode} />
       <div className={`app-content ${isReadyToRender ? 'fade-in' : 'hidden'}`}>
         {/* Routes redirect on `user`, so they wait until sign-in is known */}
         {!loadingAuth && (
@@ -403,20 +302,7 @@ function App() {
                       deleteAllReminders={deleteAllReminders}
                       recordLinkOpen={recordLinkOpen}
                       dbApi={dbApi}
-                      timerApi={{
-                        timerState,
-                        timerMode,
-                        timerDisplayMs,
-                        timerInputMinutes,
-                        setTimerInputMinutes,
-                        handleTimerStart,
-                        handleTimerPause,
-                        handleTimerStop,
-                        startTimerCountdown,
-                        stopTimer,
-                        getTimerStatus,
-                        formatTimerMs,
-                      }}
+                      timerApi={timerApi}
                     />
                   ) : (
                     <Navigate to="/login" replace />

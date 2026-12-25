@@ -41,7 +41,7 @@ export default function PrivacyPage({ currentUser, onSignOut }) {
 
         <section style={{ marginBottom: '24px', lineHeight: '1.6' }}>
           <h3>6. Cookies and Analytics</h3>
-          <p>No cookies are set by TeNo. The browser stores a copy of your profile and theme in localStorage. Firebase Authentication keeps its own session in the browser. Fonts are loaded from Google Fonts. Site icons are requested from icon.horse using the domain of each saved link and cart item, including alternate URLs.</p>
+          <p>No cookies are set by TeNo. The browser stores a copy of your profile and theme, and your timer, in localStorage. Firebase Authentication keeps its own session in the browser. Fonts are loaded from Google Fonts. Site icons are requested from icon.horse using the domain of each saved link and cart item, including alternate URLs.</p>
         </section>
 
         <section style={{ marginBottom: '24px', lineHeight: '1.6' }}>

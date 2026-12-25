@@ -1,4 +1,5 @@
 import { ChevronUp, ChevronDown } from 'lucide-react'
+import NotificationControl from './NotificationControl'
 
 export default function Timer({
   timerState = 'idle',
@@ -8,6 +9,7 @@ export default function Timer({
   handleTimerStart = () => {},
   handleTimerPause = () => {},
   handleTimerStop = () => {},
+  styleMode = 'minimal',
 }) {
   const incrementMin = () => setTimerInputMinutes(Math.min(999, Number(timerInputMinutes) + 1))
   const decrementMin = () => setTimerInputMinutes(Math.max(0, Number(timerInputMinutes) - 1))
@@ -68,6 +70,8 @@ export default function Timer({
             </>
           )}
         </div>
+
+        <NotificationControl styleMode={styleMode} />
       </div>
     </div>
   )

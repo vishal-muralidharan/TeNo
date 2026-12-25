@@ -270,6 +270,36 @@ export const themeTranslations = {
     modern: 'Sign Out',
   },
 
+  // ── Alerts ────────────────────────────────────────────────────────────────
+  alert_dismiss: {
+    minimal: '[ dismiss ]',
+    modern: 'Dismiss',
+  },
+  alert_allow: {
+    minimal: '[ allow notifications ]',
+    modern: 'Allow notifications',
+  },
+  alert_allowed: {
+    minimal: 'notifications are on.',
+    modern: 'Notifications are on.',
+  },
+  alert_blocked: {
+    minimal: 'notifications are blocked in the browser. alerts still show here.',
+    modern: 'Notifications are blocked in the browser. Alerts still show here.',
+  },
+  alert_unsupported: {
+    minimal: 'this browser has no notifications. alerts still show here.',
+    modern: 'This browser has no notifications. Alerts still show here.',
+  },
+  timer_finished: {
+    minimal: '> countdown finished at {time}.',
+    modern: 'Countdown finished at {time}.',
+  },
+  timer_finished_closed: {
+    minimal: '> countdown finished at {time}, while teno was closed.',
+    modern: 'Countdown finished at {time}, while TeNo was closed.',
+  },
+
   // ── Form placeholders ─────────────────────────────────────────────────────
   placeholder_search: {
     minimal: 'search...',
