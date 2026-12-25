@@ -33,9 +33,10 @@ A productivity utility designed to keep users focused without leaving their dash
 - **Key Features**:
   - A stopwatch by default. Setting a number of minutes starts a countdown from that value.
   - Start, pause, and stop (reset) controls.
-  - When a countdown reaches zero, the timer returns to idle. No notification is sent.
-  - The timer state is held in `App.jsx`, so it is kept when switching tabs.
-- **UI Components**: Rendered by `<Timer />`. Its state is held in `App.jsx`.
+  - When a countdown reaches zero, it plays a sound and shows a message until you dismiss it. It also sends a browser notification if you allowed that on the timer tab.
+  - The timer is saved in the browser (`teno_timer` in `localStorage`), so it survives a reload. Signing out clears it. It does not sync between devices.
+  - Open tabs follow each other, and only one of them plays the sound. Browsers slow down background tabs, so an alert there can be up to about a minute late.
+- **UI Components**: `<Timer />`, `<NotificationControl />` and `<AlertBanner />`. The state is in the shared hook `lib/useTimer.js`; sound and notifications are in `lib/notify.js`.
 
 ## 5. Prompts (AI/LLM Prompt Vault & Version Control)
 The Prompts module stores, organizes, and version-controls rich text prompts for Large Language Models (LLMs).
