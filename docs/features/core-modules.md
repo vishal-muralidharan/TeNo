@@ -39,9 +39,11 @@ The Links module acts as a high-speed bookmark manager.
 
 ## 2. Cart (Wishlists & Saved Items)
 The Cart module is optimized for tracking items to purchase, read, or review later.
-- **Data Structure**: Similar to Links, but tailored for commerce/media with fields for price or priority.
+- **Data Structure**: The same as Links, plus an optional `price` (text as typed, at most 40 characters) and, once bought, the time (`boughtAt`).
 - **Key Features**:
-  - Checkbox interactions to mark items as "purchased" or "completed".
+  - A tick on each item marks it as bought. Bought items move to a closed list at the end of the tab, where you can put them back or delete them.
+  - Bought items are left out of the counts, the number keys and the terminal. The same page can go in the cart again.
+  - `ct ls` and `ct checkout` show the price. There is no total, because a price can be in any currency.
   - Clean separation from general reference bookmarks.
 - **UI Components**: Rendered via `<LinkStorer />` with `collectionName` set to `cart_items`.
 

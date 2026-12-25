@@ -180,9 +180,25 @@ Status: Done.
 Known limits: not tried with the production Firebase key, which may refuse the extension's address. The menu item and the shortcut were run from the background script, not clicked by hand.
 Out of scope: a Chrome Web Store listing.
 
+## U3. Cart price and bought state
+
+Status: Done.
+
+- [x] A cart item can have a price, added or changed in both apps. Links have no price.
+- [x] One click marks an item as bought. It moves to a closed list at the end of the tab, and can go back.
+- [x] Bought items are left out of the terminal, the counts and the number keys, and the same page can go in the cart again.
+- [x] Renaming, deleting or moving a label also covers its bought items.
+- [x] Deleting bought items asks first and can be undone.
+- [x] Export and import keep the price and the bought date.
+- [x] A failed save gives a message.
+- [x] Works at phone and desktop size in both themes, and in the extension.
+
+Also fixed: in the modern theme, cards stayed out of place after a delete or a reorder.
+Data: two optional fields, `price` and `boughtAt`. Nothing is migrated and the rules stay the same. To roll back, revert the pull request: older code ignores both fields and shows bought items in the cart again.
+Out of scope: a total, currencies, price tracking.
+
 ## Approved, not started
 
-- U3: cart price and bought state.
 - U2: sharing for links, cart and reminders.
 - U4: legal contact details. Needs the real values from the owner.
 
