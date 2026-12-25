@@ -20,7 +20,7 @@ const list = async (path) => {
   await testEnv.withSecurityRulesDisabled(async (context) => { docs = (await context.firestore().collection(path).get()).docs })
   return docs.map((item) => item.data())
 }
-const at = new Timestamp(1700000000, 0)
+const at = new Timestamp(1700000000, 123000000)
 const FILE = JSON.stringify({
   links: [{ url: 'HTTPS://A.com', nickname: 'x'.repeat(300), description: 'd'.repeat(2000), label: 'l'.repeat(200), createdAt: at, ownerId: 'bob', memberUids: ['bob'], labelId: 'team' }, { url: 'javascript:alert(1)' }],
   cart_items: [{ url: 'https://shop.com' }],
@@ -45,7 +45,7 @@ describe.each([[false, 'users/alice/saved_links'], [true, 'links']])('import, ne
     const plan = planImport(readImport(text).items, await database.loadForImport())
     const saved = []
     await database.importItems(plan.fresh, (count) => saved.push(count))
-    return { plan, saved }
+    return { plan, saved, database }
   }
 
   it('saves every kind as private items, and a second import adds nothing', async () => {
@@ -65,6 +65,16 @@ describe.each([[false, 'users/alice/saved_links'], [true, 'links']])('import, ne
     expect(prompt).toMatchObject({ content: 'two', currentVersionId: 'v2', ownerId: 'alice', labelId: 'default_alice', memberUids: ['alice'], versions: [{ id: 'v1', content: 'one', createdAt: at }, { id: 'v2', content: 'two', createdAt: at }] })
 
     expect((await run(FILE)).plan.total).toBe(0)
+  })
+
+  it('finds nothing new in an export of what is saved', async () => {
+    const database = await run(FILE).then(({ database }) => database)
+    const { links, cart, reminders, prompts } = await database.loadForImport()
+    const { plan } = await run(JSON.stringify({ links, cart_items: cart, reminders, prompts }))
+    expect(plan.counts).toEqual({
+      links: { fresh: 0, duplicate: 1, skipped: 0 }, cart: { fresh: 0, duplicate: 1, skipped: 0 },
+      reminders: { fresh: 0, duplicate: 2, skipped: 0 }, prompts: { fresh: 0, duplicate: 1, skipped: 0 },
+    })
   })
 
   it('saves more items than fit in one batch', async () => {
