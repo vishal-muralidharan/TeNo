@@ -41,6 +41,16 @@ describe('extension save errors', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save' }).disabled).toBe(false))
   })
 
+  it('says so when a label rename fails and keeps the typed name', async () => {
+    const { container } = render(<LinkStorer user={user} dbApi={linkApi([{ ...link, label: 'work' }])} />)
+    fireEvent.click(screen.getByTitle(/rename/i))
+    const input = [...container.querySelectorAll('input')].find((field) => field.value === 'work')
+    fireEvent.change(input, { target: { value: 'home' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect((await screen.findByRole('alert')).textContent).toContain('could not save')
+    expect(input.value).toBe('home')
+  })
+
   it('keeps the edit dialog open when an edit fails', async () => {
     render(<LinkStorer user={user} dbApi={linkApi([link])} />)
 
