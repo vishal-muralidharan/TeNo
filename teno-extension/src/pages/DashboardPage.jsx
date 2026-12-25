@@ -31,6 +31,7 @@ export default function DashboardPage({
   recordLinkOpen,
   dbApi,
   timerApi,
+  isEnabled = () => true,
 }) {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
   const [terminalHeight, setTerminalHeight] = useState(280)
@@ -38,17 +39,24 @@ export default function DashboardPage({
   const navigate = useNavigate()
 
   const tabs = [
-    { id: 'links', label: 'Links', component: <LinkStorer collectionName="saved_links" title="Saved Links" onPendingAdd={() => setActiveTab(0)} user={user} dbApi={dbApi} openFormSignal={linksFormToken} favoritesRowCount={favoritesRowCount} onLinkOpen={recordLinkOpen} /> },
-    { id: 'cart', label: 'Cart', component: <LinkStorer collectionName="cart_items" title="Cart" user={user} dbApi={dbApi} openFormSignal={cartFormToken} onLinkOpen={recordLinkOpen} /> },
-    { id: 'reminders', label: 'Reminders', component: <Reminders user={user} dbApi={dbApi} /> },
-    { id: 'prompts', label: 'Prompts', component: <Prompts user={user} dbApi={dbApi} /> },
-    { id: 'timer', label: 'Timer', component: <Timer {...timerApi} /> },
-  ]
+    isEnabled('links') && { id: 'links', label: 'Links', component: <LinkStorer collectionName="saved_links" title="Saved Links" onPendingAdd={() => setActiveTab(0)} user={user} dbApi={dbApi} openFormSignal={linksFormToken} favoritesRowCount={favoritesRowCount} onLinkOpen={recordLinkOpen} /> },
+    isEnabled('cart') && { id: 'cart', label: 'Cart', component: <LinkStorer collectionName="cart_items" title="Cart" user={user} dbApi={dbApi} openFormSignal={cartFormToken} onLinkOpen={recordLinkOpen} /> },
+    isEnabled('reminders') && { id: 'reminders', label: 'Reminders', component: <Reminders user={user} dbApi={dbApi} /> },
+    isEnabled('prompts') && { id: 'prompts', label: 'Prompts', component: <Prompts user={user} dbApi={dbApi} /> },
+    isEnabled('timer') && { id: 'timer', label: 'Timer', component: <Timer {...timerApi} /> },
+  ].filter(Boolean)
+
+  const showTerminal = terminalVisible && isEnabled('terminal')
 
   const handleTabSwitch = (index) => {
     if (activeTab === index) return
     setActiveTab(index)
   }
+
+  // A feature that is switched off takes its tab away, so the open tab may be gone
+  useEffect(() => {
+    if (tabs.length > 0 && activeTab >= tabs.length) setActiveTab(0)
+  }, [activeTab, tabs.length, setActiveTab])
 
   useEffect(() => {
     let focusTimer
@@ -82,7 +90,7 @@ export default function DashboardPage({
       if (event.ctrlKey || event.metaKey || event.altKey) return
       if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') return
 
-      if (event.key.toLowerCase() === 's') {
+      if (event.key.toLowerCase() === 's' && tabs.length > 0) {
         const nextIndex = (activeTab + 1) % tabs.length
         setActiveTab(nextIndex)
       }
@@ -106,7 +114,7 @@ export default function DashboardPage({
 
   return (
     <div
-      className={`app-layout ${terminalVisible ? 'terminal-open' : ''}`}
+      className={`app-layout ${showTerminal ? 'terminal-open' : ''}`}
       ref={appContainerRef}
       tabIndex={-1}
       style={{ outline: 'none', '--terminal-active-height': `${terminalHeight}px` }}
@@ -161,9 +169,9 @@ export default function DashboardPage({
         })}
       </main>
 
-      {terminalVisible ? <div className="terminal-spacer" style={{ height: `${terminalHeight}px` }} aria-hidden="true" /> : null}
+      {showTerminal ? <div className="terminal-spacer" style={{ height: `${terminalHeight}px` }} aria-hidden="true" /> : null}
 
-      {terminalVisible ? (
+      {showTerminal ? (
         <div className="terminal-layer">
           <Terminal
             user={user}
@@ -187,7 +195,7 @@ export default function DashboardPage({
             timerApi={timerApi}
           />
         </div>
-      ) : (
+      ) : isEnabled('terminal') && (
         <button
           type="button"
           className="terminal-reopen-bar"
