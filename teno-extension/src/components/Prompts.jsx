@@ -1,10 +1,15 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { getPromptCurrentContent, getPromptCurrentVersion } from '../lib/db'
+import { copyText } from '../lib/copyText'
+import { findVariables } from '../lib/promptVariables'
+import PromptVariablesModal from '../../../teno-web/src/components/PromptVariablesModal'
 
 export default function Prompts({ user, dbApi }) {
   const [prompts, setPrompts] = useState([])
   const [searchQuery, setSearchQuery] = useState('')
   const [copiedId, setCopiedId] = useState(null)
+  const [failedId, setFailedId] = useState(null)
+  const [filling, setFilling] = useState(null) // the prompt whose variables are asked for
 
   useEffect(() => {
     if (!user || !dbApi) return undefined
@@ -22,26 +27,26 @@ export default function Prompts({ user, dbApi }) {
     return () => unsub?.()
   }, [user, dbApi])
 
+  const showCopied = (prompt) => {
+    setFilling(null)
+    setCopiedId(prompt.id)
+    setTimeout(() => setCopiedId(null), 2000)
+  }
+
   const handleCopy = async (prompt) => {
     const activeContent = getPromptCurrentContent(prompt)
     if (!activeContent) return
+    setFailedId(null)
+    if (findVariables(activeContent).length > 0) {
+      setFilling(prompt)
+      return
+    }
     try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(activeContent)
-      } else {
-        const textArea = document.createElement('textarea')
-        textArea.value = activeContent
-        textArea.style.position = 'fixed'
-        textArea.style.left = '-9999px'
-        document.body.appendChild(textArea)
-        textArea.select()
-        document.execCommand('copy')
-        document.body.removeChild(textArea)
-      }
-      setCopiedId(prompt.id)
-      setTimeout(() => setCopiedId(null), 2000)
+      await copyText(activeContent)
+      showCopied(prompt)
     } catch (err) {
       console.error('Failed to copy prompt in extension:', err)
+      setFailedId(prompt.id)
     }
   }
 
@@ -157,6 +162,7 @@ export default function Prompts({ user, dbApi }) {
                       <div className="prompt-item-content">
                         {activeContent}
                       </div>
+                      {failedId === p.id && <div className="variables-error" role="alert">could not copy, try again.</div>}
                     </div>
                   )
                 })}
@@ -164,6 +170,16 @@ export default function Prompts({ user, dbApi }) {
             </div>
           ))}
         </div>
+      )}
+
+      {filling && (
+        <PromptVariablesModal
+          title={filling.title}
+          content={getPromptCurrentContent(filling)}
+          names={findVariables(getPromptCurrentContent(filling))}
+          onCopied={() => showCopied(filling)}
+          onClose={() => setFilling(null)}
+        />
       )}
     </div>
   )

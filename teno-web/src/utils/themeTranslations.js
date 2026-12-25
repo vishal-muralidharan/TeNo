@@ -334,6 +334,40 @@ export const themeTranslations = {
     modern: 'Add your first one',
   },
 
+  // ── Prompt variables ──────────────────────────────────────────────────────
+  variables_title: {
+    minimal: 'fill in the prompt',
+    modern: 'Fill in the prompt',
+  },
+  variables_copy: {
+    minimal: '[ copy ]',
+    modern: 'Copy',
+  },
+  variables_as_is: {
+    minimal: '[ copy as is ]',
+    modern: 'Copy as is',
+  },
+  variables_cancel: {
+    minimal: '[ cancel ]',
+    modern: 'Cancel',
+  },
+  variables_blank: {
+    minimal: 'blank, stays in the text: {names}',
+    modern: 'Blank, stays in the text: {names}',
+  },
+  variables_found: {
+    minimal: 'variables: {names}',
+    modern: 'Variables: {names}',
+  },
+  variables_hint: {
+    minimal: 'tip: write {{topic}} to fill it in when you copy.',
+    modern: 'Tip: write {{topic}} to fill it in when you copy.',
+  },
+  copy_failed: {
+    minimal: 'could not copy, try again.',
+    modern: 'Could not copy. Please try again.',
+  },
+
   // ── Your name ─────────────────────────────────────────────────────────────
   name_edit: {
     minimal: '[ edit_name ]',

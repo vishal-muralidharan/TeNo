@@ -8,6 +8,8 @@ import {
   getNextVersionId,
   createTimestamp,
 } from '../lib/db'
+import { copyText } from '../lib/copyText'
+import { findVariables } from '../lib/promptVariables'
 
 export default function PromptEditorModal({
   isOpen = true,
@@ -74,6 +76,7 @@ export default function PromptEditorModal({
 
   if (!isOpen) return null
 
+  const variables = findVariables(content)
   const isEdit = Boolean(prompt && prompt.id)
   const isTitleEmpty = !title.trim()
   const isContentEmpty = !content.trim()
@@ -188,13 +191,13 @@ export default function PromptEditorModal({
     }
     if (!content) return
     try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(content)
-      }
+      setValidationError('')
+      await copyText(content)
       setCopiedOlderVersion(true)
       setTimeout(() => setCopiedOlderVersion(false), 2000)
     } catch (err) {
       console.error('Failed to copy older version prompt:', err)
+      setValidationError(ui.variables.copyFailed)
     }
   }
 
@@ -353,7 +356,11 @@ export default function PromptEditorModal({
                   className={`prompt-editor-textarea ${locked ? 'prompt-editor-textarea--readonly' : ''}`}
                   rows={12}
                   spellCheck="false"
+                  aria-describedby="prompt-variables"
                 />
+                <div id="prompt-variables" className="variables-note">
+                  {variables.length > 0 ? ui.variables.found.replace('{names}', () => variables.join(', ')) : ui.variables.hint}
+                </div>
               </div>
 
               {validationError && (

@@ -62,6 +62,7 @@ The Prompts module stores, organizes, and version-controls rich text prompts for
   - State-Aware Immutability: Historical/archived versions are strictly read-only with locked inputs and disabled save mutations, while offering 1-click clipboard copying.
   - Card Clearance & Geometry: Spacious cards (`minmax(360px, 1fr)`, `min-height: 150px`) with 4-line preview clamping to comfortably accommodate multi-action toolbars (`[ copy ]`, `[ edit ]`, `[ del ]`) and version badges.
   - Cross-Platform Parity: Full creation and versioning management in `teno-web`, paired with a dedicated read-only 1-click copy console in `teno-extension`.
+- **Variables**: `{{topic}}` in a prompt is asked for when the prompt is copied, in both apps. Names hold letters, digits, spaces and `_ . -`, and capitals do not matter. Anything else in braces stays plain text. A blank value leaves its placeholder. Only the copied text changes. See `lib/promptVariables.js` and `<PromptVariablesModal />`.
 - **UI Components**:
   - Web: `<PromptsTab />`, `<PromptCard />`, `<PromptEditorModal />`.
   - Extension: `<Prompts />`.

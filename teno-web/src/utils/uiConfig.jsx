@@ -153,6 +153,18 @@ export const getUiConfig = (styleMode) => {
       addFirst:  t('list_add_first',  styleMode),
     },
 
+    // ── Prompt variables ─────────────────────────────────────────────────────
+    variables: {
+      title:      t('variables_title',  styleMode),
+      copy:       t('variables_copy',   styleMode),
+      asIs:       t('variables_as_is',  styleMode),
+      cancel:     t('variables_cancel', styleMode),
+      blank:      t('variables_blank',  styleMode),
+      found:      t('variables_found',  styleMode),
+      hint:       t('variables_hint',   styleMode),
+      copyFailed: t('copy_failed',      styleMode),
+    },
+
     // ── Your name ────────────────────────────────────────────────────────────
     name: {
       edit:    t('name_edit',    styleMode),
