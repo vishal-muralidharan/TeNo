@@ -63,7 +63,7 @@ function MemberRow({ uid, data, isSelf, isOwner, onRoleChange, onRemove, ui, isM
             border: '1px solid var(--border-color)',
           }}>
             {role === 'owner'
-              ? <ShieldAlert size={15} color="var(--color-accent)" />
+              ? <ShieldAlert size={15} color="var(--color-text-main)" />
               : role === 'editor'
               ? <Shield size={15} />
               : <UserIcon size={15} />}
@@ -273,9 +273,9 @@ export default function ShareModal({ label, currentUser, onClose, dbApi, beforeE
   // ── Styles ──────────────────────────────────────────────────────────────────
 
   const modalStyle = {
-    background: isModern ? 'rgba(14,14,18,0.95)' : 'var(--bg-app)',
+    background: 'var(--bg-app)',
     border: isModern
-      ? '1px solid rgba(255,255,255,0.1)'
+      ? '1px solid var(--border-color)'
       : '2px solid var(--border-color)',
     borderRadius: isModern ? '20px' : '0',
     padding: isModern ? '28px 32px' : '20px',
@@ -291,7 +291,7 @@ export default function ShareModal({ label, currentUser, onClose, dbApi, beforeE
   const renderConfirmRemove = () => (
     <div style={{
       position: 'absolute', inset: 0,
-      background: isModern ? 'rgba(14,14,18,0.97)' : 'var(--bg-app)',
+      background: 'var(--bg-app)',
       borderRadius: isModern ? '20px' : '0',
       display: 'flex', flexDirection: 'column',
       alignItems: 'center', justifyContent: 'center',
@@ -390,13 +390,13 @@ export default function ShareModal({ label, currentUser, onClose, dbApi, beforeE
               {/* Custom pill toggle */}
               <div style={{
                 width: '44px', height: '24px', borderRadius: isModern ? '12px' : '0',
-                background: isShared ? 'var(--color-accent)' : 'var(--border-color)',
+                background: isShared ? 'var(--color-text-main)' : 'var(--border-color)',
                 position: 'relative', transition: 'background 0.2s ease',
                 border: isModern ? 'none' : '1px solid var(--border-color)',
               }}>
                 <div style={{
                   width: '18px', height: '18px', borderRadius: isModern ? '50%' : '0',
-                  background: isShared ? (isModern ? '#000' : 'var(--bg-app)') : 'var(--text-muted)',
+                  background: isShared ? 'var(--bg-app)' : 'var(--text-muted)',
                   position: 'absolute', top: '3px',
                   left: isShared ? '23px' : '3px',
                   transition: 'left 0.2s ease, background 0.2s ease',
@@ -423,6 +423,7 @@ export default function ShareModal({ label, currentUser, onClose, dbApi, beforeE
               <span style={{
                 flex: 1, fontSize: '0.82rem', color: 'var(--text-secondary)',
                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                textTransform: 'none', // the code is case-sensitive
               }}>
                 {inviteLink}
               </span>
