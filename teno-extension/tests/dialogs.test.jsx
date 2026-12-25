@@ -10,7 +10,7 @@ vi.mock('../src/firebase', () => ({ auth: {}, db: {} }))
 const user = { uid: 'u' }
 const snapshot = (items) => ({ docs: items.map((item, i) => ({ id: `id${i}`, data: () => item })) })
 const subscribe = (items) => (...args) => {
-  args.at(-1)(snapshot(items))
+  args.find((arg) => typeof arg === 'function')(snapshot(items))
   return vi.fn()
 }
 

@@ -5,6 +5,9 @@ import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, delete
 import { ExternalLink, MoreVertical, Trash2, Globe, Star, Edit2, ChevronUp, ChevronDown, Copy } from 'lucide-react';
 import { isSafeHttpUrl } from '../lib/url';
 import { getSortKey } from '../lib/linkOrder';
+import { matchesLink, statusAfter } from '../lib/search';
+import ListSearch from '../../../teno-web/src/components/ListSearch';
+import ListStatus from '../../../teno-web/src/components/ListStatus';
 
 export default function LinkStorer({ collectionName = 'saved_links', title = 'Saved Links', isActive = true, user, dbApi, openFormSignal, terminalVisible = false, terminalHeight = 0, favoritesRowCount = 2, onLinkOpen }) {
   const [url, setUrl] = useState('');
@@ -13,6 +16,8 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
   const [description, setDescription] = useState('');
   const [label, setLabel] = useState('');
   const [links, setLinks] = useState([]);
+  const [loadStatus, setLoadStatus] = useState('loading');
+  const [search, setSearch] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
   const [editError, setEditError] = useState('');
@@ -69,6 +74,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
 
   useEffect(() => {
     if (!user || !dbApi) return;
+    setLoadStatus('loading');
 
     const unsubSettings = dbApi.subscribeLabelOrder(collectionName, (docSnap) => {
       if (docSnap.exists()) {
@@ -96,7 +102,8 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       });
       
       setLinks(data);
-    });
+      setLoadStatus((previous) => statusAfter(snapshot, previous));
+    }, () => setLoadStatus('error'));
     
     let storageListener = null;
 
@@ -223,6 +230,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       setNickname('');
       setDescription('');
       setLabel('');
+      setSearch(''); // the new item may not match
     } catch (err) {
       console.error('Failed to add link:', err);
       setFormError('could not save, try again.');
@@ -277,7 +285,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
 
   const confirmDeleteLabel = async (deleteItems = false) => {
     if (!pendingDeleteLabel || !dbApi) return;
-    const section = displaySections.find(s => s.key === pendingDeleteLabel);
+    const section = allSections.find(s => s.key === pendingDeleteLabel);
     if (!section) { setPendingDeleteLabel(null); return; }
     
     if (deleteItems) {
@@ -310,7 +318,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       cancelEditLabel();
       return;
     }
-    const section = displaySections.find(s => s.key === sectionKey);
+    const section = allSections.find(s => s.key === sectionKey);
     if (!section) { cancelEditLabel(); return; }
     await Promise.all(
       section.items.map(item =>
@@ -409,6 +417,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
 
   const normalizeLabel = (value) => value.trim().toLowerCase();
 
+  // Every section with all its items. Actions on a whole label use this, so a search never hides items from them.
   const groupedLinks = links.reduce((groups, link) => {
     const labelKey = link.label ? normalizeLabel(link.label) : '';
     const sectionKey = labelKey || (link.isFavorite ? 'favorites' : 'ungrouped');
@@ -426,7 +435,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     return groups;
   }, {});
 
-  const displaySections = Object.values(groupedLinks)
+  const allSections = Object.values(groupedLinks)
     .map((section) => ({
       ...section,
       items: [...section.items].sort((a, b) => {
@@ -453,6 +462,13 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       
       return a.label.localeCompare(b.label);
     });
+
+  const isSearching = search.trim() !== '';
+  const displaySections = isSearching
+    ? allSections
+      .map((section) => ({ ...section, items: section.items.filter((link) => matchesLink(search, link)) }))
+      .filter((section) => section.items.length > 0)
+    : allSections;
 
   const flattenedDisplay = displaySections.flatMap((section) =>
     section.items.map((link) => ({
@@ -538,8 +554,8 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
           const globalIndex = findItemPosition(link.id);
           const previousEntry = globalIndex > 0 ? flattenedDisplay[globalIndex - 1] : null;
           const nextEntry = globalIndex < flattenedDisplay.length - 1 ? flattenedDisplay[globalIndex + 1] : null;
-          const canMoveUp = globalIndex > 0 && previousEntry && previousEntry.sectionKey === sectionKey;
-          const canMoveDown = globalIndex < flattenedDisplay.length - 1 && nextEntry && nextEntry.sectionKey === sectionKey;
+          const canMoveUp = !isSearching && globalIndex > 0 && previousEntry && previousEntry.sectionKey === sectionKey;
+          const canMoveDown = !isSearching && globalIndex < flattenedDisplay.length - 1 && nextEntry && nextEntry.sectionKey === sectionKey;
           return (
             <React.Fragment key={link.id}>
               <div className="list-item">
@@ -722,6 +738,10 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       <h2 className="tab-title">{title}</h2>
       {orderError && <p role="alert">{orderError}</p>}
 
+      {links.length > 0 && <ListSearch value={search} onChange={setSearch} isActive={isActive} name={title} />}
+      {links.length === 0 && <ListStatus kind={loadStatus === 'ready' ? 'empty' : loadStatus} onAction={() => setIsFormOpen(true)} />}
+      {links.length > 0 && displaySections.length === 0 && <ListStatus kind="noMatches" />}
+
       {displaySections.filter((section) => section.key === 'favorites').map((section) => (
         <section key={section.key} className="section-block favorites-section">
           <h3 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -735,8 +755,8 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
         {displaySections.filter((section) => section.key !== 'favorites' && section.key !== 'ungrouped').map((section) => {
           const customSections = displaySections.filter(s => s.key !== 'favorites' && s.key !== 'ungrouped');
           const sIndex = customSections.findIndex(s => s.key === section.key);
-          const canSectionMoveUp = sIndex > 0;
-          const canSectionMoveDown = sIndex !== -1 && sIndex < customSections.length - 1;
+          const canSectionMoveUp = !isSearching && sIndex > 0;
+          const canSectionMoveDown = !isSearching && sIndex !== -1 && sIndex < customSections.length - 1;
 
           return (
             <section key={section.key} className="section-block label-group-card">
@@ -839,7 +859,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       {pendingDeleteLabel && createPortal(
         <div className="custom-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setPendingDeleteLabel(null); }}>
           <div className="custom-modal">
-            <p style={{ color: 'var(--color-danger)', fontWeight: '500', marginBottom: '8px' }}>Delete label "{displaySections.find(s => s.key === pendingDeleteLabel)?.title || pendingDeleteLabel}"?</p>
+            <p style={{ color: 'var(--color-danger)', fontWeight: '500', marginBottom: '8px' }}>Delete label "{allSections.find(s => s.key === pendingDeleteLabel)?.title || pendingDeleteLabel}"?</p>
             <div className="modal-actions" style={{ flexDirection: 'column', gap: '8px', marginTop: '16px' }}>
               <button className="danger" onClick={() => confirmDeleteLabel(true)} style={{ width: '100%', whiteSpace: 'normal', height: 'auto', padding: '8px' }}>Delete Label & All Items In It</button>
               <button onClick={() => confirmDeleteLabel(false)} style={{ width: '100%', background: 'var(--bg-secondary)', color: 'var(--text-color)', whiteSpace: 'normal', height: 'auto', padding: '8px' }}>Just Delete Label (Ungroup Items)</button>
