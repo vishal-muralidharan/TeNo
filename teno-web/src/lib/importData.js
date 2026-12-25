@@ -126,7 +126,7 @@ function readExport(text, clean) {
   } catch {
     throw new ImportError('damaged')
   }
-  const lists = ['saved_links', 'links', 'cart_items', 'reminders', 'prompts']
+  const lists = ['saved_links', 'links', 'cart_items', 'shared_cart_items', 'reminders', 'shared_reminders', 'prompts']
   if (!isObject(data) || !lists.some((name) => Array.isArray(data[name]))) throw new ImportError('unknown')
 
   const read = (make, ...names) => names
@@ -135,8 +135,8 @@ function readExport(text, clean) {
   return {
     // The export keeps links in one or the other list, depending on the database layout
     links: read(clean.link, 'saved_links', 'links'),
-    cart: read(clean.cartItem, 'cart_items'),
-    reminders: read(clean.reminder, 'reminders'),
+    cart: read(clean.cartItem, 'cart_items', 'shared_cart_items'),
+    reminders: read(clean.reminder, 'reminders', 'shared_reminders'),
     prompts: read(clean.prompt, 'prompts'),
   }
 }

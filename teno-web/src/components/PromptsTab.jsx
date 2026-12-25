@@ -8,7 +8,7 @@ import PromptEditorModal from './PromptEditorModal'
 import ConfirmModal from './ConfirmModal'
 import ShareModal from './ShareModal'
 import { getPromptCurrentContent } from '../lib/db'
-import { canWritePrompt, isViewOnly, labelFor, moveTarget, unattachedPrompts } from '../lib/promptLabels'
+import { canWriteItem, isViewOnly, labelFor, moveTarget, unattachedItems } from '../lib/itemLabels'
 import { canRestore, offerUndo } from '../lib/undo'
 import { doc, getDoc } from 'firebase/firestore'
 import { db } from '../firebase'
@@ -66,11 +66,11 @@ export default function PromptsTab({ user, dbApi }) {
   // sees: older ones filed under it are attached, and ones renamed away are taken out.
   const alignPrompts = async (label) => {
     const target = { labelId: label.id, memberUids: label.memberUids || [user.uid] }
-    const unattached = unattachedPrompts(prompts, label, user.uid)
+    const unattached = unattachedItems(prompts, label, user.uid)
     for (const prompt of prompts) {
       const to = unattached.includes(prompt)
         ? target
-        : prompt.labelId === label.id && moveTarget({ prompt, name: prompt.label, labels, uid: user.uid })
+        : prompt.labelId === label.id && moveTarget({ item: prompt, name: prompt.label, labels, uid: user.uid })
       if (to) await dbApi.movePrompt(prompt.id, to, {})
     }
   }
@@ -148,7 +148,7 @@ export default function PromptsTab({ user, dbApi }) {
 
     try {
       if (data.id) {
-        const target = existing && moveTarget({ prompt: existing, name: labelName, labels, uid: user.uid })
+        const target = existing && moveTarget({ item: existing, name: labelName, labels, uid: user.uid })
         if (target) {
           await dbApi.movePrompt(data.id, target, payload)
         } else {
@@ -293,7 +293,7 @@ export default function PromptsTab({ user, dbApi }) {
                       style={{
                         padding: isModern ? '4px' : '0 4px',
                         fontSize: '0.75rem',
-                        color: isShared ? 'var(--color-accent)' : 'var(--text-muted)',
+                        color: isShared ? 'var(--color-text-main)' : 'var(--text-muted)',
                         textTransform: 'var(--text-transform)',
                       }}
                     >
@@ -326,7 +326,7 @@ export default function PromptsTab({ user, dbApi }) {
 
                 <div className="prompts-grid">
                   {section.items.map((prompt) => {
-                    const writable = canWritePrompt(prompt, labels, user?.uid)
+                    const writable = canWriteItem(prompt, labels, user?.uid)
                     return (
                       <PromptCard
                         key={prompt.id}
@@ -351,7 +351,7 @@ export default function PromptsTab({ user, dbApi }) {
           isOpen={true}
           prompt={editorState.prompt}
           initialLabel={editorState.initialLabel}
-          readOnly={Boolean(editorState.prompt) && !canWritePrompt(editorState.prompt, labels, user?.uid)}
+          readOnly={Boolean(editorState.prompt) && !canWriteItem(editorState.prompt, labels, user?.uid)}
           labelLocked={Boolean(editorState.prompt?.ownerId) && editorState.prompt.ownerId !== user?.uid}
           onSave={handleSavePrompt}
           onClose={() => setEditorState(null)}

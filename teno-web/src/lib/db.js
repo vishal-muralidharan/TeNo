@@ -1,5 +1,6 @@
 import { collection, doc, query, where, onSnapshot, addDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, setDoc, getDoc, getDocs, getDocsFromServer, arrayUnion, runTransaction, Timestamp } from 'firebase/firestore';
 import { db } from '../firebase';
+import { isOwnItem, isSharedItem } from './itemLabels';
 
 export function createTimestamp() {
   if (typeof Timestamp !== 'undefined' && typeof Timestamp.now === 'function') {
@@ -73,11 +74,96 @@ function chunk(list, size) {
   return chunks;
 }
 
+// Items of shared labels are in the root collection. Private ones are in this collection of the user,
+// except links in the new schema, which are always in the root collection.
+const PRIVATE = { links: 'saved_links', cart_items: 'cart_items', reminders: 'reminders' };
+const rootName = (collectionName) => (collectionName === 'saved_links' ? 'links' : collectionName);
+
+/** An item without the fields that say who can see it. */
+function withoutAccess({ labelId: _, ownerId: __, memberUids: ___, members: ____, ...data }) {
+  return data;
+}
+
 export class TeNoDatabase {
   constructor(uid, isNewSchema) {
     this.uid = uid;
     this.isNewSchema = isNewSchema;
     this.defaultLabelId = `default_${uid}`;
+    // Ids of the shared items last seen, so a write by id reaches the right document
+    this.sharedIds = { links: new Set(), cart_items: new Set(), reminders: new Set() };
+  }
+
+  keepsAllInRoot(name) {
+    return name === 'prompts' || (name === 'links' && this.isNewSchema);
+  }
+
+  /** The document of a link, cart item or reminder, private or shared. */
+  itemRef(name, id) {
+    return this.keepsAllInRoot(name) || this.sharedIds[name].has(id)
+      ? doc(db, name, id)
+      : doc(db, 'users', this.uid, PRIVATE[name], id);
+  }
+
+  /** Private items and the ones in shared labels, as one list. Waits for both, so the list never shows half of them. */
+  subscribeWithShared(name, callback, onError) {
+    let own;
+    let shared;
+    const send = () => {
+      if (!own || !shared) return;
+      const sharedDocs = shared.docs.filter((item) => isSharedItem(item.data()));
+      this.sharedIds[name] = new Set(sharedDocs.map((item) => item.id));
+      callback({
+        // While an item moves, both lists can hold it for a moment
+        docs: [...own.docs.filter((item) => !this.sharedIds[name].has(item.id)), ...sharedDocs],
+        metadata: { fromCache: own.metadata?.fromCache === true || shared.metadata?.fromCache === true },
+      });
+    };
+    const stopOwn = onSnapshot(query(collection(db, 'users', this.uid, PRIVATE[name])), (snapshot) => { own = snapshot; send(); }, onError);
+    const stopShared = onSnapshot(
+      query(collection(db, name), where('memberUids', 'array-contains', this.uid)),
+      (snapshot) => { shared = snapshot; send(); },
+      (error) => {
+        // Private items must still show
+        console.error('Failed to load shared items:', error);
+        shared = shared || { docs: [] };
+        send();
+      }
+    );
+    return () => { stopOwn?.(); stopShared?.(); };
+  }
+
+  /**
+   * Moves the caller's own item into a shared label, to another one, or back to their private items,
+   * saving `data` in the same step. Rules never let a labelId or a member list change, so the item is
+   * written as a new document and the old one is removed, in one transaction.
+   *
+   * @param {string} collectionName - 'saved_links' | 'links' | 'cart_items' | 'reminders'
+   * @param {{ labelId: string, memberUids: string[] }} target
+   * @param {object} data - fields edited in the same save
+   * @returns {Promise<string>} the id of the item, which can be a new one
+   */
+  async moveItem(collectionName, id, { labelId, memberUids }, data) {
+    const name = rootName(collectionName);
+    const from = this.itemRef(name, id);
+    const wasInRoot = this.keepsAllInRoot(name) || this.sharedIds[name].has(id);
+    const toRoot = this.keepsAllInRoot(name) || isSharedItem({ labelId });
+    let to = doc(db, 'users', this.uid, PRIVATE[name], id);
+    if (toRoot) to = wasInRoot ? doc(collection(db, name)) : doc(db, name, id);
+
+    await runTransaction(db, async (tx) => {
+      const snapshot = await tx.get(from);
+      if (!snapshot.exists()) throw new Error('item is gone');
+      if (!isOwnItem(snapshot.data(), this.uid)) throw new Error('only the owner can move an item');
+      tx.set(to, {
+        ...withoutAccess(snapshot.data()),
+        ...data,
+        ...(toRoot ? { ownerId: this.uid, labelId, memberUids } : {}),
+      });
+      tx.delete(from);
+    });
+    this.sharedIds[name].delete(id);
+    if (isSharedItem({ labelId })) this.sharedIds[name].add(to.id);
+    return to.id;
   }
 
   // --- Links ---
@@ -90,13 +176,12 @@ export class TeNoDatabase {
       );
       return onSnapshot(q, callback, onError);
     } else {
-      const q = query(collection(db, 'users', this.uid, 'saved_links'));
-      return onSnapshot(q, callback, onError);
+      return this.subscribeWithShared('links', callback, onError);
     }
   }
 
   async addLink(linkData) {
-    if (this.isNewSchema) {
+    if (this.isNewSchema || isSharedItem(linkData)) {
       const labelId = linkData.labelId || this.defaultLabelId;
       const memberUids = linkData.memberUids || [this.uid];
       
@@ -119,25 +204,16 @@ export class TeNoDatabase {
   }
 
   async updateLink(linkId, data) {
-    if (this.isNewSchema) {
-      return updateDoc(doc(db, 'links', linkId), data);
-    } else {
-      return updateDoc(doc(db, 'users', this.uid, 'saved_links', linkId), data);
-    }
+    return updateDoc(this.itemRef('links', linkId), data);
   }
 
   async deleteLink(linkId) {
-    if (this.isNewSchema) {
-      return deleteDoc(doc(db, 'links', linkId));
-    } else {
-      return deleteDoc(doc(db, 'users', this.uid, 'saved_links', linkId));
-    }
+    return deleteDoc(this.itemRef('links', linkId));
   }
 
   // --- Cart ---
   subscribeCart(callback, onError) {
-    const q = query(collection(db, 'users', this.uid, 'cart_items'));
-    return onSnapshot(q, callback, onError);
+    return this.subscribeWithShared('cart_items', callback, onError);
   }
 
   /**
@@ -153,6 +229,10 @@ export class TeNoDatabase {
   }
 
   async addCartItem(data) {
+    if (isSharedItem(data)) {
+      const { labelId, memberUids, ...item } = data;
+      return this.addSharedCartItem(labelId, memberUids, item);
+    }
     return addDoc(collection(db, 'users', this.uid, 'cart_items'), {
       ...data,
       createdAt: serverTimestamp()
@@ -176,7 +256,7 @@ export class TeNoDatabase {
   }
 
   async updateCartItem(id, data) {
-    return updateDoc(doc(db, 'users', this.uid, 'cart_items', id), data);
+    return updateDoc(this.itemRef('cart_items', id), data);
   }
 
   /**
@@ -187,7 +267,7 @@ export class TeNoDatabase {
   }
 
   async deleteCartItem(id) {
-    return deleteDoc(doc(db, 'users', this.uid, 'cart_items', id));
+    return deleteDoc(this.itemRef('cart_items', id));
   }
 
   /**
@@ -199,8 +279,7 @@ export class TeNoDatabase {
 
   // --- Reminders ---
   subscribeReminders(callback, onError) {
-    const q = query(collection(db, 'users', this.uid, 'reminders'));
-    return onSnapshot(q, callback, onError);
+    return this.subscribeWithShared('reminders', callback, onError);
   }
 
   /**
@@ -215,6 +294,10 @@ export class TeNoDatabase {
   }
 
   async addReminder(data) {
+    if (isSharedItem(data)) {
+      const { labelId, memberUids, ...item } = data;
+      return this.addSharedReminder(labelId, memberUids, item);
+    }
     return addDoc(collection(db, 'users', this.uid, 'reminders'), {
       ...data,
       createdAt: serverTimestamp()
@@ -238,11 +321,11 @@ export class TeNoDatabase {
   }
 
   async deleteReminder(id) {
-    return deleteDoc(doc(db, 'users', this.uid, 'reminders', id));
+    return deleteDoc(this.itemRef('reminders', id));
   }
 
   async updateReminder(id, data) {
-    return updateDoc(doc(db, 'users', this.uid, 'reminders', id), data);
+    return updateDoc(this.itemRef('reminders', id), data);
   }
 
   /** Keeps the reminder and records when it was done. A client time, so lists never see it without one. */
@@ -263,7 +346,10 @@ export class TeNoDatabase {
   }
   
   async deleteAllReminders(ids) {
-    for (const part of chunk(ids, 450)) {
+    // Shared ones go one by one: rules look up the label of each, and a batch allows few lookups
+    const shared = ids.filter((id) => this.sharedIds.reminders.has(id));
+    await Promise.all(shared.map((id) => this.deleteReminder(id)));
+    for (const part of chunk(ids.filter((id) => !shared.includes(id)), 450)) {
       const batch = writeBatch(db);
       part.forEach(id => {
         batch.delete(doc(db, 'users', this.uid, 'reminders', id));
@@ -606,6 +692,12 @@ export class TeNoDatabase {
     });
   }
 
+  /** @returns {Promise<object|null>} the label with its id */
+  async getLabel(labelId) {
+    const snap = await getDoc(doc(db, 'labels', labelId));
+    return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+  }
+
   // --- Generic Helpers for LinkStorer ---
 
   subscribeEntries(collectionName, callback, onError) {
@@ -630,10 +722,12 @@ export class TeNoDatabase {
     const read = async (source) => (await getDocsFromServer(source)).docs.map((item) => ({ id: item.id, ...item.data() }));
     const own = (name) => collection(db, 'users', this.uid, name);
     const member = (name) => query(collection(db, name), where('memberUids', 'array-contains', this.uid));
+    const withShared = async (name) => (await Promise.all([read(own(PRIVATE[name])), read(member(name))]))
+      .flatMap((items, inRoot) => (inRoot ? items.filter(isSharedItem) : items));
     const [links, cart, reminders, prompts] = await Promise.all([
-      read(this.isNewSchema ? member('links') : own('saved_links')),
-      read(own('cart_items')),
-      read(own('reminders')),
+      this.isNewSchema ? read(member('links')) : withShared('links'),
+      withShared('cart_items'),
+      withShared('reminders'),
       read(member('prompts')),
     ]);
     return { links, cart, reminders, prompts };
@@ -666,12 +760,14 @@ export class TeNoDatabase {
 
   /** @param {object[]} items - links or cart items as they were, with their id */
   async restoreEntries(collectionName, items) {
-    if (collectionName === 'cart_items') return this.restorePrivate('cart_items', items);
-    return this.isNewSchema ? this.restoreShared('links', items) : this.restorePrivate('saved_links', items);
+    const name = rootName(collectionName);
+    const isInRoot = (item) => this.keepsAllInRoot(name) || isSharedItem(item);
+    await this.restorePrivate(PRIVATE[name], items.filter((item) => !isInRoot(item)));
+    await this.restoreShared(name, items.filter(isInRoot));
   }
 
   async restoreReminders(items) {
-    return this.restorePrivate('reminders', items);
+    return this.restoreEntries('reminders', items);
   }
 
   async restorePrompt(prompt) {
@@ -697,6 +793,9 @@ export class TeNoDatabase {
     // An old `members` map would keep its accounts' read access, so it is left behind.
     await Promise.all(items.map(({ id, members: _, ...data }) => {
       const memberUids = members.get(data.labelId);
+      if (!memberUids && !this.keepsAllInRoot(collectionName)) {
+        return setDoc(doc(db, 'users', this.uid, PRIVATE[collectionName], id), withoutAccess(data));
+      }
       return setDoc(doc(db, collectionName, id), {
         ...data,
         ownerId: this.uid,

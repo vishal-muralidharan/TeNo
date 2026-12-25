@@ -100,6 +100,19 @@ describe('TeNo exports', () => {
     expect(items.cart[4]).toBeNull()
   })
 
+  it('reads the shared items of an export as well', () => {
+    const { items } = readExport({
+      shared_cart_items: [{ url: 'https://a.com', labelId: 'team', ownerId: 'x', memberUids: ['x'] }],
+      shared_reminders: [{ text: 'call', labelId: 'team', ownerId: 'x', memberUids: ['x'] }],
+    })
+    expect(items.cart).toHaveLength(1)
+    expect(items.reminders).toHaveLength(1)
+    for (const item of [...items.cart, ...items.reminders]) {
+      expect(item).not.toHaveProperty('labelId')
+      expect(item).not.toHaveProperty('memberUids')
+    }
+  })
+
   it('keeps the milliseconds of a date', () => {
     expect(firstLink({ createdAt: { seconds: 1700000000, nanoseconds: 123456789 } }).createdAt).toEqual(new Date(1700000000123))
   })
