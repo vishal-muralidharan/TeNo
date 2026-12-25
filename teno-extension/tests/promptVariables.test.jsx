@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import Prompts from '../src/components/Prompts.jsx'
 
-vi.mock('../src/firebase', () => ({ auth: {}, db: {} }))
+vi.mock('../../teno-web/src/firebase', () => ({ auth: {}, db: {} }))
 
 const open = (prompt) => render(<Prompts user={{ uid: 'u1' }} dbApi={{ subscribePrompts: (callback) => { callback({ docs: [{ id: prompt.id, data: () => prompt }] }); return vi.fn() } }} />)
 const copyCard = () => fireEvent.click(document.querySelector('.prompt-item'))
