@@ -41,6 +41,45 @@ describe('extension save errors', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save' }).disabled).toBe(false))
   })
 
+  it('says so when a label rename fails and keeps the typed name', async () => {
+    const { container } = render(<LinkStorer user={user} dbApi={linkApi([{ ...link, label: 'work' }])} />)
+    fireEvent.click(screen.getByTitle(/rename/i))
+    const input = [...container.querySelectorAll('input')].find((field) => field.value === 'work')
+    fireEvent.change(input, { target: { value: 'home' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect((await screen.findByRole('alert')).textContent).toContain('could not save')
+    expect(input.value).toBe('home')
+  })
+
+  it('says so when a favourite or a reorder fails', async () => {
+    render(<LinkStorer user={user} dbApi={linkApi([link, { ...link, nickname: 'B' }])} />)
+    fireEvent.click(document.querySelector('.lucide-star').closest('button'))
+    expect((await screen.findByRole('alert')).textContent).toContain('could not save')
+    fireEvent.click(document.querySelector('.lucide-chevron-down').closest('button'))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('could not reorder'))
+  })
+
+  it('says so when a reminder cannot be moved', async () => {
+    const items = ['Call', 'Pay'].map((text, i) => ({ text, label: '', createdAt: { toMillis: () => 1000 - i } }))
+    render(<Reminders user={user} dbApi={{
+      subscribeReminders: (cb) => { cb(snapshot(items)); return vi.fn() },
+      updateReminder: vi.fn().mockRejectedValue(new Error('denied')),
+    }} />)
+    fireEvent.click(document.querySelector('.lucide-chevron-down').closest('button'))
+    expect((await screen.findByRole('alert')).textContent).toContain('could not save')
+  })
+
+  it('saves the alternate URL from the add form', async () => {
+    const dbApi = { ...linkApi(), addEntry: vi.fn().mockResolvedValue() }
+    render(<LinkStorer user={user} dbApi={dbApi} />)
+    type('Add Nickname', 'Docs')
+    type('Enter URL', 'example.com')
+    type('Alternate URL (optional)', 'other.com')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(dbApi.addEntry).toHaveBeenCalled())
+    expect(JSON.stringify(dbApi.addEntry.mock.calls[0])).toContain('https://other.com')
+  })
+
   it('keeps the edit dialog open when an edit fails', async () => {
     render(<LinkStorer user={user} dbApi={linkApi([link])} />)
 

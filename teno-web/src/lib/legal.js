@@ -11,6 +11,9 @@ export const LEGAL_CONTACTS = {
   jurisdiction: "",
 };
 
+/** True when the user has accepted the terms as they are now. */
+export const hasCurrentTerms = (profile) => profile?.agreed_to_terms === true && profile.termsVersion === TERMS_VERSION;
+
 export function termsConsentFields() {
   return {
     agreed_to_terms: true,

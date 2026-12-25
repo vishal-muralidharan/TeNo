@@ -213,8 +213,10 @@ export default function Reminders({ user, dbApi, isActive = true }) {
     const current = currentEntry.reminder;
     const target = targetEntry.reminder;
     if (current.createdAt && target.createdAt && dbApi) {
-      await dbApi.updateReminder(current.id, { createdAt: target.createdAt });
-      await dbApi.updateReminder(target.id, { createdAt: current.createdAt });
+      await attempt(async () => {
+        await dbApi.updateReminder(current.id, { createdAt: target.createdAt });
+        await dbApi.updateReminder(target.id, { createdAt: current.createdAt });
+      });
     }
   };
 

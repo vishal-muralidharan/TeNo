@@ -3,7 +3,6 @@ import { useNavigate, Link } from 'react-router-dom'
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'firebase/auth'
 import { auth } from '../firebase'
 import { useTheme } from '../ThemeContext'
-import { resolveTheme } from '../lib/resolveTheme'
 import { getUiConfig } from '../utils/uiConfig'
 import { useFeatureFlags } from '../FeatureFlagContext'
 import { DEFAULT_FEATURE_FLAGS } from '../utils/featureFlags'
@@ -55,6 +54,10 @@ export default function SettingsPage({
   const ui = getUiConfig(styleMode)
   const { flags, isEnabled, setFlag } = useFeatureFlags()
   const isModern = styleMode === 'modern'
+
+  // The database layout changes what everyone sees, so it asks first
+  const [pendingSchema, setPendingSchema] = useState(null)
+  const requestFlag = (key, value) => (key === 'new_db_schema' ? setPendingSchema(value) : setFlag(key, value))
 
   const ADMIN_UID = import.meta.env.VITE_ADMIN_UID
   const isAdmin = !!ADMIN_UID && user?.uid === ADMIN_UID
@@ -228,17 +231,27 @@ export default function SettingsPage({
                 <div style={getToggleContainerStyle()}>
                   <button
                     type="button"
-                    style={getToggleBtnStyle(resolveTheme(theme) === 'dark')}
+                    style={getToggleBtnStyle(theme === 'dark')}
+                    aria-pressed={theme === 'dark'}
                     onClick={() => setTheme('dark')}
                   >
                     {ui.settings.themeDark}
                   </button>
                   <button
                     type="button"
-                    style={getToggleBtnStyle(resolveTheme(theme) === 'light', true)}
+                    style={getToggleBtnStyle(theme === 'light')}
+                    aria-pressed={theme === 'light'}
                     onClick={() => setTheme('light')}
                   >
                     {ui.settings.themeLight}
+                  </button>
+                  <button
+                    type="button"
+                    style={getToggleBtnStyle(theme === 'system', true)}
+                    aria-pressed={theme === 'system'}
+                    onClick={() => setTheme('system')}
+                  >
+                    {ui.settings.themeSystem}
                   </button>
                 </div>
               </div>
@@ -479,6 +492,8 @@ export default function SettingsPage({
                 settings:       isModern ? 'Settings Page'      : 'settings page',
                 clickStats:     isModern ? 'Click Statistics'   : 'click statistics',
                 changePassword: isModern ? 'Change Password'    : 'change password',
+                prompts:        isModern ? 'Prompts Tab'        : 'prompts tab',
+                new_db_schema:  ui.schemaSwitch.label,
               }
 
               return (
@@ -505,7 +520,7 @@ export default function SettingsPage({
                   {isModern ? (
                     <button
                       type="button"
-                      onClick={() => setFlag(flagKey, !value)}
+                      onClick={() => requestFlag(flagKey, !value)}
                       style={{
                         position: 'relative',
                         width: '44px',
@@ -536,7 +551,7 @@ export default function SettingsPage({
                   ) : (
                     <button
                       type="button"
-                      onClick={() => setFlag(flagKey, !value)}
+                      onClick={() => requestFlag(flagKey, !value)}
                       style={{
                         background: 'none',
                         border: '1px solid var(--border-color)',
@@ -599,6 +614,16 @@ export default function SettingsPage({
             </form>
           </div>
         </div>
+      )}
+
+      {pendingSchema !== null && (
+        <ConfirmModal
+          message={ui.schemaSwitch.message}
+          confirmLabel={ui.schemaSwitch.confirm}
+          cancelLabel={ui.schemaSwitch.cancel}
+          onConfirm={() => { setFlag('new_db_schema', pendingSchema); setPendingSchema(null) }}
+          onCancel={() => setPendingSchema(null)}
+        />
       )}
 
       {showSignOutConfirm && (

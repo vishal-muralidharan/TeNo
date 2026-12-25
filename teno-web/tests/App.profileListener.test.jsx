@@ -30,7 +30,7 @@ vi.mock('../src/pages/PrivacyPage', () => ({ default: () => null }))
 vi.mock('../src/pages/TermsPage', () => ({ default: () => null }))
 vi.mock('../src/pages/TermsAndConditionsPage', () => ({ default: () => null }))
 vi.mock('../src/components/LoadingScreen', () => ({ default: () => null }))
-vi.mock('../src/components/TermsAgreementModal', () => ({ default: () => null }))
+vi.mock('../src/components/TermsAgreementModal', () => ({ default: ({ profileName }) => `terms for ${profileName}` }))
 vi.mock('../sm/typingCaret', () => ({ setupTypingCaret: () => () => {} }))
 
 vi.mock('../src/ThemeContext', () => ({
@@ -48,6 +48,7 @@ vi.mock('../src/lib/db', () => ({
 }))
 
 import App from '../src/App'
+import { termsConsentFields } from '../src/lib/legal'
 import { onAuthStateChanged } from 'firebase/auth'
 import { onSnapshot } from 'firebase/firestore'
 
@@ -112,5 +113,20 @@ describe('App profile listener', () => {
     unmount()
     expect(profileUnsubFor('u1')).toHaveBeenCalledTimes(1)
     expect(authUnsubscribe).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for the terms again only when the accepted version is not the current one', async () => {
+    window.history.replaceState({}, '', '/app') // the dialog stays off the login page
+    const { container } = render(<App />)
+    await signIn('u1')
+    const profileCall = vi.mocked(onSnapshot).mock.calls.findLast((c) => c[0].path === 'users/u1')
+    const sendProfile = (data) => act(() => profileCall[1]({ exists: () => true, data: () => ({ name: 'Alice', ...data }) }))
+
+    sendProfile(termsConsentFields())
+    expect(container).not.toHaveTextContent('terms for')
+    sendProfile({ ...termsConsentFields(), termsVersion: '2020-01-01' })
+    expect(container).toHaveTextContent('terms for Alice')
+    sendProfile(termsConsentFields())
+    expect(container).not.toHaveTextContent('terms for')
   })
 })

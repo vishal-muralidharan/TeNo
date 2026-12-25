@@ -153,19 +153,25 @@ Change your display name in Settings.
 Known limit: labels owned by other people keep the old name, because the rules block that change.
 Out of scope: changing email, profile pictures.
 
-## Later
+## X1 to X7. Smaller fixes
 
-Not approved. Ask before building any of these.
+Approved on 2026-12-25, together with U1 to U4. Status: Done.
+
+- [x] X1: a favourite, label rename or reorder that fails shows an error, in both apps. A failed rename keeps the typed name.
+- [x] X2: Cmd, Ctrl and Alt with a number key do nothing, and neither do they with `s` in the extension.
+- [x] X3: the add form has an alternate URL field, in both apps.
+- [x] X4: Settings offers "system" as a theme and marks the one in use.
+- [x] X5: the terms are asked again when the accepted version is not the current one. An edited name is kept.
+- [x] X6: the `new_db_schema` switch has a label and asks before it changes.
+- [x] X7: the stale lines in `docs/features` and `CLAUDE.md` are corrected.
+
+## Approved, not started
 
 - U1: make the extension loadable (manifest, background script) and save the current tab.
-- U2: sharing for links, cart and reminders.
 - U3: cart price and bought state.
-- U4: legal contact details.
-- X1: show an error when a favourite, label rename or reorder fails.
-- X2: ignore Cmd or Ctrl with the number keys, and with `s` in the extension.
-- X3: an alternate URL field in the add form.
-- X4: a "system" choice in the theme setting.
-- X5: ask again when the terms version changes.
-- X6: a label and a confirmation on the `new_db_schema` switch.
-- X7: correct the remaining stale docs.
+- U2: sharing for links, cart and reminders.
+- U4: legal contact details. Needs the real values from the owner.
+
+## Later
+
 - X8: on phones, the tab bar of the modern theme was wider than the screen. Fixed as part of F7, because it pushed the undo message off the screen.

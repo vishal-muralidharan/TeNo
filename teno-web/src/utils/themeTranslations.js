@@ -237,6 +237,26 @@ export const themeTranslations = {
     minimal: 'light',
     modern: 'Light',
   },
+  settings_theme_system: {
+    minimal: 'system',
+    modern: 'System',
+  },
+  flag_schema_label: {
+    minimal: 'new database layout',
+    modern: 'New Database Layout',
+  },
+  flag_schema_message: {
+    minimal: 'switch the database layout for all users? links saved in one layout do not show in the other.',
+    modern: 'Switch the database layout for all users? Links saved in one layout do not show in the other.',
+  },
+  flag_schema_confirm: {
+    minimal: '[ switch ]',
+    modern: 'Switch',
+  },
+  flag_schema_cancel: {
+    minimal: '[ cancel ]',
+    modern: 'Cancel',
+  },
   settings_style_mode_label: {
     minimal: 'style mode',
     modern: 'Style mode',

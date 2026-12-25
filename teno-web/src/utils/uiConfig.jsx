@@ -120,6 +120,7 @@ export const getUiConfig = (styleMode) => {
       themeLabel:   t('settings_theme_label',          styleMode),
       themeDark:    t('settings_theme_dark',           styleMode),
       themeLight:   t('settings_theme_light',          styleMode),
+      themeSystem:  t('settings_theme_system',         styleMode),
       styleModeLabel: t('settings_style_mode_label',   styleMode),
       styleMinimal: t('settings_style_minimal',        styleMode),
       styleModern:  t('settings_style_modern',         styleMode),
@@ -184,6 +185,14 @@ export const getUiConfig = (styleMode) => {
         nothing:     t('import_error_nothing', styleMode),
         offline:     t('import_error_offline', styleMode),
       },
+    },
+
+    // ── Database layout switch (admin) ───────────────────────────────────────
+    schemaSwitch: {
+      label:   t('flag_schema_label',   styleMode),
+      message: t('flag_schema_message', styleMode),
+      confirm: t('flag_schema_confirm', styleMode),
+      cancel:  t('flag_schema_cancel',  styleMode),
     },
 
     // ── Prompt variables ─────────────────────────────────────────────────────

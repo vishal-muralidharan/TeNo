@@ -18,6 +18,7 @@ import DPDPPage from './pages/DPDPPage'
 import PrivacyPage from './pages/PrivacyPage'
 import TermsPage from './pages/TermsPage'
 import TermsAndConditionsPage from './pages/TermsAndConditionsPage'
+import { hasCurrentTerms } from './lib/legal'
 import { getDb, getPromptCurrentContent } from './lib/db'
 import { normalizeText, toTimestamp, sortLinks, sortCartItems, formatClock } from './lib/appHelpers'
 import { useTimer } from './lib/useTimer'
@@ -303,12 +304,12 @@ function App() {
   const isReadyToRender = isThemeReady && !loadingAuth && !minLoadTimePending && !styleModeChanging
 
   const excludedPaths = ['/login', '/terms', '/terms-and-conditions', '/privacy', '/dpdp'];
-  const showTermsModal = user && userProfile && !userProfile.agreed_to_terms && !excludedPaths.includes(window.location.pathname);
+  const showTermsModal = user && userProfile && !hasCurrentTerms(userProfile) && !excludedPaths.includes(window.location.pathname);
 
   return (
     <>
       {!isReadyToRender && <LoadingScreen styleMode={styleMode} />}
-      {showTermsModal && <TermsAgreementModal user={user} onClose={() => {}} />}
+      {showTermsModal && <TermsAgreementModal user={user} profileName={userProfile.name} onClose={() => {}} />}
       <AlertBanner alerts={alerts} styleMode={styleMode} />
       <UndoMessage uid={user?.uid} styleMode={styleMode} />
       <div className={`app-content ${isReadyToRender ? 'fade-in' : 'hidden'}`}>

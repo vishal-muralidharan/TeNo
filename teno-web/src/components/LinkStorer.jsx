@@ -46,7 +46,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
   const copiedFadeRef = useRef(null);
   
   const [labelOrder, setLabelOrder] = useState([]);
-  const [orderError, setOrderError] = useState('');
+  const [actionError, setActionError] = useState('');
   const lastOpenSignal = useRef(openFormSignal);
   const nicknameInputRef = useRef(null);
   const formRef = useRef(null);
@@ -85,7 +85,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     const newIndex = oldIndex + direction;
     if (newIndex < 0 || newIndex >= currentLabels.length) return;
 
-    setOrderError('');
+    setActionError('');
     const newLabels = [...currentLabels];
     const temp = newLabels[newIndex];
     newLabels[newIndex] = newLabels[oldIndex];
@@ -99,7 +99,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       }
     } catch (err) {
       console.error("Error updating label order:", err);
-      setOrderError('could not reorder, try again.');
+      setActionError('could not reorder, try again.');
     }
   };
 
@@ -314,6 +314,19 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     setActiveMenu(null);
   }, [collectionName, onLinkOpen]);
 
+  /** Runs a change and shows a message when it cannot be saved. Resolves to true when it was. */
+  const attempt = async (action, message = 'could not save, try again.') => {
+    setActionError('');
+    try {
+      await action();
+      return true;
+    } catch (err) {
+      console.error('Failed to change the list:', err);
+      setActionError(message);
+      return false;
+    }
+  };
+
   const toggleFavorite = async (id, currentFav) => {
     if (!dbApi) return;
     const isNowFavorite = !currentFav;
@@ -321,18 +334,18 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     if (isNowFavorite) {
       // Starring: stamp favoritedAt = now → item goes to END of favorites
       // (favorites sorted by favoritedAt asc, so newest star = last)
-      await dbApi.updateEntry(collectionName, id, {
+      await attempt(() => dbApi.updateEntry(collectionName, id, {
         isFavorite: true,
         favoritedAt: serverTimestamp(),
-      });
+      }));
     } else {
       // Unstarring: set sortKey to 0 so item floats to TOP of its label group
       // (regular links sorted by sortKey asc, lowest = first). createdAt is never touched.
-      await dbApi.updateEntry(collectionName, id, {
+      await attempt(() => dbApi.updateEntry(collectionName, id, {
         isFavorite: false,
         favoritedAt: null,
         sortKey: 0,
-      });
+      }));
     }
   };
 
@@ -386,12 +399,13 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     }
     const section = allSections.find(s => s.key === sectionKey);
     if (!section) { cancelEditLabel(); return; }
-    await Promise.all(
+    // The field stays open when the rename fails, so the new name is not lost
+    const saved = await attempt(() => Promise.all(
       section.items.map(item =>
         dbApi.updateEntry(collectionName, item.id, { label: newName })
       )
-    );
-    cancelEditLabel();
+    ));
+    if (saved) cancelEditLabel();
   };
 
   const confirmDelete = async () => {
@@ -500,11 +514,11 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       id,
       sortKey: base - (newIds.length - 1 - i) * 1000,
     }));
-    await Promise.all(
+    await attempt(() => Promise.all(
       updates.map(({ id, sortKey }) =>
         dbApi.updateEntry(collectionName, id, { sortKey })
       )
-    );
+    ), 'could not reorder, try again.');
   };
 
   const normalizeLabel = (value) => value.trim().toLowerCase();
@@ -576,7 +590,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
 
   useEffect(() => {
     const handleGlobalKeyDown = (e) => {
-      if (!isActive) return;
+      if (!isActive || e.ctrlKey || e.metaKey || e.altKey) return;
       // Don't trigger if user is typing in an input or textarea
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
       
@@ -983,7 +997,16 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
             onChange={(e) => setUrl(e.target.value)}
           />
         </div>
-
+        <div className="typing-caret-field" data-empty={!altUrl}>
+          <input
+            id="add-alt-url"
+            name="add-alt-url"
+            type="text"
+            placeholder="Alternate URL (optional)"
+            value={altUrl}
+            onChange={(e) => setAltUrl(e.target.value)}
+          />
+        </div>
         <div className="typing-caret-field" data-empty={!label}>
           <input
             id="add-label"
@@ -1015,7 +1038,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       </div>
 
       <h2 className="tab-title">{title}</h2>
-      {orderError && <p role="alert">{orderError}</p>}
+      {actionError && <p role="alert">{actionError}</p>}
 
       {links.length > 0 && <ListSearch value={search} onChange={setSearch} isActive={isActive} styleMode={styleMode} name={title} />}
       {links.length === 0 && <ListStatus kind={loadStatus === 'ready' ? 'empty' : loadStatus} onAction={() => setIsFormOpen(true)} styleMode={styleMode} />}

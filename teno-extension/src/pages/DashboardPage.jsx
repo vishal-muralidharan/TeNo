@@ -79,6 +79,7 @@ export default function DashboardPage({
 
   useEffect(() => {
     const handleGlobalKeyDown = (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return
       if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') return
 
       if (event.key.toLowerCase() === 's') {

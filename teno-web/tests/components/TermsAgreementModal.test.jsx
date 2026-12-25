@@ -59,4 +59,12 @@ describe('TermsAgreementModal', () => {
     expect(alert).toHaveTextContent('could not save, try again.')
     expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled()
   })
+
+  it('accepting again keeps a name the user edited', async () => {
+    vi.mocked(setDoc).mockResolvedValue(undefined)
+    render(<TermsAgreementModal user={user} profileName="Una Edited" onClose={vi.fn()} />)
+    agreeAndContinue()
+    await waitFor(() => expect(setDoc).toHaveBeenCalledTimes(1))
+    expect(vi.mocked(setDoc).mock.calls[0][1].name).toBe('Una Edited')
+  })
 })
