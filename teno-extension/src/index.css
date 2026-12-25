@@ -1341,6 +1341,55 @@ button.danger:hover {
   flex: 1;
 }
 
+/* Alerts that stay until dismissed. They float, so the layout does not move. */
+.app-alerts {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(480px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 99999;
+}
+
+.app-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--color-bg-main);
+  color: var(--color-text-main);
+  border: 1px solid var(--color-text-main);
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.app-alert span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-alert-dismiss {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 44px;
+}
+
+.notification-control {
+  margin-top: 16px;
+  min-height: 44px;
+}
+
+.notification-note {
+  margin-top: 16px;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
 /* Prompts Tab (Extension - Read-only 1-click copy) */
 .prompts-pane {
   display: flex;

@@ -4,11 +4,14 @@ import { onAuthStateChanged, signOut } from 'firebase/auth'
 import { doc, onSnapshot, setDoc, updateDoc, increment, serverTimestamp } from 'firebase/firestore'
 import { auth, db } from './firebase'
 import { getDb } from './lib/db'
-import { normalizeText, toTimestamp, sortLinks, sortCartItems, sortReminders, formatTimerMs } from './lib/appHelpers'
+import { normalizeText, toTimestamp, sortLinks, sortCartItems, sortReminders, formatClock } from './lib/appHelpers'
+import { useTimer } from './lib/useTimer'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import SettingsPage from './pages/SettingsPage'
 import { setupTypingCaret } from '../sm/typingCaret'
+import AlertBanner from '../../teno-web/src/components/AlertBanner'
+import { getUiConfig } from '../../teno-web/src/utils/uiConfig'
 
 const TAB_INDEX = {
   links: 0,
@@ -18,6 +21,8 @@ const TAB_INDEX = {
   timer: 4,
 }
 
+// The extension has the minimalist style only
+const ui = getUiConfig('minimal')
 
 function App() {
   const [user, setUser] = useState(null)
@@ -34,14 +39,6 @@ function App() {
 
   const isNewSchema = flags.new_db_schema === true
   const dbApi = React.useMemo(() => getDb(user?.uid, isNewSchema), [user?.uid, isNewSchema])
-
-  const [timerState, setTimerState] = useState('idle')
-  const [timerMode, setTimerMode] = useState('stopwatch')
-  const [timerStartTime, setTimerStartTime] = useState(null)
-  const [timerAccumulatedMs, setTimerAccumulatedMs] = useState(0)
-  const [timerTargetDuration, setTimerTargetDuration] = useState(0)
-  const [timerInputMinutes, setTimerInputMinutes] = useState(0)
-  const [timerDisplayMs, setTimerDisplayMs] = useState(0)
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
@@ -113,38 +110,10 @@ function App() {
     }
   }, [dbApi])
 
-  useEffect(() => {
-    const updateTimer = () => {
-      const now = Date.now()
-      let calcAccumulated = timerAccumulatedMs
-
-      if (timerState === 'running' && timerStartTime) {
-        calcAccumulated += now - timerStartTime
-      }
-
-      if (timerMode === 'countdown') {
-        const remaining = timerTargetDuration - calcAccumulated
-        if (remaining <= 0 && timerState === 'running') {
-          setTimerDisplayMs(0)
-          setTimerState('idle')
-          setTimerMode('stopwatch')
-          setTimerAccumulatedMs(0)
-          setTimerStartTime(null)
-          setTimerTargetDuration(0)
-          return
-        }
-
-        setTimerDisplayMs(Math.max(0, remaining))
-        return
-      }
-
-      setTimerDisplayMs(calcAccumulated)
-    }
-
-    updateTimer()
-    const intervalId = setInterval(updateTimer, 40)
-    return () => clearInterval(intervalId)
-  }, [timerState, timerMode, timerStartTime, timerAccumulatedMs, timerTargetDuration])
+  const { timerApi, finished, dismissFinished } = useTimer({
+    uid: user?.uid,
+    fastTick: terminalVisible || activeTab === TAB_INDEX.timer,
+  })
 
   const handleLogout = async () => {
     try {
@@ -242,156 +211,79 @@ function App() {
     return { ok: true, message: `deleted cart item: ${target.title || target.nickname}` }
   }
 
-  const startTimerCountdown = (minutes) => {
-    const parsedMinutes = Number(minutes)
-    if (!Number.isFinite(parsedMinutes) || parsedMinutes <= 0) {
-      return { ok: false, message: 'invalid timer value.' }
-    }
-
-    const now = Date.now()
-    const targetDuration = parsedMinutes * 60 * 1000
-    setTimerMode('countdown')
-    setTimerState('running')
-    setTimerStartTime(now)
-    setTimerAccumulatedMs(0)
-    setTimerTargetDuration(targetDuration)
-    setTimerInputMinutes(0)
-    setTimerDisplayMs(targetDuration)
-
-    return { ok: true, message: `timer started for ${parsedMinutes} minute${parsedMinutes === 1 ? '' : 's'}.` }
-  }
-
-  const stopTimer = () => {
-    setTimerState('idle')
-    setTimerMode('stopwatch')
-    setTimerAccumulatedMs(0)
-    setTimerStartTime(null)
-    setTimerTargetDuration(0)
-    setTimerInputMinutes(0)
-    setTimerDisplayMs(0)
-    return { ok: true, message: 'timer stopped.' }
-  }
-
-  const handleTimerStart = () => {
-    const now = Date.now()
-
-    if (timerState === 'idle') {
-      const minutes = Number(timerInputMinutes)
-      if (minutes > 0) {
-        setTimerMode('countdown')
-        setTimerTargetDuration(minutes * 60 * 1000)
-      } else {
-        setTimerMode('stopwatch')
-        setTimerTargetDuration(0)
-      }
-
-      setTimerAccumulatedMs(0)
-      setTimerInputMinutes(0)
-    }
-
-    setTimerState('running')
-    setTimerStartTime(now)
-  }
-
-  const handleTimerPause = () => {
-    if (timerState !== 'running' || !timerStartTime) return
-
-    const now = Date.now()
-    const elapsed = now - timerStartTime
-    setTimerAccumulatedMs((value) => value + elapsed)
-    setTimerState('paused')
-    setTimerStartTime(null)
-  }
-
-  const handleTimerStop = () => {
-    stopTimer()
-  }
-
-  const getTimerStatus = () => {
-    if (timerState === 'idle') {
-      return 'timer inactive.'
-    }
-
-    return `${timerMode} ${timerState}: ${formatTimerMs(timerDisplayMs)}`
-  }
+  const alerts = finished ? [{
+    id: 'timer',
+    text: (finished.closed ? ui.alerts.timerFinishedClosed : ui.alerts.timerFinished).replace('{time}', formatClock(finished.at)),
+    onDismiss: dismissFinished,
+  }] : []
 
   if (loadingAuth) {
     return <div style={{ padding: '2rem', textAlign: 'center', color: '#666' }}>Loading...</div>
   }
 
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Navigate to={user ? '/app' : '/login'} replace />} />
-        <Route path="/login" element={<LoginPage user={user} loadingAuth={loadingAuth} />} />
-        <Route
-          path="/app"
-          element={
-            user ? (
-              <DashboardPage
-                user={user}
-                onLogout={handleLogout}
-                activeTab={activeTab}
-                setActiveTab={setActiveTab}
-                terminalVisible={terminalVisible}
-                setTerminalVisible={setTerminalVisible}
-                savedLinks={savedLinks}
-                cartItems={cartItems}
-                reminders={reminders}
-                favoritesRowCount={favoritesRowCount}
-                linksFormToken={linksFormToken}
-                cartFormToken={cartFormToken}
-                requestOpenLinksForm={requestOpenLinksForm}
-                requestOpenCartForm={requestOpenCartForm}
-                deleteLinkByNickname={deleteLinkByNickname}
-                deleteCartItemByNickname={deleteCartItemByNickname}
-                addReminder={addReminder}
-                deleteReminderByIndex={deleteReminderByIndex}
-                deleteAllReminders={deleteAllReminders}
-                recordLinkOpen={recordLinkOpen}
-                dbApi={dbApi}
-                timerApi={{
-                  timerState,
-                  timerMode,
-                  timerDisplayMs,
-                  timerInputMinutes,
-                  setTimerInputMinutes,
-                  handleTimerStart,
-                  handleTimerPause,
-                  handleTimerStop,
-                  startTimerCountdown,
-                  stopTimer,
-                  getTimerStatus,
-                  formatTimerMs,
-                }}
-              />
-            ) : (
-              <Navigate to="/login" replace />
-            )
-          }
-        />
-        <Route
-          path="/settings"
-          element={
-            user ? (
-              <SettingsPage
-                user={user}
-                savedLinks={savedLinks}
-                cartItems={cartItems}
-                reminders={reminders}
-                favoritesRowCount={favoritesRowCount}
-                onFavoritesRowCountChange={updateFavoritesRowCount}
-                onLogout={handleLogout}
-                dbApi={dbApi}
-              />
-            ) : (
-              <Navigate to="/login" replace />
-            )
-          }
-        />
-        <Route path="*" element={<Navigate to={user ? '/app' : '/login'} replace />} />
-      </Routes>
-    </BrowserRouter>
+    <>
+      <AlertBanner alerts={alerts} />
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Navigate to={user ? '/app' : '/login'} replace />} />
+          <Route path="/login" element={<LoginPage user={user} loadingAuth={loadingAuth} />} />
+          <Route
+            path="/app"
+            element={
+              user ? (
+                <DashboardPage
+                  user={user}
+                  onLogout={handleLogout}
+                  activeTab={activeTab}
+                  setActiveTab={setActiveTab}
+                  terminalVisible={terminalVisible}
+                  setTerminalVisible={setTerminalVisible}
+                  savedLinks={savedLinks}
+                  cartItems={cartItems}
+                  reminders={reminders}
+                  favoritesRowCount={favoritesRowCount}
+                  linksFormToken={linksFormToken}
+                  cartFormToken={cartFormToken}
+                  requestOpenLinksForm={requestOpenLinksForm}
+                  requestOpenCartForm={requestOpenCartForm}
+                  deleteLinkByNickname={deleteLinkByNickname}
+                  deleteCartItemByNickname={deleteCartItemByNickname}
+                  addReminder={addReminder}
+                  deleteReminderByIndex={deleteReminderByIndex}
+                  deleteAllReminders={deleteAllReminders}
+                  recordLinkOpen={recordLinkOpen}
+                  dbApi={dbApi}
+                  timerApi={timerApi}
+                />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              user ? (
+                <SettingsPage
+                  user={user}
+                  savedLinks={savedLinks}
+                  cartItems={cartItems}
+                  reminders={reminders}
+                  favoritesRowCount={favoritesRowCount}
+                  onFavoritesRowCountChange={updateFavoritesRowCount}
+                  onLogout={handleLogout}
+                  dbApi={dbApi}
+                />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
+          />
+          <Route path="*" element={<Navigate to={user ? '/app' : '/login'} replace />} />
+        </Routes>
+      </BrowserRouter>
+    </>
   )
 }
 
