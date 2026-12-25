@@ -130,6 +130,17 @@ export const getUiConfig = (styleMode) => {
       signOutBtn:   t('settings_sign_out_btn',         styleMode),
     },
 
+    // ── Alerts and notifications ─────────────────────────────────────────────
+    alerts: {
+      dismiss:       t('alert_dismiss',         styleMode),
+      allow:         t('alert_allow',           styleMode),
+      allowed:       t('alert_allowed',         styleMode),
+      blocked:       t('alert_blocked',         styleMode),
+      unsupported:   t('alert_unsupported',     styleMode),
+      timerFinished: t('timer_finished',        styleMode),
+      timerFinishedClosed: t('timer_finished_closed', styleMode),
+    },
+
     // ── Placeholders ──────────────────────────────────────────────────────────
     placeholders: {
       search: t('placeholder_search', styleMode),
