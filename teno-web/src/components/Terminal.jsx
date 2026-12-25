@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { copyText } from '../lib/copyText'
+import { isSharedItem } from '../lib/itemLabels'
 import { matchByName } from '../lib/matchByName'
 import { findVariables } from '../lib/promptVariables'
 import { matchesLink, matchesReminder, matchesSearch } from '../lib/search'
@@ -476,10 +477,11 @@ export default function Terminal({
       }
 
       if (subcommand === 'nuke') {
+        // The ones in shared labels stay
+        const count = reminders.filter((reminder) => !isSharedItem(reminder)).length
         if (value.toLowerCase() !== 'yes') {
-          pushOutputLine(reminders.length === 0
-            ? 'no active reminders.'
-            : `this deletes all ${reminders.length} active reminders. type 'rm nuke yes' to do it.`)
+          if (count > 0) pushOutputLine(`this deletes all ${count} active reminders. type 'rm nuke yes' to do it.`)
+          else pushOutputLine(reminders.length === 0 ? 'no active reminders.' : 'only shared reminders left. those stay.')
           return
         }
         const result = await deleteAllReminders?.()

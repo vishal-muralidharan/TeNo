@@ -21,6 +21,7 @@ import TermsAndConditionsPage from './pages/TermsAndConditionsPage'
 import { hasCurrentTerms } from './lib/legal'
 import { getDb, getPromptCurrentContent } from './lib/db'
 import { normalizeText, toTimestamp, sortLinks, sortCartItems, formatClock } from './lib/appHelpers'
+import { isOwnItem, isSharedItem } from './lib/itemLabels'
 import { itemsToBuy } from './lib/cart'
 import { useTimer } from './lib/useTimer'
 import { useReminderAlerts } from './lib/useReminderAlerts'
@@ -183,7 +184,8 @@ function App() {
   const requestOpenCartForm = () => setCartFormToken((value) => value + 1)
 
   const recordLinkOpen = async ({ collectionName, link }) => {
-    if (!dbApi || !link?.id) return
+    // Opens of someone else's shared link are not counted: the count belongs to its owner
+    if (!dbApi || !link?.id || !isOwnItem(link, user?.uid)) return
 
     try {
       await dbApi.updateEntry(collectionName, link.id, {
@@ -244,12 +246,14 @@ function App() {
   const deleteAllReminders = async () => {
     if (!dbApi) return { ok: false, message: 'no active user.' }
 
-    if (reminders.length === 0) return { ok: true, message: 'no active reminders.' }
+    // Reminders in shared labels belong to other people's lists as well, so they stay
+    const own = reminders.filter((reminder) => !isSharedItem(reminder))
+    if (own.length === 0) return { ok: true, message: reminders.length === 0 ? 'no active reminders.' : 'only shared reminders left. those stay.' }
 
     const ok = await deleteWithUndo({
-      count: reminders.length,
-      remove: () => dbApi.deleteAllReminders(reminders.map(r => r.id)),
-      restore: () => dbApi.restoreReminders(reminders),
+      count: own.length,
+      remove: () => dbApi.deleteAllReminders(own.map(r => r.id)),
+      restore: () => dbApi.restoreReminders(own),
     })
     return ok ? { ok, message: '\\o/ BOOM' } : { ok, message: 'could not delete, try again.' }
   }
@@ -282,7 +286,7 @@ function App() {
     const ok = await deleteWithUndo({
       name,
       remove: () => dbApi.deleteCartItem(target.id),
-      restore: () => dbApi.restoreEntries('cart_items', [target]),
+      restore: canRestore(target, user.uid) ? () => dbApi.restoreEntries('cart_items', [target]) : undefined,
     })
     return ok ? { ok, message: `deleted cart item: ${name}` } : { ok, message: 'could not delete, try again.' }
   }

@@ -307,6 +307,10 @@ export const getUiConfig = (styleMode) => {
       leave:       t('share_leave_label',     styleMode),
       enable:      t('share_enable',          styleMode),
       disable:     t('share_disable',         styleMode),
+      viewOnly:    t('share_view_only',       styleMode),
+      labelExists: t('share_label_exists',    styleMode),
+      openFailed:  t('share_open_failed',     styleMode),
+      labelLocked: t('share_label_locked',    styleMode),
       // Role labels
       roles: {
         owner:  t('role_owner',  styleMode),

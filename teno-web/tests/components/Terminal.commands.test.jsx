@@ -167,6 +167,16 @@ describe('rm', () => {
     await run('rm nuke YES')
     expect(props.deleteAllReminders).toHaveBeenCalledTimes(1)
   })
+  it('rm nuke leaves out shared reminders', async () => {
+    const shared = { id: 'r9', text: 'Shared', labelId: 'team', ownerId: 'bob' }
+    open({ reminders: [...REMINDERS, shared] })
+    await run('rm nuke')
+    expect(output()).toEqual(["this deletes all 2 active reminders. type 'rm nuke yes' to do it."])
+    cleanup()
+    open({ reminders: [shared] })
+    await run('rm nuke')
+    expect(output()).toEqual(['only shared reminders left. those stay.'])
+  })
   it('rm nuke without reminders says so', async () => {
     open({ reminders: [] })
     await run('rm nuke')
