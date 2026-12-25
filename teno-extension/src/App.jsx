@@ -6,6 +6,7 @@ import { auth, db } from './firebase'
 import { getDb } from './lib/db'
 import { normalizeText, toTimestamp, sortLinks, sortCartItems, sortReminders, formatClock } from './lib/appHelpers'
 import { useTimer } from './lib/useTimer'
+import { useReminderAlerts } from './lib/useReminderAlerts'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import SettingsPage from './pages/SettingsPage'
@@ -211,11 +212,17 @@ function App() {
     return { ok: true, message: `deleted cart item: ${target.title || target.nickname}` }
   }
 
-  const alerts = finished ? [{
+  const dueAlert = useReminderAlerts({
+    uid: user?.uid,
+    reminders,
+    words: ui.due.alert,
+  })
+
+  const alerts = [finished && {
     id: 'timer',
     text: (finished.closed ? ui.alerts.timerFinishedClosed : ui.alerts.timerFinished).replace('{time}', formatClock(finished.at)),
     onDismiss: dismissFinished,
-  }] : []
+  }, dueAlert && { id: 'reminders', text: dueAlert.text, onDismiss: dueAlert.dismiss }].filter(Boolean)
 
   if (loadingAuth) {
     return <div style={{ padding: '2rem', textAlign: 'center', color: '#666' }}>Loading...</div>
