@@ -5,6 +5,8 @@ import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, delete
 import { Edit2, ChevronUp, ChevronDown, Copy } from 'lucide-react';
 
 import { matchesReminder, statusAfter } from '../lib/search';
+import { activeReminders, completedReminders } from '../lib/reminders';
+import CompletedReminders from '../../../teno-web/src/components/CompletedReminders';
 import ListSearch from '../../../teno-web/src/components/ListSearch';
 import ListStatus from '../../../teno-web/src/components/ListStatus';
 import DueDateField from '../../../teno-web/src/components/DueDateField';
@@ -31,7 +33,7 @@ export default function Reminders({ user, dbApi, isActive = true }) {
   const [reminderError, setReminderError] = useState('');
 
   // Custom Modal State
-  const [pendingDelete, setPendingDelete] = useState(null);
+  const [actionError, setActionError] = useState('');
   const [editingReminder, setEditingReminder] = useState(null);
 
   useEffect(() => {
@@ -100,14 +102,13 @@ export default function Reminders({ user, dbApi, isActive = true }) {
     setIsDueOpen(!isDueOpen);
   };
 
-  const handleComplete = (id) => {
-    setPendingDelete(id);
-  };
-
-  const confirmComplete = async () => {
-    if (pendingDelete && dbApi) {
-      await dbApi.deleteReminder(pendingDelete);
-      setPendingDelete(null);
+  const attempt = async (action) => {
+    setActionError('');
+    try {
+      await action();
+    } catch (err) {
+      console.error('Failed to change reminder:', err);
+      setActionError('could not save, try again.');
     }
   };
 
@@ -163,7 +164,8 @@ export default function Reminders({ user, dbApi, isActive = true }) {
   };
 
   const isSearching = search.trim() !== '';
-  const shownReminders = isSearching ? reminders.filter((reminder) => matchesReminder(search, reminder)) : reminders;
+  const foundReminders = isSearching ? reminders.filter((reminder) => matchesReminder(search, reminder)) : reminders;
+  const shownReminders = activeReminders(foundReminders);
 
   const groupedReminders = shownReminders.reduce((groups, reminder) => {
     const labelKey = reminder.label ? reminder.label.trim().toLowerCase() : '';
@@ -253,8 +255,9 @@ export default function Reminders({ user, dbApi, isActive = true }) {
       <h2 className="tab-title">Reminders</h2>
 
       {reminders.length > 0 && <ListSearch value={search} onChange={setSearch} isActive={isActive} name="reminders" />}
+      {actionError && <p role="alert">{actionError}</p>}
       {reminders.length === 0 && <ListStatus kind={loadStatus === 'ready' ? 'empty' : loadStatus} onAction={() => textInputRef.current?.focus()} />}
-      {reminders.length > 0 && shownReminders.length === 0 && <ListStatus kind="noMatches" />}
+      {reminders.length > 0 && shownReminders.length === 0 && <ListStatus kind={isSearching ? 'noMatches' : 'allDone'} />}
 
       {reminderSections.map((section) => (
         <section key={section.key} className="section-block">
@@ -274,7 +277,8 @@ export default function Reminders({ user, dbApi, isActive = true }) {
                       <input
                         type="checkbox"
                         checked={false}
-                        onChange={() => handleComplete(r.id)}
+                        aria-label={`Complete: ${r.text}`}
+                        onChange={() => attempt(() => dbApi.completeReminder(r.id))}
                       />
                       <span className="checkmark"></span>
                     </label>
@@ -320,17 +324,13 @@ export default function Reminders({ user, dbApi, isActive = true }) {
         </section>
       ))}
 
-      {pendingDelete && createPortal(
-        <div className="custom-modal-overlay">
-          <div className="custom-modal">
-            <p>Mark Reminder as Complete?</p>
-            <div className="modal-actions">
-              <button onClick={() => setPendingDelete(null)}>Cancel</button>
-              <button className="btn-primary" onClick={confirmComplete}>Complete</button>
-            </div>
-          </div>
-        </div>,
-        document.body
+      {reminders.length > 0 && (
+        <CompletedReminders
+          reminders={completedReminders(foundReminders)}
+          onRestore={(id) => attempt(() => dbApi.restoreReminder(id))}
+          onDelete={(ids) => attempt(() => dbApi.deleteAllReminders(ids))}
+          now={now}
+        />
       )}
 
       {editingReminder && createPortal(

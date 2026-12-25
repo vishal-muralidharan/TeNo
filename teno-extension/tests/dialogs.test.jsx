@@ -47,7 +47,7 @@ describe('extension dialogs', () => {
   it('puts the reminder dialogs on the page body', () => {
     render(<Reminders user={user} dbApi={{ subscribeReminders: subscribe([{ text: 'Call', label: '' }]) }} />)
 
-    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click([...document.querySelectorAll('.reminder-item .item-actions > button')].at(-1))
 
     expect(overlayParent()).toBe(document.body)
   })

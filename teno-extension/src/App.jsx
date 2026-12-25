@@ -7,6 +7,7 @@ import { getDb } from './lib/db'
 import { normalizeText, toTimestamp, sortLinks, sortCartItems, sortReminders, formatClock } from './lib/appHelpers'
 import { useTimer } from './lib/useTimer'
 import { useReminderAlerts } from './lib/useReminderAlerts'
+import { activeReminders } from './lib/reminders'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import SettingsPage from './pages/SettingsPage'
@@ -101,7 +102,7 @@ function App() {
 
     const unsubReminders = dbApi.subscribeReminders((snapshot) => {
       const data = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
-      setReminders(sortReminders(data))
+      setReminders(sortReminders(activeReminders(data)))
     })
 
     return () => {
@@ -169,7 +170,7 @@ function App() {
     return { ok: true, message: 'reminder added.' }
   }
 
-  const deleteReminderByIndex = async (index) => {
+  const completeReminderByIndex = async (index) => {
     if (!dbApi) return { ok: false, message: 'no active user.' }
 
     const reminder = reminders[index]
@@ -177,7 +178,12 @@ function App() {
       return { ok: false, message: `reminder not found at index ${index}.` }
     }
 
-    await dbApi.deleteReminder(reminder.id)
+    try {
+      await dbApi.completeReminder(reminder.id)
+    } catch (error) {
+      console.error('Failed to complete reminder:', error)
+      return { ok: false, message: 'could not save, try again.' }
+    }
     return { ok: true, message: `reminder ${index} completed.` }
   }
 
@@ -257,7 +263,7 @@ function App() {
                   deleteLinkByNickname={deleteLinkByNickname}
                   deleteCartItemByNickname={deleteCartItemByNickname}
                   addReminder={addReminder}
-                  deleteReminderByIndex={deleteReminderByIndex}
+                  completeReminderByIndex={completeReminderByIndex}
                   deleteAllReminders={deleteAllReminders}
                   recordLinkOpen={recordLinkOpen}
                   dbApi={dbApi}
