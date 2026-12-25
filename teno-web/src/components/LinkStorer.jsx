@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { ExternalLink, MoreVertical, Trash2, Globe, Star, Edit2, ChevronUp, ChevronDown, Copy, GripVertical, Plus, UserPlus } from 'lucide-react';
 import { useTheme } from '../ThemeContext';
@@ -8,6 +8,7 @@ import { canShareSection } from '../lib/sharing';
 import { isSafeHttpUrl } from '../lib/url';
 import { getSortKey, toMs } from '../lib/linkOrder';
 import { canRestore, deleteWithUndo } from '../lib/undo';
+import { findDuplicate } from '../lib/urlKey';
 import { matchesLink, statusAfter } from '../lib/search';
 import ListSearch from './ListSearch';
 import ListStatus from './ListStatus';
@@ -554,6 +555,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     });
 
   const isSearching = search.trim() !== '';
+  const duplicate = useMemo(() => findDuplicate(links, url), [links, url]);
   const displaySections = isSearching
     ? allSections
       .map((section) => ({ ...section, items: section.items.filter((link) => matchesLink(search, link)) }))
@@ -1006,6 +1008,9 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
         </div>
         <button type="submit" disabled={isSubmitting || !url || !nickname}>Save</button>
         </form>
+        <div className="duplicate-note" aria-live="polite">
+          {duplicate && ui.list.duplicate.replace('{name}', () => duplicate.nickname || duplicate.url)}
+        </div>
         {formError && <p role="alert">{formError}</p>}
       </div>
 

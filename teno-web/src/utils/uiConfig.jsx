@@ -149,8 +149,41 @@ export const getUiConfig = (styleMode) => {
       error:     t('list_error',      styleMode),
       empty:     t('list_empty',      styleMode),
       allDone:   t('list_all_done',   styleMode),
+      duplicate: t('duplicate_link',  styleMode),
       noMatches: t('list_no_matches', styleMode),
       addFirst:  t('list_add_first',  styleMode),
+    },
+
+    // ── Import ───────────────────────────────────────────────────────────────
+    import: {
+      title:       t('import_title', styleMode),
+      hint:        t('import_hint', styleMode),
+      choose:      t('import_choose', styleMode),
+      reading:     t('import_reading', styleMode),
+      retry:       t('import_retry', styleMode),
+      preview:     t('import_preview', styleMode),
+      cancel:      t('import_cancel', styleMode),
+      save:        t('import_save', styleMode),
+      saving:      t('import_saving', styleMode),
+      counts:      t('import_counts', styleMode),
+      shortened:   t('import_shortened', styleMode),
+      nothingNew:  t('import_nothing_new', styleMode),
+      done:        t('import_done', styleMode),
+      partial:     t('import_partial', styleMode),
+      kinds: {
+        links:       t('import_links', styleMode),
+        cart:        t('import_cart', styleMode),
+        reminders:   t('import_reminders', styleMode),
+        prompts:     t('import_prompts', styleMode),
+      },
+      errors: {
+        empty:       t('import_error_empty', styleMode),
+        tooBig:      t('import_error_too_big', styleMode),
+        damaged:     t('import_error_damaged', styleMode),
+        unknown:     t('import_error_unknown', styleMode),
+        nothing:     t('import_error_nothing', styleMode),
+        offline:     t('import_error_offline', styleMode),
+      },
     },
 
     // ── Prompt variables ─────────────────────────────────────────────────────
