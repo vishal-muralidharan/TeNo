@@ -23,6 +23,7 @@ const linkName = (item) => item.nickname || 'untitled'
 const cartName = (item) => item.title || item.nickname || 'untitled'
 const promptName = (item) => item.title || 'untitled'
 const linkLine = (nameOf) => (item) => `- ${nameOf(item)}: ${item.url || ''}`
+const cartLine = (item) => `${linkLine(cartName)(item)}${item.price ? ` (${item.price})` : ''}`
 const promptLine = (item) => `- ${promptName(item)}${item.label ? ` (${item.label})` : ''}`
 
 const formatTimerMs = (ms) => {
@@ -204,6 +205,7 @@ export default function Terminal({
         const label = item.title || item.nickname || item.url || 'untitled'
         const content = `${String(index + 1).padStart(2, '0')}. ${label}`
         lines.push(`| ${content.slice(0, width - 2).padEnd(width - 1, ' ')}|`)
+        if (item.price) lines.push(`| ${`    ${item.price}`.slice(0, width - 2).padEnd(width - 1, ' ')}|`)
       })
     }
 
@@ -262,7 +264,7 @@ export default function Terminal({
   const findEverywhere = (query) => {
     const groups = [
       { tab: 'links', items: savedLinks, matches: matchesLink, lineOf: linkLine(linkName) },
-      { tab: 'cart', items: cartItems, matches: (text, item) => matchesLink(text, item) || matchesSearch(text, [item.title]), lineOf: linkLine(cartName) },
+      { tab: 'cart', items: cartItems, matches: (text, item) => matchesLink(text, item) || matchesSearch(text, [item.title]), lineOf: cartLine },
       { tab: 'reminders', items: reminders, matches: matchesReminder, lineOf: (item) => `- [${reminders.indexOf(item)}] ${item.text || 'untitled'}` },
       { tab: 'prompts', items: prompts, matches: (text, item) => matchesSearch(text, [item.title, item.label, item.content]), lineOf: promptLine },
     ]
@@ -410,13 +412,13 @@ export default function Terminal({
         }
 
         cartItems.forEach((item) => {
-          pushOutputLine(linkLine(cartName)(item))
+          pushOutputLine(cartLine(item))
         })
         return
       }
 
       if (subcommand === 'open') {
-        const item = pickByName(cartItems, { nameOf: cartName, lineOf: linkLine(cartName), typed: value, kind: 'cart item', usage: 'ct open [nickname]' })
+        const item = pickByName(cartItems, { nameOf: cartName, lineOf: cartLine, typed: value, kind: 'cart item', usage: 'ct open [nickname]' })
         if (item) openLink('cart_items', item, cartName(item))
         return
       }

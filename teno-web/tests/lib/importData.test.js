@@ -84,6 +84,22 @@ describe('TeNo exports', () => {
     expect(items.prompts[0]).toEqual({ title: 'P', content: 'one', label: 'ai', currentVersionId: 'v1', versions: [{ id: 'v1', content: 'one', createdAt: date }, { id: 'v2', content: 'two', createdAt: date }], createdAt: date })
   })
 
+  it('keeps the price and the bought date of cart items only', () => {
+    const { items, shortened } = readExport({
+      saved_links: [{ url: 'https://a.com', price: '5', boughtAt: at }],
+      cart_items: [{ url: 'https://a.com', price: ' $5 ', boughtAt: at }, { url: 'https://b.com', price: 12.5, boughtAt: null }, { url: 'https://c.com', price: 'x'.repeat(50) }, { url: 'https://d.com', price: {} }, { price: '1' }],
+    })
+    expect(items.links[0]).not.toHaveProperty('price')
+    expect(items.links[0]).not.toHaveProperty('boughtAt')
+    expect(items.cart[0]).toMatchObject({ price: '$5', boughtAt: date })
+    expect(items.cart[1].price).toBe('12.5')
+    expect(items.cart[1]).not.toHaveProperty('boughtAt')
+    expect(items.cart[2].price).toHaveLength(40)
+    expect(shortened).toBe(1)
+    expect(items.cart[3]).not.toHaveProperty('price')
+    expect(items.cart[4]).toBeNull()
+  })
+
   it('keeps the milliseconds of a date', () => {
     expect(firstLink({ createdAt: { seconds: 1700000000, nanoseconds: 123456789 } }).createdAt).toEqual(new Date(1700000000123))
   })
@@ -145,6 +161,13 @@ describe('planImport', () => {
     expect(fresh.links.map(({ url }) => url)).toEqual(['https://a.com'])
     expect(total).toBe(1)
   })
+  it('tells something bought from the same thing in the cart again', () => {
+    const boughtAt = { seconds: 1700000000, nanoseconds: 0 }
+    const saved = { cart: [{ url: 'https://a.com', boughtAt }] }
+    expect(plan({ cart_items: [{ url: 'https://a.com' }] }, saved).counts.cart.fresh).toBe(1)
+    expect(plan({ cart_items: [{ url: 'https://a.com', boughtAt }] }, saved).counts.cart.duplicate).toBe(1)
+  })
+
   it('compares the cart and the links apart', () => {
     expect(plan({ cart_items: [{ url: 'https://a.com' }] }, { links: [{ url: 'https://a.com' }] }).counts.cart.fresh).toBe(1)
   })

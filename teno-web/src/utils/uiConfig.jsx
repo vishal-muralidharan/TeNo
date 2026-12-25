@@ -229,6 +229,23 @@ export const getUiConfig = (styleMode) => {
       undoFailed:   t('undo_failed',        styleMode),
     },
 
+    // ── Cart: price and bought items ────────────────────────────────────────
+    bought: {
+      show:       t('bought_show', styleMode),
+      hide:       t('bought_hide', styleMode),
+      empty:      t('bought_empty', styleMode),
+      when:       t('bought_when', styleMode),
+      restore:    t('bought_restore', styleMode),
+      remove:     t('bought_remove', styleMode),
+      clear:      t('bought_clear', styleMode),
+      confirmOne: t('bought_confirm_one', styleMode),
+      confirmAll: t('bought_confirm_all', styleMode),
+      confirm:    t('bought_confirm', styleMode),
+      cancel:     t('bought_cancel', styleMode),
+      mark:       t('bought_mark', styleMode),
+      price:      t('bought_price', styleMode),
+    },
+
     // ── Completed reminders ──────────────────────────────────────────────────
     completed: {
       show:       t('completed_show',        styleMode),

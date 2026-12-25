@@ -42,6 +42,23 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
+describe('cart prices', () => {
+  const cartItems = [{ ...CART[0], price: '₹1,299' }, { id: 'c2', nickname: 'Pen', url: 'https://shop.example/pen' }]
+
+  it('ct ls and find show them', async () => {
+    open({ cartItems })
+    await run('ct ls')
+    expect(output()).toEqual(['- Desk Lamp: https://shop.example/lamp (₹1,299)', '- Pen: https://shop.example/pen'])
+  })
+  it('the receipt has them on a line of their own, inside its frame', async () => {
+    open({ cartItems })
+    await run('ct checkout')
+    const lines = output()
+    expect(lines).toContain(`|     ₹1,299${' '.repeat(16)}|`)
+    expect(lines.at(-1)).toHaveLength(`|     ₹1,299${' '.repeat(16)}|`.length)
+  })
+})
+
 describe('ln open and ct open', () => {
   it.each([['ln open mail', 'l3'], ['ln open MAI', 'l3'], ['ln open docs a', 'l2'], ['ln open docs', 'l1']])('%s opens the link and counts it', async (command, id) => {
     open()

@@ -7,9 +7,10 @@ import { toMs } from '../lib/linkOrder'
 /**
  * The collapsed list of completed reminders. Shared with the extension.
  * `onDelete` gets the ids to delete for good, after the user confirms.
+ * The cart shows its bought items with it, through `words`.
  */
-export default function CompletedReminders({ reminders, onRestore, onDelete, now, styleMode = 'minimal' }) {
-  const ui = getUiConfig(styleMode).completed
+export default function CompletedReminders({ reminders, onRestore, onDelete, now, styleMode = 'minimal', words }) {
+  const ui = words || getUiConfig(styleMode).completed
   const [isOpen, setIsOpen] = useState(false)
   const [pending, setPending] = useState(null) // reminders waiting for confirmation
 

@@ -21,6 +21,7 @@ import TermsAndConditionsPage from './pages/TermsAndConditionsPage'
 import { hasCurrentTerms } from './lib/legal'
 import { getDb, getPromptCurrentContent } from './lib/db'
 import { normalizeText, toTimestamp, sortLinks, sortCartItems, formatClock } from './lib/appHelpers'
+import { itemsToBuy } from './lib/cart'
 import { useTimer } from './lib/useTimer'
 import { useReminderAlerts } from './lib/useReminderAlerts'
 import { activeReminders, inTabOrder } from './lib/reminders'
@@ -138,7 +139,7 @@ function App() {
 
     const unsubCart = isEnabled('cart') ? dbApi.subscribeCart((snapshot) => {
       const data = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
-      setCartItems(sortCartItems(data))
+      setCartItems(sortCartItems(itemsToBuy(data)))
     }) : null
 
     const unsubReminders = isEnabled('reminders') ? dbApi.subscribeReminders((snapshot) => {
