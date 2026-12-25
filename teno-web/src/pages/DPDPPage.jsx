@@ -53,7 +53,7 @@ export default function DPDPPage({ currentUser, onSignOut }) {
             <li>Name and Email address (for authentication and account management).</li>
             <li>Saved URLs (links you choose to store).</li>
             <li>Labels (categories you create for organizing links).</li>
-            <li>Reminders (tasks and notes you create).</li>
+            <li>Reminders (tasks and notes you create, and their due dates).</li>
             <li>Prompts.</li>
             <li>Cart items.</li>
             <li>Click counts and last-opened times for saved links and cart items.</li>

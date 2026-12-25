@@ -330,6 +330,60 @@ export const themeTranslations = {
     modern: 'Add your first one',
   },
 
+  // ── Due dates ─────────────────────────────────────────────────────────────
+  due_add: {
+    minimal: '[ + due_date ]',
+    modern: 'Add a due date',
+  },
+  due_close: {
+    minimal: '[ - due_date ]',
+    modern: 'Hide due date',
+  },
+  due_today: {
+    minimal: '[ today ]',
+    modern: 'Today',
+  },
+  due_tomorrow: {
+    minimal: '[ tomorrow ]',
+    modern: 'Tomorrow',
+  },
+  due_next_week: {
+    minimal: '[ next week ]',
+    modern: 'Next week',
+  },
+  due_remove: {
+    minimal: '[ remove ]',
+    modern: 'Remove',
+  },
+  due_invalid: {
+    minimal: 'not a valid date or time. example: 2027-03-05 and 14:30.',
+    modern: 'Not a valid date or time. Example: 2027-03-05 and 14:30.',
+  },
+  due_note: {
+    minimal: 'alerts only work while teno is open.',
+    modern: 'Alerts only work while TeNo is open.',
+  },
+  due_status_overdue: {
+    minimal: 'overdue: {when}',
+    modern: 'Overdue: {when}',
+  },
+  due_status_today: {
+    minimal: 'due today: {when}',
+    modern: 'Due today: {when}',
+  },
+  due_status_later: {
+    minimal: 'due: {when}',
+    modern: 'Due: {when}',
+  },
+  due_alert_one: {
+    minimal: '> reminder due: {text}',
+    modern: 'Reminder due: {text}',
+  },
+  due_alert_many: {
+    minimal: '> {n} reminders are due. see the reminders tab.',
+    modern: '{n} reminders are due. See the Reminders tab.',
+  },
+
   // ── Form placeholders ─────────────────────────────────────────────────────
   placeholder_search: {
     minimal: 'search...',

@@ -28,12 +28,14 @@ The Cart module is optimized for tracking items to purchase, read, or review lat
 
 ## 3. Reminders (Todos)
 A minimalist, high-efficiency task manager.
-- **Data Structure**: Stores task text, completion status, and optional labels.
+- **Data Structure**: Stores task text, an optional label and an optional due date (`dueAt`).
 - **Key Features**:
   - Lightning-fast inline editing.
   - Seamless drag-and-drop or status toggling.
+  - An optional due date, typed or set with a quick pick, in the time zone of the device. An empty time means 09:00. Overdue and due-today reminders say so in words.
+  - A sound, a message and an optional browser notification when a reminder is due. Each due time alerts once per device, and reminders that are due together give one message. Alerts only work while TeNo is open.
   - Sharing is not offered for reminders at present.
-- **UI Components**: Rendered by `<Reminders />`.
+- **UI Components**: Rendered by `<Reminders />` and `<DueDateField />`. Dates are read in `lib/dueDate.js`, and alerts run in `lib/useReminderAlerts.js`, which remembers them in `localStorage` (`teno_reminder_alerts`).
 
 ## 4. Timer
 A productivity utility designed to keep users focused without leaving their dashboard.

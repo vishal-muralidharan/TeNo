@@ -21,6 +21,7 @@ import TermsAndConditionsPage from './pages/TermsAndConditionsPage'
 import { getDb } from './lib/db'
 import { normalizeText, toTimestamp, sortLinks, sortCartItems, sortReminders, formatClock } from './lib/appHelpers'
 import { useTimer } from './lib/useTimer'
+import { useReminderAlerts } from './lib/useReminderAlerts'
 import { MIN_LOAD_MS } from './lib/timing'
 const TAB_INDEX = {
   links: 0,
@@ -251,11 +252,18 @@ function App() {
     return { ok: true, message: `deleted cart item: ${target.title || target.nickname}` }
   }
 
-  const alerts = finished ? [{
+  const dueAlert = useReminderAlerts({
+    uid: user?.uid,
+    reminders,
+    words: ui.due.alert,
+    enabled: isEnabled('reminders'),
+  })
+
+  const alerts = [finished && {
     id: 'timer',
     text: (finished.closed ? ui.alerts.timerFinishedClosed : ui.alerts.timerFinished).replace('{time}', formatClock(finished.at)),
     onDismiss: dismissFinished,
-  }] : []
+  }, dueAlert && { id: 'reminders', text: dueAlert.text, onDismiss: dueAlert.dismiss }].filter(Boolean)
 
   // We no longer return a simple loading div, we rely on our global LoadingScreen
   // which stays mounted until the theme is ready and the minimum load time passes.

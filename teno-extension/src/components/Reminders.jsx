@@ -7,6 +7,13 @@ import { Edit2, ChevronUp, ChevronDown, Copy } from 'lucide-react';
 import { matchesReminder, statusAfter } from '../lib/search';
 import ListSearch from '../../../teno-web/src/components/ListSearch';
 import ListStatus from '../../../teno-web/src/components/ListStatus';
+import DueDateField from '../../../teno-web/src/components/DueDateField';
+import { getUiConfig } from '../../../teno-web/src/utils/uiConfig';
+import { NO_DUE, dueFields, dueStatus, dueText, parseDue } from '../lib/dueDate';
+import { useNow } from '../lib/useNow';
+
+// The extension has the minimalist style only
+const ui = getUiConfig('minimal');
 
 export default function Reminders({ user, dbApi, isActive = true }) {
   const [text, setText] = useState('');
@@ -15,6 +22,11 @@ export default function Reminders({ user, dbApi, isActive = true }) {
   const [loadStatus, setLoadStatus] = useState('loading');
   const [search, setSearch] = useState('');
   const textInputRef = useRef(null);
+  const [due, setDue] = useState(NO_DUE);
+  const [isDueOpen, setIsDueOpen] = useState(false);
+  const [isDueInvalid, setIsDueInvalid] = useState(false);
+  const [editError, setEditError] = useState('');
+  const now = useNow();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [reminderError, setReminderError] = useState('');
 
@@ -48,6 +60,13 @@ export default function Reminders({ user, dbApi, isActive = true }) {
     e.preventDefault();
     if (!text.trim() || !user) return;
 
+    const parsedDue = parseDue(due);
+    setIsDueInvalid(!parsedDue.ok);
+    if (!parsedDue.ok) {
+      setIsDueOpen(true);
+      return;
+    }
+
     setIsSubmitting(true);
     setReminderError('');
     const cleanLabel = label.trim().toLowerCase();
@@ -57,11 +76,14 @@ export default function Reminders({ user, dbApi, isActive = true }) {
         await dbApi.addReminder({
           text: text.trim(),
           label: cleanLabel,
+          ...(parsedDue.dueAt ? { dueAt: parsedDue.dueAt } : {}),
         });
       }
 
       setText('');
       setLabel('');
+      setDue(NO_DUE);
+      setIsDueOpen(false);
       setSearch(''); // the new reminder may not match
     } catch (err) {
       console.error('Failed to add reminder:', err);
@@ -69,6 +91,13 @@ export default function Reminders({ user, dbApi, isActive = true }) {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  // Hiding the fields drops their values, so no unseen date is saved
+  const toggleDue = () => {
+    setDue(NO_DUE);
+    setIsDueInvalid(false);
+    setIsDueOpen(!isDueOpen);
   };
 
   const handleComplete = (id) => {
@@ -83,17 +112,30 @@ export default function Reminders({ user, dbApi, isActive = true }) {
   };
 
   const requestEdit = (r) => {
-    setEditingReminder({ id: r.id, text: r.text, label: r.label || '' });
+    setEditError('');
+    setEditingReminder({ id: r.id, text: r.text, label: r.label || '', due: dueFields(r.dueAt), hadDue: Boolean(r.dueAt), dueInvalid: false });
   };
 
   const handleEditSave = async (e) => {
     e.preventDefault();
     if (!editingReminder.text.trim() || !dbApi) return;
-    await dbApi.updateReminder(editingReminder.id, {
-      text: editingReminder.text.trim(),
-      label: editingReminder.label.trim().toLowerCase(),
-    });
-    setEditingReminder(null);
+    setEditError('');
+    const parsedDue = parseDue(editingReminder.due);
+    if (!parsedDue.ok) {
+      setEditingReminder({ ...editingReminder, dueInvalid: true });
+      return;
+    }
+    try {
+      await dbApi.updateReminder(editingReminder.id, {
+        text: editingReminder.text.trim(),
+        label: editingReminder.label.trim().toLowerCase(),
+        ...(parsedDue.dueAt || editingReminder.hadDue ? { dueAt: parsedDue.dueAt } : {}),
+      });
+      setEditingReminder(null);
+    } catch (err) {
+      console.error('Failed to save reminder:', err);
+      setEditError('could not save, try again.');
+    }
   };
 
   const handleMoveUp = async (e, index) => {
@@ -198,6 +240,12 @@ export default function Reminders({ user, dbApi, isActive = true }) {
             onChange={(e) => setLabel(e.target.value)}
           />
         </div>
+        <button type="button" className="due-toggle" aria-expanded={isDueOpen} onClick={toggleDue}>
+          {isDueOpen ? ui.due.close : ui.due.add}
+        </button>
+        {isDueOpen && (
+          <DueDateField value={due} onChange={(value) => { setDue(value); setIsDueInvalid(false); }} invalid={isDueInvalid} />
+        )}
         <button type="submit" disabled={isSubmitting || !text.trim()}>Add</button>
         {reminderError && <p role="alert">{reminderError}</p>}
       </form>
@@ -234,6 +282,9 @@ export default function Reminders({ user, dbApi, isActive = true }) {
                       <span className="item-text" style={{whiteSpace: 'normal', wordBreak: 'break-word'}}>
                         {r.text}
                       </span>
+                      {dueStatus(r.dueAt, now) && (
+                        <span className={`due-text due-${dueStatus(r.dueAt, now)}`}>{dueText(r.dueAt, ui.due.status, now)}</span>
+                      )}
                     </div>
                   </div>
                   <div className="item-actions">
@@ -302,6 +353,12 @@ export default function Reminders({ user, dbApi, isActive = true }) {
                    placeholder="Label"
                  />
                </div>
+               <DueDateField
+                 value={editingReminder.due}
+                 onChange={(value) => setEditingReminder({ ...editingReminder, due: value, dueInvalid: false })}
+                 invalid={editingReminder.dueInvalid}
+               />
+               {editError && <p role="alert">{editError}</p>}
                <div className="modal-actions" style={{marginTop: "8px"}}>
                  <button type="button" onClick={() => setEditingReminder(null)}>Cancel</button>
                  <button type="submit" className="btn-primary" disabled={!editingReminder.text.trim()}>Save</button>
