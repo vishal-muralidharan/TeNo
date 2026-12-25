@@ -30,6 +30,13 @@ const webUrl = (value) => {
 }
 const isObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 
+// An export holds plain { seconds, nanoseconds }. toMs() leaves the nanoseconds out.
+const exactMs = (value) => {
+  if (value instanceof Date) return value.getTime()
+  const isPlain = isObject(value) && typeof value.toMillis !== 'function'
+  return toMs(value) + (isPlain && Number.isFinite(value.nanoseconds) ? Math.floor(value.nanoseconds / 1e6) : 0)
+}
+
 /** Builds clean items from raw ones. Only known fields get through, and long text is shortened and counted. */
 function makeCleaner() {
   const start = Date.now()
@@ -43,7 +50,7 @@ function makeCleaner() {
     return value.slice(0, LIMITS[field]).replace(/[\uD800-\uDBFF]$/, '')
   }
   const date = (value) => {
-    const ms = toMs(value)
+    const ms = exactMs(value)
     return Number.isFinite(ms) && ms > 0 && !Number.isNaN(new Date(ms).getTime()) ? new Date(ms) : null
   }
   const dates = (raw, fields) => Object.fromEntries(fields.map((field) => [field, date(raw[field])]).filter(([, value]) => value))
@@ -165,7 +172,8 @@ export function readImport(text) {
   return { items, shortened: clean.shortened }
 }
 
-const reminderKey = ({ text, label, dueAt }) => JSON.stringify([textOf(text).toLowerCase(), textOf(label).toLowerCase(), dueAt instanceof Date ? dueAt.getTime() : toMs(dueAt)])
+// The same text can be done once and still to do again
+const reminderKey = ({ text, label, dueAt, completedAt }) => JSON.stringify([textOf(text).toLowerCase(), textOf(label).toLowerCase(), exactMs(dueAt), Boolean(completedAt)])
 const promptKey = (title, content) => JSON.stringify([textOf(title).toLowerCase(), textOf(content)])
 
 // keys: what an item counts as. A saved prompt counts as each of its versions, so an older export adds no copy.

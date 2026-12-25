@@ -84,6 +84,10 @@ describe('TeNo exports', () => {
     expect(items.prompts[0]).toEqual({ title: 'P', content: 'one', label: 'ai', currentVersionId: 'v1', versions: [{ id: 'v1', content: 'one', createdAt: date }, { id: 'v2', content: 'two', createdAt: date }], createdAt: date })
   })
 
+  it('keeps the milliseconds of a date', () => {
+    expect(firstLink({ createdAt: { seconds: 1700000000, nanoseconds: 123456789 } }).createdAt).toEqual(new Date(1700000000123))
+  })
+
   it('reads an old prompt that has no versions', () => {
     const [prompt] = readExport({ prompts: [{ title: 'P', content: 'text' }] }).items.prompts
     expect(prompt).toMatchObject({ content: 'text', currentVersionId: 'v1' })
@@ -148,6 +152,12 @@ describe('planImport', () => {
     const at = { seconds: 1700000000, nanoseconds: 0 }
     const saved = { reminders: [{ text: 'Call', label: '', dueAt: at }] }
     expect(plan({ reminders: [{ text: 'call', dueAt: at }, { text: 'call' }, { text: 'call', label: 'x', dueAt: at }] }, saved).counts.reminders).toEqual({ fresh: 2, duplicate: 1, skipped: 0 })
+  })
+  it('keeps a done and an open reminder with the same text', () => {
+    const at = { seconds: 1700000000, nanoseconds: 0 }
+    const file = { reminders: [{ text: 'buy milk', completedAt: at }, { text: 'buy milk' }] }
+    expect(plan(file).counts.reminders).toEqual({ fresh: 2, duplicate: 0, skipped: 0 })
+    expect(plan(file, file).counts.reminders).toEqual({ fresh: 0, duplicate: 2, skipped: 0 })
   })
   it('counts an older version of a saved prompt as a duplicate', () => {
     const saved = { prompts: [{ title: 'P', currentVersionId: 'v2', versions: [{ id: 'v1', content: 'one' }, { id: 'v2', content: 'two' }] }] }
