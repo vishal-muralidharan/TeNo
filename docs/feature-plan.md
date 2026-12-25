@@ -155,15 +155,15 @@ Out of scope: changing email, profile pictures.
 
 ## X1 to X7. Smaller fixes
 
-Approved on 2026-12-25, together with U1 to U4. Status: In progress.
+Approved on 2026-12-25, together with U1 to U4. Status: Done.
 
-- [ ] X1: a favourite, label rename or reorder that fails shows an error, in both apps. A failed rename keeps the typed name.
-- [ ] X2: Cmd, Ctrl and Alt with a number key do nothing, and neither do they with `s` in the extension.
-- [ ] X3: the add form has an alternate URL field, in both apps.
-- [ ] X4: Settings offers "system" as a theme and marks the one in use.
-- [ ] X5: the terms are asked again when the accepted version is not the current one. An edited name is kept.
-- [ ] X6: the `new_db_schema` switch has a label and asks before it changes.
-- [ ] X7: the stale lines in `docs/features` and `CLAUDE.md` are corrected.
+- [x] X1: a favourite, label rename or reorder that fails shows an error, in both apps. A failed rename keeps the typed name.
+- [x] X2: Cmd, Ctrl and Alt with a number key do nothing, and neither do they with `s` in the extension.
+- [x] X3: the add form has an alternate URL field, in both apps.
+- [x] X4: Settings offers "system" as a theme and marks the one in use.
+- [x] X5: the terms are asked again when the accepted version is not the current one. An edited name is kept.
+- [x] X6: the `new_db_schema` switch has a label and asks before it changes.
+- [x] X7: the stale lines in `docs/features` and `CLAUDE.md` are corrected.
 
 ## Approved, not started
 
