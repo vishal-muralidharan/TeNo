@@ -321,6 +321,10 @@ export const themeTranslations = {
     minimal: '$_ nothing saved yet.',
     modern: 'Nothing saved yet.',
   },
+  list_all_done: {
+    minimal: '$_ all done.',
+    modern: 'All done.',
+  },
   list_no_matches: {
     minimal: '$_ no matches.',
     modern: 'No matches.',
@@ -328,6 +332,52 @@ export const themeTranslations = {
   list_add_first: {
     minimal: '[ + add_first ]',
     modern: 'Add your first one',
+  },
+
+  // ── Completed reminders ───────────────────────────────────────────────────
+  completed_show: {
+    minimal: '[ + completed: {n} ]',
+    modern: 'Show completed ({n})',
+  },
+  completed_hide: {
+    minimal: '[ - completed: {n} ]',
+    modern: 'Hide completed ({n})',
+  },
+  completed_empty: {
+    minimal: '$_ no completed reminders.',
+    modern: 'No completed reminders.',
+  },
+  completed_when: {
+    minimal: 'completed: {when}',
+    modern: 'Completed: {when}',
+  },
+  completed_restore: {
+    minimal: '[ restore ]',
+    modern: 'Restore',
+  },
+  completed_remove: {
+    minimal: '[ delete ]',
+    modern: 'Delete',
+  },
+  completed_clear: {
+    minimal: '[ delete all completed ]',
+    modern: 'Delete all completed',
+  },
+  completed_confirm_one: {
+    minimal: 'delete this reminder for good?',
+    modern: 'Delete this reminder for good?',
+  },
+  completed_confirm_all: {
+    minimal: 'delete {n} completed reminders for good?',
+    modern: 'Delete {n} completed reminders for good?',
+  },
+  completed_confirm: {
+    minimal: 'delete for good',
+    modern: 'Delete for good',
+  },
+  completed_cancel: {
+    minimal: 'cancel',
+    modern: 'Cancel',
   },
 
   // ── Due dates ─────────────────────────────────────────────────────────────

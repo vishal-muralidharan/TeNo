@@ -40,7 +40,7 @@ export default function Terminal({
   deleteLinkByNickname,
   deleteCartItemByNickname,
   addReminder,
-  deleteReminderByIndex,
+  completeReminderByIndex,
   deleteAllReminders,
   onLinkOpen,
   timerApi,
@@ -375,7 +375,7 @@ export default function Terminal({
 
       if (subcommand === 'done') {
         const index = Number.parseInt(value, 10)
-        const result = await deleteReminderByIndex?.(index)
+        const result = await completeReminderByIndex?.(index)
         pushOutputLine(result?.message || `reminder ${index} completed.`)
         return
       }

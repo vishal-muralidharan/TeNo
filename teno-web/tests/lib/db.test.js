@@ -148,6 +148,28 @@ describe('TeNoDatabase — Core operations', () => {
       expect(deleteDoc).toHaveBeenCalled()
     })
 
+    it('completing keeps the reminder and records the time, restoring clears only that', async () => {
+      const db = new TeNoDatabase(UID, true)
+      updateDoc.mockClear()
+      deleteDoc.mockClear()
+
+      await db.completeReminder('r1')
+      expect(doc).toHaveBeenLastCalledWith(expect.anything(), 'users', UID, 'reminders', 'r1')
+      const [, completed] = updateDoc.mock.calls[0]
+      expect(completed.completedAt).toBeTruthy()
+
+      await db.restoreReminder('r1')
+      const [, restored] = updateDoc.mock.calls[1]
+      expect(restored.completedAt).toBeNull()
+
+      // The label and the due date are not touched
+      for (const data of [completed, restored]) {
+        expect(data).not.toHaveProperty('label')
+        expect(data).not.toHaveProperty('dueAt')
+      }
+      expect(deleteDoc).not.toHaveBeenCalled()
+    })
+
     it('reminder operations write to "users/UID/reminders"', async () => {
       const db = new TeNoDatabase(UID, true)
 

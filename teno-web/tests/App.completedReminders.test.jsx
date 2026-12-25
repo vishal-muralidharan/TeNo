@@ -1,0 +1,130 @@
+/** Completed reminders stay out of the terminal, the counts and the alerts. */
+
+import React from 'react'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, act, screen } from '@testing-library/react'
+
+const shared = vi.hoisted(() => ({
+  api: { subscribeReminders: vi.fn(), completeReminder: vi.fn(), deleteAllReminders: vi.fn(), deleteReminder: vi.fn() },
+  props: {},
+}))
+
+vi.mock('../src/firebase', () => ({ auth: { __auth: true }, db: { __db: true } }))
+
+vi.mock('firebase/auth', () => ({
+  onAuthStateChanged: vi.fn(),
+  signOut: vi.fn(),
+}))
+
+vi.mock('firebase/firestore', () => ({
+  serverTimestamp: () => ({ _type: 'serverTimestamp' }),
+  collection: vi.fn(),
+  query: vi.fn(),
+  doc: (_db, ...segments) => ({ path: segments.join('/') }),
+  onSnapshot: vi.fn(() => vi.fn()),
+  addDoc: vi.fn(),
+  deleteDoc: vi.fn(),
+  setDoc: vi.fn(),
+  updateDoc: vi.fn(),
+  increment: (n) => ({ __increment: n }),
+}))
+
+// The dashboard page receives recordLinkOpen from App, so the mock keeps the props.
+vi.mock('../src/pages/DashboardPage', () => ({
+  default: (props) => {
+    shared.props = props
+    return null
+  },
+}))
+vi.mock('../src/pages/LoginPage', () => ({ default: () => null }))
+vi.mock('../src/pages/SettingsPage', () => ({ default: () => null }))
+vi.mock('../src/pages/JoinSharedLabelPage', () => ({ default: () => null }))
+vi.mock('../src/pages/DPDPPage', () => ({ default: () => null }))
+vi.mock('../src/pages/PrivacyPage', () => ({ default: () => null }))
+vi.mock('../src/pages/TermsPage', () => ({ default: () => null }))
+vi.mock('../src/pages/TermsAndConditionsPage', () => ({ default: () => null }))
+vi.mock('../src/components/LoadingScreen', () => ({ default: () => null }))
+vi.mock('../src/components/TermsAgreementModal', () => ({ default: () => null }))
+vi.mock('../sm/typingCaret', () => ({ setupTypingCaret: () => () => {} }))
+
+vi.mock('../src/ThemeContext', () => ({
+  useTheme: () => ({ isThemeReady: true, styleModeChanging: false, styleMode: 'minimal' }),
+}))
+
+// One stable function, as in the real context. A new one on each render would subscribe again without end.
+vi.mock('../src/FeatureFlagContext', () => {
+  const context = { flags: {}, isEnabled: () => true }
+  return { useFeatureFlags: () => context }
+})
+
+// Named methods are spies the test can read. Every other data-layer call is a no-op that returns an unsubscribe function.
+vi.mock('../src/lib/db', () => ({
+  getDb: () =>
+    new Proxy(shared.api, {
+      get: (target, key) => (key in target ? target[key] : vi.fn(() => vi.fn())),
+    }),
+}))
+
+import App from '../src/App'
+import { onAuthStateChanged } from 'firebase/auth'
+
+const past = { toMillis: () => 1000 }
+const ITEMS = [
+  { id: 'open', text: 'Open', createdAt: past },
+  { id: 'done', text: 'Done', createdAt: past, dueAt: past, completedAt: past },
+]
+
+beforeEach(() => {
+  localStorage.clear()
+  Object.values(shared.api).forEach((spy) => spy.mockReset())
+  shared.api.subscribeReminders.mockImplementation((callback) => {
+    callback({ docs: ITEMS.map((item) => ({ id: item.id, data: () => item })) })
+    return vi.fn()
+  })
+  shared.props = {}
+  vi.mocked(onAuthStateChanged).mockImplementation((_auth, cb) => {
+    Promise.resolve().then(() => cb({ uid: 'u1', email: 'u1@test.com' }))
+    return vi.fn()
+  })
+})
+
+const renderSignedIn = async () => {
+  await act(async () => {
+    render(<App />)
+  })
+  // The first render has no user, so the router sits on /login. Move it to /app like a real redirect would.
+  await act(async () => {
+    window.history.pushState({}, '', '/app')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
+  expect(typeof shared.props.completeReminderByIndex).toBe('function')
+}
+
+describe('App and completed reminders', () => {
+  it('passes on active reminders only, and does not alert for a completed one', async () => {
+    await renderSignedIn()
+    expect(shared.props.reminders.map((reminder) => reminder.id)).toEqual(['open'])
+    expect(screen.queryByText(/reminder due/i)).toBeNull()
+  })
+
+  it('"rm done" completes instead of deleting', async () => {
+    await renderSignedIn()
+    await expect(shared.props.completeReminderByIndex(0)).resolves.toMatchObject({ ok: true })
+    expect(shared.api.completeReminder).toHaveBeenCalledWith('open')
+    expect(shared.api.deleteReminder).not.toHaveBeenCalled()
+  })
+
+  it('"rm done" reports a failed save', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    shared.api.completeReminder.mockRejectedValue(new Error('denied'))
+    await renderSignedIn()
+    await expect(shared.props.completeReminderByIndex(0)).resolves.toEqual({ ok: false, message: 'could not save, try again.' })
+    error.mockRestore()
+  })
+
+  it('"rm nuke" leaves completed reminders alone', async () => {
+    await renderSignedIn()
+    await shared.props.deleteAllReminders()
+    expect(shared.api.deleteAllReminders).toHaveBeenCalledWith(['open'])
+  })
+})

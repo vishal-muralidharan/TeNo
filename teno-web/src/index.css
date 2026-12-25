@@ -719,6 +719,48 @@ button.danger:hover {
   text-transform: lowercase;
 }
 
+/* Completed reminders */
+.completed-section {
+  margin-top: 24px;
+}
+
+.completed-toggle,
+.completed-actions button {
+  width: auto;
+  min-height: 44px;
+}
+
+.completed-list {
+  margin: 12px 0;
+  list-style: none;
+}
+
+.completed-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.completed-item .item-text-stack {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.completed-text {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+  overflow-wrap: anywhere;
+}
+
+.completed-actions {
+  display: flex;
+  gap: 8px;
+}
+
 /* Due date of a reminder */
 .due-toggle {
   align-self: flex-start;

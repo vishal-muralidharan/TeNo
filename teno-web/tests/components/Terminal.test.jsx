@@ -44,7 +44,7 @@ function buildProps(overrides = {}) {
     deleteLinkByNickname:    vi.fn(),
     deleteCartItemByNickname: vi.fn(),
     addReminder:             vi.fn(),
-    deleteReminderByIndex:   vi.fn(),
+    completeReminderByIndex:   vi.fn(),
     deleteAllReminders:      vi.fn(),
     onLinkOpen:              vi.fn(),
     timerApi:                {
@@ -399,13 +399,13 @@ describe('Terminal — rm commands', () => {
     expect(props.addReminder).toHaveBeenCalledWith('buy milk')
   })
 
-  it('"rm done <index>" calls deleteReminderByIndex', async () => {
+  it('"rm done <index>" calls completeReminderByIndex', async () => {
     const user = userEvent.setup()
     const { props } = renderTerminal()
-    props.deleteReminderByIndex.mockResolvedValue({ message: 'reminder 0 completed.' })
+    props.completeReminderByIndex.mockResolvedValue({ message: 'reminder 0 completed.' })
     await submitCommand(user, 'rm done 0')
     await screen.findByText(/reminder 0 completed/, { exact: false })
-    expect(props.deleteReminderByIndex).toHaveBeenCalledWith(0)
+    expect(props.completeReminderByIndex).toHaveBeenCalledWith(0)
   })
 
   it('"rm nuke" calls deleteAllReminders', async () => {
