@@ -16,7 +16,7 @@ Dual-theme productivity command center and browser extension for managing links,
 ## Tech Stack
 
 - **Frontend Web App:** React 19, Vite, custom dual-theme styling
-- **Browser Extension:** Vite-built popup app (the manifest is not included in the repo)
+- **Browser Extension:** Vite-built popup app (Manifest V3)
 - **Backend and Cloud:** Firebase Authentication, Cloud Firestore
 - **Testing:** Vitest, React Testing Library, JSDOM
 - **Hosting:** Vercel
@@ -80,7 +80,13 @@ cd teno-extension
 npm run dev
 ```
 
-No `manifest.json` is in the repository. Add one to `teno-extension/public` before you load the built `teno-extension/dist` folder into `chrome://extensions/` as an unpacked extension.
+To use it in Chrome (version 127 or later):
+
+1. Run `npm run build` in `teno-extension`.
+2. Open `chrome://extensions/` and turn on Developer mode.
+3. Choose "Load unpacked" and pick the `teno-extension/dist` folder.
+
+If the Firebase API key only accepts certain websites, also allow `chrome-extension://<the extension's ID>`.
 
 ## Scripts
 
@@ -120,7 +126,7 @@ TeNo/
 ├── docs/            # Architecture and theme specifications
 ├── teno-extension/  # Vite-built popup app (Chrome extension)
 │   ├── src/         # Popup app source (src/lib links to teno-web/src/lib)
-│   ├── public/      # Static assets (manifest.json is not included)
+│   ├── public/      # manifest.json, background script and icons
 │   └── package.json # Extension dependencies and scripts
 ├── teno-web/        # Web dashboard application
 │   ├── api/         # Vercel serverless function endpoints

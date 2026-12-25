@@ -165,9 +165,23 @@ Approved on 2026-12-25, together with U1 to U4. Status: Done.
 - [x] X6: the `new_db_schema` switch has a label and asks before it changes.
 - [x] X7: the stale lines in `docs/features` and `CLAUDE.md` are corrected.
 
+## U1. Loadable extension, and save the current tab
+
+Status: Done.
+
+- [x] The built `dist` folder loads in Chromium as an unpacked extension, and the popup opens, signs in and survives a reload.
+- [x] A button fills the form with the current tab's address and title.
+- [x] A menu item and a shortcut do the same for a page, and the menu item also for a link.
+- [x] The Cart tab leaves such a page to Links.
+- [x] Pages without a web address give a message, and typed text stays.
+- [x] The outer popup never scrolls.
+- [x] The extension asks for no access to all sites.
+
+Known limits: not tried with the production Firebase key, which may refuse the extension's address. The menu item and the shortcut were run from the background script, not clicked by hand.
+Out of scope: a Chrome Web Store listing.
+
 ## Approved, not started
 
-- U1: make the extension loadable (manifest, background script) and save the current tab.
 - U3: cart price and bought state.
 - U2: sharing for links, cart and reminders.
 - U4: legal contact details. Needs the real values from the owner.

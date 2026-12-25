@@ -22,13 +22,19 @@ TeNo has five tabs: Links, Cart, Reminders, Prompts and Timer.
 - `find` searches every tab that is on and shows up to 10 results for each.
 - `rm ls` numbers reminders in the order of the tab, starting at 0 (`inTabOrder()` in `lib/reminders.js`). `rm nuke` deletes only as `rm nuke yes`.
 
+## Saving a page from Chrome
+- `[ + save_tab ]` in the extension's Links and Cart tabs fills the form with the page you are on. You still press Save.
+- Right-click a page or link and choose "Save to TeNo", or press `Alt+Shift+S`. This opens the popup with the Links form filled in. If Chrome refuses to open the popup, the icon shows a `+` until you open it.
+- Only http and https pages can be saved.
+- `teno-extension/public/background.js` leaves the page in `chrome.storage.local` (`pendingWebsiteAdd`), and the Links form takes it from there. The `activeTab` permission lets the extension see a tab only after you use it there. It has no access to other sites.
+- The version in `public/manifest.json` must match `package.json`. A test checks this.
+
 ## 1. Links (Bookmarks)
 The Links module acts as a high-speed bookmark manager.
 - **Data Structure**: Stores a URL, optional alternative URL (`altUrl`), Domain, Nickname, and Label. 
 - **Key Features**: 
   - Dual-favicon rendering for links with an alternate source (e.g., saving a product from both Amazon and a local retailer).
   - One-click copy functionality.
-  - Integration with the browser extension for instant saving from any active tab.
 - **UI Components**: Rendered via `<LinkStorer />` with `collectionName` set to `saved_links` (the default).
 
 ## 2. Cart (Wishlists & Saved Items)
