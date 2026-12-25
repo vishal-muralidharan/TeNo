@@ -8,6 +8,8 @@ import { normalizeText, toTimestamp, sortLinks, sortCartItems, sortReminders, fo
 import { useTimer } from './lib/useTimer'
 import { useReminderAlerts } from './lib/useReminderAlerts'
 import { activeReminders } from './lib/reminders'
+import { canRestore, deleteWithUndo } from './lib/undo'
+import UndoMessage from '../../teno-web/src/components/UndoMessage'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import SettingsPage from './pages/SettingsPage'
@@ -190,8 +192,14 @@ function App() {
   const deleteAllReminders = async () => {
     if (!dbApi) return { ok: false, message: 'no active user.' }
 
-    await dbApi.deleteAllReminders(reminders.map(r => r.id))
-    return { ok: true, message: '\\o/ BOOM' }
+    if (reminders.length === 0) return { ok: true, message: 'no active reminders.' }
+
+    const ok = await deleteWithUndo({
+      count: reminders.length,
+      remove: () => dbApi.deleteAllReminders(reminders.map(r => r.id)),
+      restore: () => dbApi.restoreReminders(reminders),
+    })
+    return ok ? { ok, message: '\\o/ BOOM' } : { ok, message: 'could not delete, try again.' }
   }
 
   const deleteLinkByNickname = async (nickname) => {
@@ -202,8 +210,12 @@ function App() {
       return { ok: false, message: `link not found: ${nickname}` }
     }
 
-    await dbApi.deleteLink(target.id)
-    return { ok: true, message: `deleted link: ${target.nickname}` }
+    const ok = await deleteWithUndo({
+      name: target.nickname,
+      remove: () => dbApi.deleteLink(target.id),
+      restore: canRestore(target, user.uid) ? () => dbApi.restoreEntries('saved_links', [target]) : undefined,
+    })
+    return ok ? { ok, message: `deleted link: ${target.nickname}` } : { ok, message: 'could not delete, try again.' }
   }
 
   const deleteCartItemByNickname = async (nickname) => {
@@ -214,8 +226,13 @@ function App() {
       return { ok: false, message: `cart item not found: ${nickname}` }
     }
 
-    await dbApi.deleteCartItem(target.id)
-    return { ok: true, message: `deleted cart item: ${target.title || target.nickname}` }
+    const name = target.title || target.nickname
+    const ok = await deleteWithUndo({
+      name,
+      remove: () => dbApi.deleteCartItem(target.id),
+      restore: () => dbApi.restoreEntries('cart_items', [target]),
+    })
+    return ok ? { ok, message: `deleted cart item: ${name}` } : { ok, message: 'could not delete, try again.' }
   }
 
   const dueAlert = useReminderAlerts({
@@ -237,6 +254,7 @@ function App() {
   return (
     <>
       <AlertBanner alerts={alerts} />
+      <UndoMessage uid={user?.uid} />
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Navigate to={user ? '/app' : '/login'} replace />} />

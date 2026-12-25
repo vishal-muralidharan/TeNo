@@ -334,6 +334,36 @@ export const themeTranslations = {
     modern: 'Add your first one',
   },
 
+  // ── Undo delete ───────────────────────────────────────────────────────────
+  undo_button: {
+    minimal: '[ undo ]',
+    modern: 'Undo',
+  },
+  undo_deleted: {
+    minimal: 'deleted: {name}',
+    modern: 'Deleted: {name}',
+  },
+  undo_deleted_many: {
+    minimal: '{n} items deleted.',
+    modern: '{n} items deleted.',
+  },
+  undo_restoring: {
+    minimal: 'restoring...',
+    modern: 'Restoring...',
+  },
+  undo_restored: {
+    minimal: 'restored.',
+    modern: 'Restored.',
+  },
+  undo_delete_failed: {
+    minimal: 'could not delete, try again.',
+    modern: 'Could not delete. Please try again.',
+  },
+  undo_failed: {
+    minimal: 'could not undo, try again.',
+    modern: 'Could not undo. Please try again.',
+  },
+
   // ── Completed reminders ───────────────────────────────────────────────────
   completed_show: {
     minimal: '[ + completed: {n} ]',

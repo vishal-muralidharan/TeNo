@@ -5,6 +5,7 @@ import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, delete
 import { ExternalLink, MoreVertical, Trash2, Globe, Star, Edit2, ChevronUp, ChevronDown, Copy } from 'lucide-react';
 import { isSafeHttpUrl } from '../lib/url';
 import { getSortKey } from '../lib/linkOrder';
+import { canRestore, deleteWithUndo } from '../lib/undo';
 import { matchesLink, statusAfter } from '../lib/search';
 import ListSearch from '../../../teno-web/src/components/ListSearch';
 import ListStatus from '../../../teno-web/src/components/ListStatus';
@@ -286,20 +287,24 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
   const confirmDeleteLabel = async (deleteItems = false) => {
     if (!pendingDeleteLabel || !dbApi) return;
     const section = allSections.find(s => s.key === pendingDeleteLabel);
-    if (!section) { setPendingDeleteLabel(null); return; }
-    
-    if (deleteItems) {
-      await Promise.all(
-        section.items.map(item => dbApi.deleteEntry(collectionName, item.id))
-      );
-    } else {
-      await Promise.all(
-        section.items.map(item =>
-          dbApi.updateEntry(collectionName, item.id, { label: '' })
-        )
-      );
-    }
     setPendingDeleteLabel(null);
+    if (!section) return;
+
+    const { title: name, items } = section;
+    const setLabels = (labelOf) => Promise.all(
+      items.map(item => dbApi.updateEntry(collectionName, item.id, { label: labelOf(item) }))
+    );
+    await deleteWithUndo(deleteItems ? {
+      name,
+      count: items.length,
+      remove: () => Promise.all(items.map(item => dbApi.deleteEntry(collectionName, item.id))),
+      restore: items.every(item => canRestore(item, user.uid)) ? () => dbApi.restoreEntries(collectionName, items) : undefined,
+    } : {
+      name,
+      count: items.length,
+      remove: () => setLabels(() => ''),
+      restore: () => setLabels(item => item.label || ''),
+    });
   };
 
   const startEditLabel = (sectionKey, currentTitle) => {
@@ -329,10 +334,14 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
   };
 
   const confirmDelete = async () => {
-    if (pendingDelete && dbApi) {
-      await dbApi.deleteEntry(collectionName, pendingDelete);
-      setPendingDelete(null);
-    }
+    const item = links.find(link => link.id === pendingDelete);
+    setPendingDelete(null);
+    if (!item || !dbApi) return;
+    await deleteWithUndo({
+      name: item.nickname,
+      remove: () => dbApi.deleteEntry(collectionName, item.id),
+      restore: canRestore(item, user.uid) ? () => dbApi.restoreEntries(collectionName, [item]) : undefined,
+    });
   };
 
   const requestEdit = (link) => {

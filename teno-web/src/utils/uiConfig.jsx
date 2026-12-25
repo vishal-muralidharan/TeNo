@@ -153,6 +153,17 @@ export const getUiConfig = (styleMode) => {
       addFirst:  t('list_add_first',  styleMode),
     },
 
+    // ── Undo delete ──────────────────────────────────────────────────────────
+    undo: {
+      button:       t('undo_button',        styleMode),
+      deleted:      t('undo_deleted',       styleMode),
+      deletedMany:  t('undo_deleted_many',  styleMode),
+      restoring:    t('undo_restoring',     styleMode),
+      restored:     t('undo_restored',      styleMode),
+      deleteFailed: t('undo_delete_failed', styleMode),
+      undoFailed:   t('undo_failed',        styleMode),
+    },
+
     // ── Completed reminders ──────────────────────────────────────────────────
     completed: {
       show:       t('completed_show',        styleMode),

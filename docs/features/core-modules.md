@@ -2,6 +2,12 @@
 
 TeNo is divided into five primary functional modules, each represented by a dedicated tab in the application.
 
+## Undo a delete
+
+- After a link, cart item, label, reminder or prompt is deleted, a message offers to undo it for 8 seconds. A new delete replaces the previous undo. `Ctrl+Z` or `Cmd+Z` works too, outside text fields.
+- `lib/undo.js` holds the one message, `<UndoMessage />` shows it in both apps, and the `restore...` methods in `lib/db.js` write the item back under its old id with every field.
+- Only the owner can create an item again, so there is no undo for a prompt or link someone else owns. If the shared label is gone, or the user is no longer in it, the item returns as private.
+
 ## Search in Links, Cart and Reminders
 - A search box filters the list as you type. Links and cart items match on nickname, URLs, label and description. Reminders match on text and label.
 - `/` focuses the box, `Esc` clears it, and `Enter` leaves it. The keys `1` to `9` then open the results in the order shown.

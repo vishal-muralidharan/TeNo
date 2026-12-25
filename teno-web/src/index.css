@@ -263,7 +263,9 @@ body {
 
 /* Modern: centered compact pill tab bar */
 [data-style="modern"] .top-nav {
-  justify-content: center;
+  /* On phones the tabs are wider than the screen. They scroll here, so the page keeps its width and messages stay in view. */
+  justify-content: safe center;
+  overflow-x: auto;
   border-bottom: 1px solid var(--border-color);
   padding: 8px 12px;
   gap: 4px;
@@ -717,6 +719,16 @@ button.danger:hover {
   margin-bottom: 8px;
   letter-spacing: 0.12em;
   text-transform: lowercase;
+}
+
+/* Undo message after a delete. It sits above the terminal bar. */
+.undo-region {
+  position: fixed;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 56px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(480px, calc(100vw - 24px));
+  z-index: 99999;
 }
 
 /* Completed reminders */

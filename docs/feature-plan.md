@@ -11,7 +11,7 @@ An item is ticked only when a test or an observed result proves it. The proof is
 | 2 | F1 | Search on every list | Must | M | none | Done |
 | 3 | F3 | Reminder due dates and alerts | Must | L | F2 | Done |
 | 4 | F4 | Completed reminders | Should | M | none | Done |
-| 5 | F7 | Undo delete | Should | M | none | Not started |
+| 5 | F7 | Undo delete | Should | M | none | Done |
 | 6 | F9 | Edit your name | Should | S | none | Not started |
 | 7 | F5 | Prompt variables | Should | M | none | Not started |
 | 8 | F6 | Import and duplicate check | Should | L | none | Not started |
@@ -115,13 +115,13 @@ Out of scope: restoring shared labels or members, CSV, import in the extension.
 
 An "undo" message for 8 seconds after deleting a link, cart item, label, reminder or prompt.
 
-- [ ] Undo restores every field, the order, and all prompt versions.
-- [ ] Undoing a label delete restores the label on all its items, or the items themselves.
-- [ ] A second delete replaces the first undo.
-- [ ] A failed delete or undo shows an error.
-- [ ] Undo is not offered for a prompt someone else owns.
-- [ ] If a shared label is gone, the prompt returns as private.
-- [ ] The message is announced to screen readers and works by keyboard.
+- [x] Undo restores every field, the order, and all prompt versions.
+- [x] Undoing a label delete restores the label on all its items, or the items themselves.
+- [x] A second delete replaces the first undo.
+- [x] A failed delete or undo shows an error.
+- [x] Undo is not offered for a prompt someone else owns.
+- [x] If a shared label is gone, the prompt returns as private.
+- [x] The message is announced to screen readers and works by keyboard.
 
 Out of scope: a trash folder, undoing edits.
 
@@ -168,4 +168,4 @@ Not approved. Ask before building any of these.
 - X5: ask again when the terms version changes.
 - X6: a label and a confirmation on the `new_db_schema` switch.
 - X7: correct the remaining stale docs.
-- X8: on phones, the tab bar of the modern theme is wider than the screen, so the Timer tab is cut off. Found while testing F3; it was there before.
+- X8: on phones, the tab bar of the modern theme was wider than the screen. Fixed as part of F7, because it pushed the undo message off the screen.
