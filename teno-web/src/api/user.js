@@ -1,5 +1,5 @@
-import { doc, getDoc, collection, getDocs, query, where, setDoc, serverTimestamp } from 'firebase/firestore';
-import { EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth';
+import { doc, getDoc, collection, getDocs, query, where, setDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { EmailAuthProvider, reauthenticateWithCredential, updateProfile } from 'firebase/auth';
 import { auth, db } from '../firebase';
 import { termsConsentFields } from '../lib/legal';
 import { fetchJson } from '../lib/fetchJson';
@@ -18,6 +18,44 @@ export async function deleteUserAccount(password) {
       'Content-Type': 'application/json'
     }
   }, 60000);
+}
+
+export const MAX_NAME_LENGTH = 100;
+
+/** The name as it will be saved, or null when it is empty or too long. */
+export function cleanName(name) {
+  const clean = name.trim();
+  return clean.length >= 1 && clean.length <= MAX_NAME_LENGTH ? clean : null;
+}
+
+/**
+ * Changes the user's name in the profile, in the labels they own and in the account.
+ * The account comes last: it is what the app shows, so a failure leaves the old name on screen.
+ * Every step can be repeated. Labels of other owners keep the old name, because rules refuse that change.
+ */
+export async function updateDisplayName(name) {
+  const user = auth.currentUser;
+  if (!user) throw new Error('No user is currently signed in.');
+  const clean = cleanName(name);
+  if (!clean) throw new Error('Invalid name.');
+
+  const owned = await getDocs(query(collection(db, 'labels'), where('ownerId', '==', user.uid)));
+  // Old labels can hold a role as plain text, or no entry for the owner. Those have no name to change.
+  const named = owned.docs.filter((label) => typeof label.data().members?.[user.uid] === 'object');
+
+  await setDoc(doc(db, 'users', user.uid), { name: clean, updatedAt: serverTimestamp() }, { merge: true });
+  // A batch holds at most 500 writes
+  for (let i = 0; i < named.length; i += 450) {
+    const batch = writeBatch(db);
+    named.slice(i, i + 450).forEach((label) => {
+      batch.update(label.ref, { [`members.${user.uid}.name`]: clean, updatedAt: serverTimestamp() });
+    });
+    await batch.commit();
+  }
+
+  await updateProfile(user, { displayName: clean });
+  // Joining a label reads the name from the sign-in token. A failure only delays that until the next refresh.
+  await user.getIdToken(true).catch((error) => console.error('Failed to refresh the sign-in token:', error));
 }
 
 export async function exportUserData() {

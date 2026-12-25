@@ -12,7 +12,7 @@ An item is ticked only when a test or an observed result proves it. The proof is
 | 3 | F3 | Reminder due dates and alerts | Must | L | F2 | Done |
 | 4 | F4 | Completed reminders | Should | M | none | Done |
 | 5 | F7 | Undo delete | Should | M | none | Done |
-| 6 | F9 | Edit your name | Should | S | none | Not started |
+| 6 | F9 | Edit your name | Should | S | none | Done |
 | 7 | F5 | Prompt variables | Should | M | none | Not started |
 | 8 | F6 | Import and duplicate check | Should | L | none | Not started |
 | 9 | F8 | Terminal: open, find and prompts | Could | M | F1 | Not started |
@@ -144,11 +144,11 @@ Out of scope: aliases, scripts, autocomplete.
 
 Change your display name in Settings.
 
-- [ ] Accepts 1 to 100 characters after trimming. Empty names are refused.
-- [ ] Updates the account, the profile and labels you own.
-- [ ] The new name shows at once and after a reload.
-- [ ] A failure keeps the old name on screen with an error. Saving again is safe.
-- [ ] The data rights page text is updated.
+- [x] Accepts 1 to 100 characters after trimming. Empty names are refused.
+- [x] Updates the account, the profile and labels you own.
+- [x] The new name shows at once and after a reload.
+- [x] A failure keeps the old name on screen with an error. Saving again is safe.
+- [x] The data rights page text is updated.
 
 Known limit: labels owned by other people keep the old name, because the rules block that change.
 Out of scope: changing email, profile pictures.

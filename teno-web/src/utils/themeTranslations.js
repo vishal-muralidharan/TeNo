@@ -334,6 +334,36 @@ export const themeTranslations = {
     modern: 'Add your first one',
   },
 
+  // ── Your name ─────────────────────────────────────────────────────────────
+  name_edit: {
+    minimal: '[ edit_name ]',
+    modern: 'Edit name',
+  },
+  name_save: {
+    minimal: '[ save ]',
+    modern: 'Save',
+  },
+  name_saving: {
+    minimal: '[ saving... ]',
+    modern: 'Saving...',
+  },
+  name_cancel: {
+    minimal: '[ cancel ]',
+    modern: 'Cancel',
+  },
+  name_saved: {
+    minimal: 'name updated.',
+    modern: 'Name updated.',
+  },
+  name_invalid: {
+    minimal: 'enter a name of 1 to 100 characters.',
+    modern: 'Enter a name of 1 to 100 characters.',
+  },
+  name_failed: {
+    minimal: 'could not save your name, try again.',
+    modern: 'Could not save your name. Please try again.',
+  },
+
   // ── Undo delete ───────────────────────────────────────────────────────────
   undo_button: {
     minimal: '[ undo ]',

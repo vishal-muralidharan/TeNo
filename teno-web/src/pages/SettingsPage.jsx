@@ -10,6 +10,7 @@ import { DEFAULT_FEATURE_FLAGS } from '../utils/featureFlags'
 import { deleteUserAccount } from '../api/user'
 import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../lib/password'
 import ConfirmModal from '../components/ConfirmModal'
+import NameSetting from '../components/NameSetting'
 import LegalValue from '../components/LegalValue'
 import { LEGAL_CONTACTS } from '../lib/legal'
 
@@ -269,10 +270,7 @@ export default function SettingsPage({
               <span>email</span>
               <strong>{user?.email || 'unknown'}</strong>
             </div>
-            <div className="settings-kv">
-              <span>full name</span>
-              <strong>{user?.displayName || 'unknown'}</strong>
-            </div>
+            <NameSetting user={user} styleMode={styleMode} />
             {isEnabled('changePassword') && (
               <button type="button" className="settings-password-trigger" onClick={openPasswordModal}>{ui.settings.changePassword}</button>
             )}
