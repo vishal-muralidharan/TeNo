@@ -865,6 +865,14 @@ input[type="text"].list-search-input:focus {
   overflow-wrap: anywhere;
 }
 
+.share-badge {
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  padding: 0 4px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
 .item-price {
   font-size: 0.9rem;
   color: var(--color-text-main);

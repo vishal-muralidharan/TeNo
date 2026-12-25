@@ -21,6 +21,7 @@ const makeChrome = (pending, tab = PAGE) => ({
   commands: { onCommand: event() },
 })
 const dbApi = {
+  subscribeLabelsForSection: () => vi.fn(),
   subscribeLabelOrder: (_, cb) => { cb({ exists: () => false }); return vi.fn() },
   subscribeEntries: (_, cb) => { cb({ docs: [] }); return vi.fn() },
 }

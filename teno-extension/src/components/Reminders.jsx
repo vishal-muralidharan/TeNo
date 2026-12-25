@@ -1,12 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { db } from '../firebase';
-import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, deleteDoc, doc, updateDoc, where } from 'firebase/firestore';
 import { Edit2, ChevronUp, ChevronDown, Copy } from 'lucide-react';
 
 import { matchesReminder, statusAfter } from '../lib/search';
 import { activeReminders, completedReminders, reminderSections } from '../lib/reminders';
-import { offerUndo } from '../lib/undo';
+import { canRestore, offerUndo } from '../lib/undo';
+import { useSectionLabels } from '../lib/useSectionLabels';
 import CompletedReminders from '../../../teno-web/src/components/CompletedReminders';
 import ListSearch from '../../../teno-web/src/components/ListSearch';
 import ListStatus from '../../../teno-web/src/components/ListStatus';
@@ -36,6 +35,15 @@ export default function Reminders({ user, dbApi, isActive = true }) {
   // Custom Modal State
   const [actionError, setActionError] = useState('');
   const [editingReminder, setEditingReminder] = useState(null);
+  const sharing = useSectionLabels({
+    type: 'reminders',
+    collectionName: 'reminders',
+    items: reminders,
+    user,
+    dbApi,
+    update: (id, data) => dbApi.updateReminder(id, data),
+  });
+
 
   useEffect(() => {
     if (!user || !dbApi) return;
@@ -62,6 +70,10 @@ export default function Reminders({ user, dbApi, isActive = true }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!text.trim() || !user) return;
+    if (sharing.isReadOnly(label)) {
+      setReminderError(ui.share.viewOnly);
+      return;
+    }
 
     const parsedDue = parseDue(due);
     setIsDueInvalid(!parsedDue.ok);
@@ -79,6 +91,7 @@ export default function Reminders({ user, dbApi, isActive = true }) {
         await dbApi.addReminder({
           text: text.trim(),
           label: cleanLabel,
+          ...sharing.fieldsFor(cleanLabel),
           ...(parsedDue.dueAt ? { dueAt: parsedDue.dueAt } : {}),
         });
       }
@@ -103,13 +116,13 @@ export default function Reminders({ user, dbApi, isActive = true }) {
     setIsDueOpen(!isDueOpen);
   };
 
-  const attempt = async (action) => {
+  const attempt = async (action, message = 'could not save, try again.') => {
     setActionError('');
     try {
       await action();
     } catch (err) {
       console.error('Failed to change reminder:', err);
-      setActionError('could not save, try again.');
+      setActionError(message);
     }
   };
 
@@ -118,13 +131,13 @@ export default function Reminders({ user, dbApi, isActive = true }) {
     await dbApi.deleteAllReminders(ids);
     offerUndo({
       ...(items.length === 1 ? { name: items[0].text } : { count: items.length }),
-      restore: () => dbApi.restoreReminders(items),
+      restore: items.every((item) => canRestore(item, user.uid)) ? () => dbApi.restoreReminders(items) : undefined,
     });
   };
 
   const requestEdit = (r) => {
     setEditError('');
-    setEditingReminder({ id: r.id, text: r.text, label: r.label || '', due: dueFields(r.dueAt), hadDue: Boolean(r.dueAt), dueInvalid: false });
+    setEditingReminder({ item: r, text: r.text, label: r.label || '', due: dueFields(r.dueAt), hadDue: Boolean(r.dueAt), dueInvalid: false });
   };
 
   const handleEditSave = async (e) => {
@@ -136,10 +149,15 @@ export default function Reminders({ user, dbApi, isActive = true }) {
       setEditingReminder({ ...editingReminder, dueInvalid: true });
       return;
     }
+    const cleanLabel = editingReminder.label.trim().toLowerCase();
+    if (cleanLabel !== (editingReminder.item.label || '').trim().toLowerCase() && sharing.isReadOnly(cleanLabel)) {
+      setEditError(ui.share.viewOnly);
+      return;
+    }
     try {
-      await dbApi.updateReminder(editingReminder.id, {
+      await sharing.saveItem(editingReminder.item, {
         text: editingReminder.text.trim(),
-        label: editingReminder.label.trim().toLowerCase(),
+        label: cleanLabel,
         ...(parsedDue.dueAt || editingReminder.hadDue ? { dueAt: parsedDue.dueAt } : {}),
       });
       setEditingReminder(null);
@@ -243,14 +261,19 @@ export default function Reminders({ user, dbApi, isActive = true }) {
 
       {sections.map((section) => (
         <section key={section.key} className="section-block">
-          <h3 className="section-title">{section.title}</h3>
+          <h3 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span>{section.title}</span>
+            {sharing.labelOf(section.label)?.isShared && <span className="share-badge">{ui.share.badge}</span>}
+          </h3>
           <div className="list-container">
             {section.items.map((r) => {
               const globalIndex = findReminderPosition(r.id);
               const prevEntry = globalIndex > 0 ? flattenedReminders[globalIndex - 1] : null;
               const nextEntry = globalIndex < flattenedReminders.length - 1 ? flattenedReminders[globalIndex + 1] : null;
-              const canMoveUp = !isSearching && globalIndex > 0 && prevEntry && prevEntry.sectionKey === section.key;
-              const canMoveDown = !isSearching && globalIndex < flattenedReminders.length - 1 && nextEntry && nextEntry.sectionKey === section.key;
+              const writable = sharing.canWrite(r);
+              const canReorder = !isSearching && section.items.every(sharing.canWrite);
+              const canMoveUp = canReorder && globalIndex > 0 && prevEntry && prevEntry.sectionKey === section.key;
+              const canMoveDown = canReorder && globalIndex < flattenedReminders.length - 1 && nextEntry && nextEntry.sectionKey === section.key;
 
               return (
                 <div key={r.id} className="list-item reminder-item">
@@ -259,6 +282,7 @@ export default function Reminders({ user, dbApi, isActive = true }) {
                       <input
                         type="checkbox"
                         checked={false}
+                        disabled={!writable}
                         aria-label={`Complete: ${r.text}`}
                         onChange={() => attempt(() => dbApi.completeReminder(r.id))}
                       />
@@ -295,9 +319,11 @@ export default function Reminders({ user, dbApi, isActive = true }) {
                     <button className="icon-btn" onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(r.text); }} title="Copy">
                       <Copy size={14} />
                     </button>
-                    <button className="icon-btn" onClick={() => requestEdit(r)}>
-                      <Edit2 size={14} />
-                    </button>
+                    {writable && (
+                      <button className="icon-btn" onClick={() => requestEdit(r)}>
+                        <Edit2 size={14} />
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -308,7 +334,7 @@ export default function Reminders({ user, dbApi, isActive = true }) {
 
       {reminders.length > 0 && (
         <CompletedReminders
-          reminders={completedReminders(foundReminders)}
+          reminders={completedReminders(foundReminders).map((reminder) => ({ ...reminder, readOnly: !sharing.canWrite(reminder) }))}
           onRestore={(id) => attempt(() => dbApi.restoreReminder(id))}
           onDelete={(ids) => attempt(() => deleteForGood(ids))}
           now={now}
@@ -331,6 +357,8 @@ export default function Reminders({ user, dbApi, isActive = true }) {
                  <input 
                    type="text" 
                    value={editingReminder.label} 
+                   disabled={sharing.isLabelLocked(editingReminder.item)}
+                   title={sharing.isLabelLocked(editingReminder.item) ? ui.share.labelLocked : undefined}
                    onChange={e => setEditingReminder({...editingReminder, label: e.target.value})}
                    placeholder="Label"
                  />

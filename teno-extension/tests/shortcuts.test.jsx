@@ -12,6 +12,7 @@ vi.mock('../../teno-web/src/components/Terminal', () => ({ default: () => null }
 
 const link = { domain: 'a.com', label: '', description: '', nickname: 'A', url: 'https://a.com' }
 const dbApi = {
+  subscribeLabelsForSection: () => vi.fn(),
   subscribeLabelOrder: (_, cb) => { cb({ exists: () => false }); return vi.fn() },
   subscribeEntries: (_, cb) => { cb({ docs: [{ id: 'l1', data: () => link }] }); return vi.fn() },
   subscribeReminders: (cb) => { cb({ docs: [] }); return vi.fn() },
