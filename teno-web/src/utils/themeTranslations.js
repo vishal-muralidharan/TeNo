@@ -334,6 +334,108 @@ export const themeTranslations = {
     modern: 'Add your first one',
   },
 
+  // ── Import ────────────────────────────────────────────────────────────────
+  import_title: {
+    minimal: 'import',
+    modern: 'Import',
+  },
+  import_hint: {
+    minimal: 'a browser bookmarks file or a teno export, up to 5 MB.',
+    modern: 'A browser bookmarks file or a TeNo export, up to 5 MB.',
+  },
+  import_choose: {
+    minimal: '[ choose_file ]',
+    modern: 'Choose file',
+  },
+  import_reading: {
+    minimal: '[ reading... ]',
+    modern: 'Reading...',
+  },
+  import_retry: {
+    minimal: '[ check_again ]',
+    modern: 'Check again',
+  },
+  import_preview: {
+    minimal: 'import preview',
+    modern: 'Import preview',
+  },
+  import_cancel: {
+    minimal: '[ cancel ]',
+    modern: 'Cancel',
+  },
+  import_save: {
+    minimal: '[ import {n} ]',
+    modern: 'Import {n}',
+  },
+  import_saving: {
+    minimal: '[ importing... ]',
+    modern: 'Importing...',
+  },
+  import_counts: {
+    minimal: '{new} new, {duplicate} duplicate, {skipped} skipped',
+    modern: '{new} new, {duplicate} duplicate, {skipped} skipped',
+  },
+  import_shortened: {
+    minimal: '{n} long texts will be shortened.',
+    modern: '{n} long texts will be shortened.',
+  },
+  import_nothing_new: {
+    minimal: 'nothing new to import.',
+    modern: 'Nothing new to import.',
+  },
+  import_done: {
+    minimal: '{n} items imported.',
+    modern: '{n} items imported.',
+  },
+  import_partial: {
+    minimal: 'the import stopped. {n} of {total} items were saved. check again to import the rest.',
+    modern: 'The import stopped. {n} of {total} items were saved. Check again to import the rest.',
+  },
+  import_links: {
+    minimal: 'links',
+    modern: 'Links',
+  },
+  import_cart: {
+    minimal: 'cart',
+    modern: 'Cart',
+  },
+  import_reminders: {
+    minimal: 'reminders',
+    modern: 'Reminders',
+  },
+  import_prompts: {
+    minimal: 'prompts',
+    modern: 'Prompts',
+  },
+  import_error_empty: {
+    minimal: 'this file is empty.',
+    modern: 'This file is empty.',
+  },
+  import_error_too_big: {
+    minimal: 'this file is over 5 MB.',
+    modern: 'This file is over 5 MB.',
+  },
+  import_error_damaged: {
+    minimal: 'this file is damaged and cannot be read.',
+    modern: 'This file is damaged and cannot be read.',
+  },
+  import_error_unknown: {
+    minimal: 'this is not a bookmarks file or a teno export.',
+    modern: 'This is not a bookmarks file or a TeNo export.',
+  },
+  import_error_nothing: {
+    minimal: 'no links or other items in this file.',
+    modern: 'No links or other items in this file.',
+  },
+  import_error_offline: {
+    minimal: 'could not compare the file with your data. check your connection and try again.',
+    modern: 'Could not compare the file with your data. Check your connection and try again.',
+  },
+  duplicate_link: {
+    minimal: 'you already have this link: {name}',
+    modern: 'You already have this link: {name}',
+  },
+
   // ── Prompt variables ──────────────────────────────────────────────────────
   variables_title: {
     minimal: 'fill in the prompt',

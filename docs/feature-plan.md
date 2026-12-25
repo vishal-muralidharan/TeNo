@@ -14,7 +14,7 @@ An item is ticked only when a test or an observed result proves it. The proof is
 | 5 | F7 | Undo delete | Should | M | none | Done |
 | 6 | F9 | Edit your name | Should | S | none | Done |
 | 7 | F5 | Prompt variables | Should | M | none | Done |
-| 8 | F6 | Import and duplicate check | Should | L | none | Not started |
+| 8 | F6 | Import and duplicate check | Should | L | none | Done |
 | 9 | F8 | Terminal: open, find and prompts | Could | M | F1 | Not started |
 
 ## Rules for every feature
@@ -101,13 +101,13 @@ Out of scope: remembered values, dropdowns, sending prompts to an AI.
 
 Import a browser bookmarks file or a TeNo export. TeNo also warns when you add a link you already have.
 
-- [ ] Bookmark files import as links, and the nearest folder becomes the label.
-- [ ] A TeNo export restores links, cart, reminders and your own prompts with versions.
-- [ ] The preview shows new, duplicate and skipped counts before anything is saved.
-- [ ] Only http and https links are accepted. Overlong text is shortened to the limits.
-- [ ] Empty, wrong, damaged or over 5 MB files show a clear error and save nothing.
-- [ ] A failure partway reports what was saved, and importing again adds no duplicates.
-- [ ] The add form warns about a duplicate and still allows saving.
+- [x] Bookmark files import as links, and the nearest folder becomes the label.
+- [x] A TeNo export restores links, cart, reminders and your own prompts with versions.
+- [x] The preview shows new, duplicate and skipped counts before anything is saved.
+- [x] Only http and https links are accepted. Overlong text is shortened to the limits.
+- [x] Empty, wrong, damaged or over 5 MB files show a clear error and save nothing.
+- [x] A failure partway reports what was saved, and importing again adds no duplicates.
+- [x] The add form warns about a duplicate and still allows saving.
 
 Out of scope: restoring shared labels or members, CSV, import in the extension.
 

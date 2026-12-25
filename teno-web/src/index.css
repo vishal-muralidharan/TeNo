@@ -756,6 +756,43 @@ button.danger:hover {
   text-transform: none;
 }
 
+/* Import, in Settings */
+.import-note,
+.duplicate-note {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.import-note {
+  margin-top: 12px;
+}
+
+.duplicate-note:empty {
+  display: none;
+}
+
+.import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.import-actions button {
+  width: auto;
+  min-height: 44px;
+}
+
+.import-error,
+.import-done {
+  margin-top: 12px;
+  font-size: 0.85rem;
+}
+
+.import-error {
+  color: var(--color-danger);
+}
+
 /* Prompt variables */
 .custom-modal.variables-modal {
   display: flex;

@@ -10,6 +10,7 @@ import { DEFAULT_FEATURE_FLAGS } from '../utils/featureFlags'
 import { deleteUserAccount } from '../api/user'
 import { isStrongPassword, PASSWORD_POLICY_MESSAGE } from '../lib/password'
 import ConfirmModal from '../components/ConfirmModal'
+import ImportSection from '../components/ImportSection'
 import NameSetting from '../components/NameSetting'
 import LegalValue from '../components/LegalValue'
 import { LEGAL_CONTACTS } from '../lib/legal'
@@ -33,6 +34,7 @@ export default function SettingsPage({
   cartItems = [],
   reminders = [],
   onLogout,
+  dbApi,
 }) {
   const navigate = useNavigate()
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false)
@@ -358,6 +360,8 @@ export default function SettingsPage({
       )}
 
         <section style={{ display: 'flex', flexDirection: 'column', gap: '24px', marginTop: '24px' }}>
+          <ImportSection dbApi={dbApi} styleMode={styleMode} />
+
           <article className="settings-card">
             <button type="button" className="btn-primary" style={{ width: '100%' }} onClick={() => setShowSignOutConfirm(true)}>
               {ui.settings.signOutBtn}

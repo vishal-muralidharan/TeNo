@@ -533,6 +533,15 @@ button.danger:hover {
   text-transform: lowercase;
 }
 
+.duplicate-note {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.duplicate-note:empty {
+  display: none;
+}
+
 /* Prompt variables */
 .custom-modal.variables-modal {
   display: flex;

@@ -1,4 +1,4 @@
-import { collection, doc, query, where, onSnapshot, addDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, setDoc, getDoc, getDocs, arrayUnion, runTransaction, Timestamp } from 'firebase/firestore';
+import { collection, doc, query, where, onSnapshot, addDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, setDoc, getDoc, getDocs, getDocsFromServer, arrayUnion, runTransaction, Timestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 
 export function createTimestamp() {
@@ -621,6 +621,44 @@ export class TeNoDatabase {
   async updateEntry(collectionName, id, data) {
     if (collectionName === 'saved_links' || collectionName === 'links') return this.updateLink(id, data);
     if (collectionName === 'cart_items') return this.updateCartItem(id, data);
+  }
+
+  // --- Import ---
+
+  /** Everything an import is compared with. Read from the server: an old local copy could hide duplicates. */
+  async loadForImport() {
+    const read = async (source) => (await getDocsFromServer(source)).docs.map((item) => ({ id: item.id, ...item.data() }));
+    const own = (name) => collection(db, 'users', this.uid, name);
+    const member = (name) => query(collection(db, name), where('memberUids', 'array-contains', this.uid));
+    const [links, cart, reminders, prompts] = await Promise.all([
+      read(this.isNewSchema ? member('links') : own('saved_links')),
+      read(own('cart_items')),
+      read(own('reminders')),
+      read(member('prompts')),
+    ]);
+    return { links, cart, reminders, prompts };
+  }
+
+  /**
+   * Saves imported items as private ones, in batches that succeed or fail as a whole.
+   * @param {{ links: object[], cart: object[], reminders: object[], prompts: object[] }} items
+   * @param {(count: number) => void} onSaved - called after each saved batch
+   */
+  async importItems({ links, cart, reminders, prompts }, onSaved) {
+    const own = (name) => collection(db, 'users', this.uid, name);
+    const fields = { ownerId: this.uid, labelId: this.defaultLabelId, memberUids: [this.uid] };
+    const writes = [
+      ...links.map((item) => (this.isNewSchema ? [collection(db, 'links'), { ...item, ...fields }] : [own('saved_links'), item])),
+      ...cart.map((item) => [own('cart_items'), item]),
+      ...reminders.map((item) => [own('reminders'), item]),
+      ...prompts.map((item) => [collection(db, 'prompts'), { ...item, ...fields, updatedAt: serverTimestamp() }]),
+    ];
+    for (const part of chunk(writes, 450)) {
+      const batch = writeBatch(db);
+      part.forEach(([target, data]) => batch.set(doc(target), data));
+      await batch.commit();
+      onSaved(part.length);
+    }
   }
 
   // --- Undo of a delete ---

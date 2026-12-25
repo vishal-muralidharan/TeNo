@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { db } from '../firebase';
 import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, deleteDoc, doc, updateDoc, where, setDoc } from 'firebase/firestore';
@@ -6,6 +6,7 @@ import { ExternalLink, MoreVertical, Trash2, Globe, Star, Edit2, ChevronUp, Chev
 import { isSafeHttpUrl } from '../lib/url';
 import { getSortKey } from '../lib/linkOrder';
 import { canRestore, deleteWithUndo } from '../lib/undo';
+import { findDuplicate } from '../lib/urlKey';
 import { matchesLink, statusAfter } from '../lib/search';
 import ListSearch from '../../../teno-web/src/components/ListSearch';
 import ListStatus from '../../../teno-web/src/components/ListStatus';
@@ -473,6 +474,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     });
 
   const isSearching = search.trim() !== '';
+  const duplicate = useMemo(() => findDuplicate(links, url), [links, url]);
   const displaySections = isSearching
     ? allSections
       .map((section) => ({ ...section, items: section.items.filter((link) => matchesLink(search, link)) }))
@@ -740,6 +742,9 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
           />
         </div>
         <button type="submit" disabled={isSubmitting || !url || !nickname}>Save</button>
+        <div className="duplicate-note" aria-live="polite">
+          {duplicate && `you already have this link: ${duplicate.nickname || duplicate.url}`}
+        </div>
         {formError && <p role="alert">{formError}</p>}
         </form>
       </div>

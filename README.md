@@ -11,7 +11,7 @@ Dual-theme productivity command center and browser extension for managing links,
 - ⌨️ **Keyboard input:** a built-in terminal for running commands, plus keyboard handling in dialogs and forms.
 - 🤖 **Version-controlled prompt vault:** save, edit, version, and search AI prompt templates with custom tags.
 - 🔄 **Real-time cloud synchronization:** keep links, carts, and prompts synced across the web app and Chrome extension.
-- 🛡️ **DPDP and GDPR data sovereign:** download full JSON data exports and request permanent account deletion.
+- 🛡️ **DPDP and GDPR data sovereign:** download full JSON data exports, import them (or browser bookmarks) again, and request permanent account deletion.
 
 ## Tech Stack
 
