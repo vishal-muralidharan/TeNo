@@ -1,14 +1,29 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { copyText } from '../lib/copyText'
+import { matchByName } from '../lib/matchByName'
+import { findVariables } from '../lib/promptVariables'
+import { matchesLink, matchesReminder, matchesSearch } from '../lib/search'
 import { isSafeHttpUrl } from '../lib/url'
 
-
 const HELP_GROUPS = {
-  general: ['help', 'history', 'date', 'exit', 'hide', 'clear'],
-  ln: ['ls', 'new', 'drop [nickname]', 'roulette'],
-  ct: ['ls', 'new', 'drop [nickname]', 'checkout'],
-  rm: ['ls', 'add [text]', 'done [index]', 'nuke'],
+  general: ['help', 'find [text]', 'history', 'date', 'exit', 'hide', 'clear'],
+  ln: ['ls', 'open [nickname]', 'new', 'drop [nickname]', 'roulette'],
+  ct: ['ls', 'open [nickname]', 'new', 'drop [nickname]', 'checkout'],
+  rm: ['ls', 'add [text]', 'done [index]', 'nuke yes'],
+  pr: ['ls', 'copy [title]'],
   tm: ['start [minutes]', 'stop', 'status', 'hack'],
 }
+
+// The tab behind each command group. A group is hidden while its tab is off.
+const GROUP_TABS = { ln: 'links', ct: 'cart', rm: 'reminders', pr: 'prompts', tm: 'timer' }
+
+const MAX_FOUND = 10 // lines `find` shows for each tab
+
+const linkName = (item) => item.nickname || 'untitled'
+const cartName = (item) => item.title || item.nickname || 'untitled'
+const promptName = (item) => item.title || 'untitled'
+const linkLine = (nameOf) => (item) => `- ${nameOf(item)}: ${item.url || ''}`
+const promptLine = (item) => `- ${promptName(item)}${item.label ? ` (${item.label})` : ''}`
 
 const formatTimerMs = (ms) => {
   const totalSeconds = Math.floor(Math.max(0, ms) / 1000)
@@ -35,6 +50,7 @@ export default function Terminal({
   savedLinks = [],
   cartItems = [],
   reminders = [],
+  prompts = [],
   requestOpenLinksForm,
   requestOpenCartForm,
   deleteLinkByNickname,
@@ -46,6 +62,7 @@ export default function Terminal({
   timerApi,
 }) {
   const isEnabled = (id) => tabIds.includes(id)
+  const helpGroups = ['general', ...Object.keys(GROUP_TABS).filter((group) => isEnabled(GROUP_TABS[group]))]
   const [input, setInput] = useState('')
   const [outputLines, setOutputLines] = useState([
     { id: 0, text: 'terminal ready. type help for commands.' },
@@ -147,7 +164,7 @@ export default function Terminal({
   const renderHelpGroup = (groupName) => {
     const normalized = normalizeText(groupName)
     if (normalized === 'help') {
-      pushOutputLine('usage: help [general|ln|ct|rm|tm]')
+      pushOutputLine(`usage: help [${helpGroups.join('|')}]`)
       return
     }
 
@@ -158,13 +175,18 @@ export default function Terminal({
       return
     }
 
-    if (HELP_GROUPS[normalized]) {
+    if (GROUP_TABS[normalized] && !isEnabled(GROUP_TABS[normalized])) {
+      pushOutputLine(`${GROUP_TABS[normalized]} module is disabled.`)
+      return
+    }
+
+    if (helpGroups.includes(normalized)) {
       pushOutputLine(`${normalized} commands:`)
       HELP_GROUPS[normalized].forEach((item) => pushOutputLine(`- ${item}`))
       return
     }
 
-    pushOutputLine(`help section not found: ${groupName}`)
+    pushOutputLine(`help section not found: ${normalized}`)
   }
 
   const logReceipt = () => {
@@ -193,25 +215,90 @@ export default function Terminal({
     setActiveTab(tabIds.indexOf(tabName))
   }
 
+  /** The one item with this name, or undefined after saying why there is none. */
+  const pickByName = (items, { nameOf, lineOf, typed, kind, usage }) => {
+    if (!typed) {
+      pushOutputLine(`usage: ${usage}`)
+      return undefined
+    }
+    const matches = matchByName(items, nameOf, typed)
+    if (matches.length === 1) return matches[0]
+    if (matches.length === 0) {
+      pushOutputLine(`${kind} not found: ${typed}`)
+      return undefined
+    }
+    pushOutputLine(`${matches.length} matches for ${typed}. type more of the name:`)
+    matches.forEach((item) => pushOutputLine(lineOf(item)))
+    return undefined
+  }
+
+  const openLink = (collectionName, link, name) => {
+    if (!isSafeHttpUrl(link.url)) {
+      pushOutputLine('refusing to open a link that is not http or https.')
+      return
+    }
+    void onLinkOpen?.({ collectionName, link })
+    window.open(link.url, '_blank', 'noopener,noreferrer')
+    pushOutputLine(`opening ${name}.`)
+  }
+
+  const copyPrompt = async (prompt) => {
+    if (!prompt.content) {
+      pushOutputLine('this prompt is empty.')
+      return
+    }
+    try {
+      await copyText(prompt.content)
+    } catch (error) {
+      console.error('Failed to copy prompt:', error)
+      pushOutputLine('could not copy, try again.')
+      return
+    }
+    pushOutputLine(`copied ${promptName(prompt)}.`)
+    const variables = findVariables(prompt.content)
+    if (variables.length > 0) pushOutputLine(`still to fill in: ${variables.map((name) => `{{${name}}}`).join(', ')}`)
+  }
+
+  const findEverywhere = (query) => {
+    const groups = [
+      { tab: 'links', items: savedLinks, matches: matchesLink, lineOf: linkLine(linkName) },
+      { tab: 'cart', items: cartItems, matches: (text, item) => matchesLink(text, item) || matchesSearch(text, [item.title]), lineOf: linkLine(cartName) },
+      { tab: 'reminders', items: reminders, matches: matchesReminder, lineOf: (item) => `- [${reminders.indexOf(item)}] ${item.text || 'untitled'}` },
+      { tab: 'prompts', items: prompts, matches: (text, item) => matchesSearch(text, [item.title, item.label, item.content]), lineOf: promptLine },
+    ]
+    let total = 0
+    groups.filter(({ tab }) => isEnabled(tab)).forEach(({ tab, items, matches, lineOf }) => {
+      const found = items.filter((item) => matches(query, item))
+      if (found.length === 0) return
+      total += found.length
+      pushOutputLine(`${tab}: ${found.length}`)
+      found.slice(0, MAX_FOUND).forEach((item) => pushOutputLine(lineOf(item)))
+      if (found.length > MAX_FOUND) pushOutputLine(`  and ${found.length - MAX_FOUND} more.`)
+    })
+    if (total === 0) pushOutputLine(`nothing found for: ${query}`)
+  }
+
   const executeCommand = async (rawInput) => {
     const trimmed = rawInput.trim()
     const tokens = trimmed.split(/\s+/)
-    const command = tokens[0] || ''
+    const command = (tokens[0] || '').toLowerCase()
     const arg = tokens.slice(1).join(' ')
 
     if (command === 'help') {
       if (!arg) {
         pushOutputLine('help sections:')
-        pushOutputLine('- general')
-        if (isEnabled('links')) pushOutputLine('- ln')
-        if (isEnabled('cart')) pushOutputLine('- ct')
-        if (isEnabled('reminders')) pushOutputLine('- rm')
-        if (isEnabled('timer')) pushOutputLine('- tm')
+        helpGroups.forEach((group) => pushOutputLine(`- ${group}`))
         pushOutputLine("type help [section] for more detail.")
         return
       }
 
       renderHelpGroup(arg)
+      return
+    }
+
+    if (command === 'find') {
+      if (arg) findEverywhere(arg)
+      else pushOutputLine('usage: find [text]')
       return
     }
 
@@ -262,7 +349,7 @@ export default function Terminal({
         pushOutputLine('links module is disabled.')
         return
       }
-      const subcommand = tokens[1] || ''
+      const subcommand = (tokens[1] || '').toLowerCase()
       const value = tokens.slice(2).join(' ')
 
       if (subcommand === 'ls') {
@@ -272,8 +359,14 @@ export default function Terminal({
         }
 
         savedLinks.forEach((item) => {
-          pushOutputLine(`- ${item.nickname || 'untitled'}: ${item.url || ''}`)
+          pushOutputLine(linkLine(linkName)(item))
         })
+        return
+      }
+
+      if (subcommand === 'open') {
+        const link = pickByName(savedLinks, { nameOf: linkName, lineOf: linkLine(linkName), typed: value, kind: 'link', usage: 'ln open [nickname]' })
+        if (link) openLink('saved_links', link, linkName(link))
         return
       }
 
@@ -297,13 +390,7 @@ export default function Terminal({
         }
 
         const chosenLink = savedLinks[Math.floor(Math.random() * savedLinks.length)]
-        if (isSafeHttpUrl(chosenLink.url)) {
-          void onLinkOpen?.({ collectionName: 'saved_links', link: chosenLink })
-          window.open(chosenLink.url, '_blank', 'noopener,noreferrer')
-          pushOutputLine(`opening ${chosenLink.nickname || chosenLink.url}.`)
-        } else {
-          pushOutputLine('refusing to open a link that is not http or https.')
-        }
+        openLink('saved_links', chosenLink, chosenLink.nickname || chosenLink.url)
         return
       }
     }
@@ -313,7 +400,7 @@ export default function Terminal({
         pushOutputLine('cart module is disabled.')
         return
       }
-      const subcommand = tokens[1] || ''
+      const subcommand = (tokens[1] || '').toLowerCase()
       const value = tokens.slice(2).join(' ')
 
       if (subcommand === 'ls') {
@@ -323,8 +410,14 @@ export default function Terminal({
         }
 
         cartItems.forEach((item) => {
-          pushOutputLine(`- ${item.title || item.nickname || 'untitled'}: ${item.url || ''}`)
+          pushOutputLine(linkLine(cartName)(item))
         })
+        return
+      }
+
+      if (subcommand === 'open') {
+        const item = pickByName(cartItems, { nameOf: cartName, lineOf: linkLine(cartName), typed: value, kind: 'cart item', usage: 'ct open [nickname]' })
+        if (item) openLink('cart_items', item, cartName(item))
         return
       }
 
@@ -352,7 +445,7 @@ export default function Terminal({
         pushOutputLine('reminders module is disabled.')
         return
       }
-      const subcommand = tokens[1] || ''
+      const subcommand = (tokens[1] || '').toLowerCase()
       const value = tokens.slice(2).join(' ')
 
       if (subcommand === 'ls') {
@@ -381,8 +474,35 @@ export default function Terminal({
       }
 
       if (subcommand === 'nuke') {
+        if (value.toLowerCase() !== 'yes') {
+          pushOutputLine(reminders.length === 0
+            ? 'no active reminders.'
+            : `this deletes all ${reminders.length} active reminders. type 'rm nuke yes' to do it.`)
+          return
+        }
         const result = await deleteAllReminders?.()
         pushOutputLine(result?.message || '\\o/ BOOM')
+        return
+      }
+    }
+
+    if (command === 'pr') {
+      if (!isEnabled('prompts')) {
+        pushOutputLine('prompts module is disabled.')
+        return
+      }
+      const subcommand = (tokens[1] || '').toLowerCase()
+      const value = tokens.slice(2).join(' ')
+
+      if (subcommand === 'ls') {
+        if (prompts.length === 0) pushOutputLine('no saved prompts.')
+        prompts.forEach((item) => pushOutputLine(promptLine(item)))
+        return
+      }
+
+      if (subcommand === 'copy') {
+        const prompt = pickByName(prompts, { nameOf: promptName, lineOf: promptLine, typed: value, kind: 'prompt', usage: 'pr copy [title]' })
+        if (prompt) await copyPrompt(prompt)
         return
       }
     }
@@ -392,7 +512,7 @@ export default function Terminal({
         pushOutputLine('timer module is disabled.')
         return
       }
-      const subcommand = tokens[1] || ''
+      const subcommand = (tokens[1] || '').toLowerCase()
       const value = tokens[2]
 
       if (subcommand === 'start') {
@@ -455,7 +575,9 @@ export default function Terminal({
 
   const handleSubmit = async (event) => {
     event.preventDefault()
-    const rawInput = input.trim().toLowerCase()
+    const typed = input.trim()
+    // A reminder keeps its capital letters. Commands and names ignore them.
+    const rawInput = /^rm\s+add\s/i.test(typed) ? typed : typed.toLowerCase()
     if (!rawInput) return
 
     if (rawInput === 'clear') {

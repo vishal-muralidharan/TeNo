@@ -408,11 +408,11 @@ describe('Terminal — rm commands', () => {
     expect(props.completeReminderByIndex).toHaveBeenCalledWith(0)
   })
 
-  it('"rm nuke" calls deleteAllReminders', async () => {
+  it('"rm nuke yes" calls deleteAllReminders', async () => {
     const user = userEvent.setup()
     const { props } = renderTerminal()
     props.deleteAllReminders.mockResolvedValue({ message: '\\o/ BOOM' })
-    await submitCommand(user, 'rm nuke')
+    await submitCommand(user, 'rm nuke yes')
     await screen.findByText(/BOOM/, { exact: false })
     expect(props.deleteAllReminders).toHaveBeenCalledTimes(1)
   })

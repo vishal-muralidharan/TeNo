@@ -18,11 +18,11 @@ import DPDPPage from './pages/DPDPPage'
 import PrivacyPage from './pages/PrivacyPage'
 import TermsPage from './pages/TermsPage'
 import TermsAndConditionsPage from './pages/TermsAndConditionsPage'
-import { getDb } from './lib/db'
-import { normalizeText, toTimestamp, sortLinks, sortCartItems, sortReminders, formatClock } from './lib/appHelpers'
+import { getDb, getPromptCurrentContent } from './lib/db'
+import { normalizeText, toTimestamp, sortLinks, sortCartItems, formatClock } from './lib/appHelpers'
 import { useTimer } from './lib/useTimer'
 import { useReminderAlerts } from './lib/useReminderAlerts'
-import { activeReminders } from './lib/reminders'
+import { activeReminders, inTabOrder } from './lib/reminders'
 import { canRestore, deleteWithUndo } from './lib/undo'
 import UndoMessage from './components/UndoMessage'
 import { MIN_LOAD_MS } from './lib/timing'
@@ -57,6 +57,7 @@ function App() {
   const [savedLinks, setSavedLinks] = useState([])
   const [cartItems, setCartItems] = useState([])
   const [reminders, setReminders] = useState([])
+  const [prompts, setPrompts] = useState([]) // `content` is the text of the current version
   const [favoritesRowCount, setFavoritesRowCount] = useState(2)
 
   const dbApi = React.useMemo(() => getDb(user?.uid, isNewSchema), [user?.uid, isNewSchema]);
@@ -125,6 +126,7 @@ function App() {
       setSavedLinks([])
       setCartItems([])
       setReminders([])
+      setPrompts([])
       return undefined
     }
 
@@ -140,13 +142,21 @@ function App() {
 
     const unsubReminders = isEnabled('reminders') ? dbApi.subscribeReminders((snapshot) => {
       const data = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
-      setReminders(sortReminders(activeReminders(data)))
+      setReminders(inTabOrder(activeReminders(data)))
+    }) : null
+
+    const unsubPrompts = isEnabled('prompts') ? dbApi.subscribePrompts((snapshot) => {
+      const data = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
+      setPrompts(data
+        .map((prompt) => ({ ...prompt, content: getPromptCurrentContent(prompt) }))
+        .sort((a, b) => normalizeText(a.title).localeCompare(normalizeText(b.title))))
     }) : null
 
     return () => {
       if (unsubLinks) unsubLinks()
       if (unsubCart) unsubCart()
       if (unsubReminders) unsubReminders()
+      if (unsubPrompts) unsubPrompts()
     }
   }, [dbApi, isEnabled])
 
@@ -322,6 +332,7 @@ function App() {
                       savedLinks={savedLinks}
                       cartItems={cartItems}
                       reminders={reminders}
+                      prompts={prompts}
                       favoritesRowCount={favoritesRowCount}
                       linksFormToken={linksFormToken}
                       cartFormToken={cartFormToken}

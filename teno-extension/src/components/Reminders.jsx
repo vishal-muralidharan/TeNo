@@ -5,7 +5,7 @@ import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, delete
 import { Edit2, ChevronUp, ChevronDown, Copy } from 'lucide-react';
 
 import { matchesReminder, statusAfter } from '../lib/search';
-import { activeReminders, completedReminders } from '../lib/reminders';
+import { activeReminders, completedReminders, reminderSections } from '../lib/reminders';
 import { offerUndo } from '../lib/undo';
 import CompletedReminders from '../../../teno-web/src/components/CompletedReminders';
 import ListSearch from '../../../teno-web/src/components/ListSearch';
@@ -177,39 +177,9 @@ export default function Reminders({ user, dbApi, isActive = true }) {
   const foundReminders = isSearching ? reminders.filter((reminder) => matchesReminder(search, reminder)) : reminders;
   const shownReminders = activeReminders(foundReminders);
 
-  const groupedReminders = shownReminders.reduce((groups, reminder) => {
-    const labelKey = reminder.label ? reminder.label.trim().toLowerCase() : '';
-    const sectionKey = labelKey || 'ungrouped';
+  const sections = reminderSections(shownReminders);
 
-    if (!groups[sectionKey]) {
-      groups[sectionKey] = {
-        key: sectionKey,
-        label: labelKey,
-        title: sectionKey === 'ungrouped' ? 'ungrouped' : labelKey,
-        items: [],
-      };
-    }
-
-    groups[sectionKey].items.push(reminder);
-    return groups;
-  }, {});
-
-  const reminderSections = Object.values(groupedReminders)
-    .map((section) => ({
-      ...section,
-      items: [...section.items].sort((a, b) => {
-        const timeA = a.createdAt?.toMillis?.() ?? (a.createdAt?.seconds ? a.createdAt.seconds * 1000 : 0);
-        const timeB = b.createdAt?.toMillis?.() ?? (b.createdAt?.seconds ? b.createdAt.seconds * 1000 : 0);
-        return timeA - timeB;
-      }),
-    }))
-    .sort((a, b) => {
-      if (a.key === 'ungrouped') return 1;
-      if (b.key === 'ungrouped') return -1;
-      return a.label.localeCompare(b.label);
-    });
-
-  const flattenedReminders = reminderSections.flatMap((section) =>
+  const flattenedReminders = sections.flatMap((section) =>
     section.items.map((reminder) => ({ reminder, sectionKey: section.key }))
   );
 
@@ -269,7 +239,7 @@ export default function Reminders({ user, dbApi, isActive = true }) {
       {reminders.length === 0 && <ListStatus kind={loadStatus === 'ready' ? 'empty' : loadStatus} onAction={() => textInputRef.current?.focus()} />}
       {reminders.length > 0 && shownReminders.length === 0 && <ListStatus kind={isSearching ? 'noMatches' : 'allDone'} />}
 
-      {reminderSections.map((section) => (
+      {sections.map((section) => (
         <section key={section.key} className="section-block">
           <h3 className="section-title">{section.title}</h3>
           <div className="list-container">

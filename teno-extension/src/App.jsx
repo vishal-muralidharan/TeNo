@@ -3,11 +3,11 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
 import { doc, onSnapshot, setDoc, updateDoc, increment, serverTimestamp } from 'firebase/firestore'
 import { auth, db } from './firebase'
-import { getDb } from './lib/db'
-import { normalizeText, toTimestamp, sortLinks, sortCartItems, sortReminders, formatClock } from './lib/appHelpers'
+import { getDb, getPromptCurrentContent } from './lib/db'
+import { normalizeText, toTimestamp, sortLinks, sortCartItems, formatClock } from './lib/appHelpers'
 import { useTimer } from './lib/useTimer'
 import { useReminderAlerts } from './lib/useReminderAlerts'
-import { activeReminders } from './lib/reminders'
+import { activeReminders, inTabOrder } from './lib/reminders'
 import { canRestore, deleteWithUndo } from './lib/undo'
 import UndoMessage from '../../teno-web/src/components/UndoMessage'
 import LoginPage from './pages/LoginPage'
@@ -38,6 +38,7 @@ function App() {
   const [savedLinks, setSavedLinks] = useState([])
   const [cartItems, setCartItems] = useState([])
   const [reminders, setReminders] = useState([])
+  const [prompts, setPrompts] = useState([]) // `content` is the text of the current version
   const [favoritesRowCount, setFavoritesRowCount] = useState(2)
   const [flags, setFlags] = useState({})
 
@@ -89,6 +90,7 @@ function App() {
       setSavedLinks([])
       setCartItems([])
       setReminders([])
+      setPrompts([])
       return undefined
     }
 
@@ -104,13 +106,21 @@ function App() {
 
     const unsubReminders = dbApi.subscribeReminders((snapshot) => {
       const data = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
-      setReminders(sortReminders(activeReminders(data)))
+      setReminders(inTabOrder(activeReminders(data)))
+    })
+
+    const unsubPrompts = dbApi.subscribePrompts((snapshot) => {
+      const data = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
+      setPrompts(data
+        .map((prompt) => ({ ...prompt, content: getPromptCurrentContent(prompt) }))
+        .sort((a, b) => normalizeText(a.title).localeCompare(normalizeText(b.title))))
     })
 
     return () => {
       unsubLinks()
       unsubCart()
       unsubReminders()
+      unsubPrompts()
     }
   }, [dbApi])
 
@@ -273,6 +283,7 @@ function App() {
                   savedLinks={savedLinks}
                   cartItems={cartItems}
                   reminders={reminders}
+                  prompts={prompts}
                   favoritesRowCount={favoritesRowCount}
                   linksFormToken={linksFormToken}
                   cartFormToken={cartFormToken}
