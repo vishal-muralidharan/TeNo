@@ -21,7 +21,7 @@ Both apps share one Firebase project (Auth + Firestore). Web hosts on Vercel.
 - `teno-extension/src/` popup app. `src/lib` is a symlink to `teno-web/src/lib`; `Timer`, `Terminal` and `ErrorBoundary` are imported from `teno-web/src/components`.
 - `firestore.rules`, `firestore.indexes.json`, `firebase.json` Firestore config at the root
 - `migrations/` one-off data scripts and rollout docs
-- `docs/features/` feature docs (some are stale, see Fragile areas)
+- `docs/features/` feature docs; `docs/feature-plan.md` the feature plan and its status
 - `.agents/` pipeline: project profile, skills, rules, handoff kit. `.claude/skills` links to `.agents/skills`.
 
 ## Commands

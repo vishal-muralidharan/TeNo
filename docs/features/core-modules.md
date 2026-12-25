@@ -1,6 +1,6 @@
 # Core Modules
 
-TeNo is divided into five primary functional modules, each represented by a dedicated tab in the application.
+TeNo has five tabs: Links, Cart, Reminders, Prompts and Timer.
 
 ## Undo a delete
 
@@ -43,8 +43,7 @@ The Cart module is optimized for tracking items to purchase, read, or review lat
 A minimalist, high-efficiency task manager.
 - **Data Structure**: Stores task text, an optional label, an optional due date (`dueAt`) and, once completed, the time (`completedAt`).
 - **Key Features**:
-  - Lightning-fast inline editing.
-  - Seamless drag-and-drop or status toggling.
+  - A dialog edits the text, label and due date. Arrows move a reminder within its label.
   - An optional due date, typed or set with a quick pick, in the time zone of the device. An empty time means 09:00. Overdue and due-today reminders say so in words.
   - A sound, a message and an optional browser notification when a reminder is due. Each due time alerts once per device, and reminders that are due together give one message. Alerts only work while TeNo is open.
   - One click completes a reminder (`completedAt`) and moves it to a collapsed list, where it can be restored or deleted for good. Active lists, counts, alerts and terminal commands leave completed reminders out through `lib/reminders.js`.
