@@ -15,6 +15,13 @@ TeNo is divided into five primary functional modules, each represented by a dedi
 - An empty list says why: loading, could not load, nothing saved yet, or no matches.
 - **UI Components**: `<ListSearch />` and `<ListStatus />`, used by both apps. The matching is in `lib/search.js`.
 
+## Terminal
+`teno-web/src/components/Terminal.jsx` runs in both apps. `help` lists the commands of the tabs that are on.
+- `ln open`, `ct open` and `pr copy` take a full name or the start of one. When several items match, it lists them and does nothing else (`lib/matchByName.js`).
+- Only http and https links open, and each open is counted. `pr copy` copies the current version and names the variables left in it.
+- `find` searches every tab that is on and shows up to 10 results for each.
+- `rm ls` numbers reminders in the order of the tab, starting at 0 (`inTabOrder()` in `lib/reminders.js`). `rm nuke` deletes only as `rm nuke yes`.
+
 ## 1. Links (Bookmarks)
 The Links module acts as a high-speed bookmark manager.
 - **Data Structure**: Stores a URL, optional alternative URL (`altUrl`), Domain, Nickname, and Label. 

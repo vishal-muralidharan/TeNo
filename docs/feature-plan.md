@@ -15,7 +15,7 @@ An item is ticked only when a test or an observed result proves it. The proof is
 | 6 | F9 | Edit your name | Should | S | none | Done |
 | 7 | F5 | Prompt variables | Should | M | none | Done |
 | 8 | F6 | Import and duplicate check | Should | L | none | Done |
-| 9 | F8 | Terminal: open, find and prompts | Could | M | F1 | Not started |
+| 9 | F8 | Terminal: open, find and prompts | Could | M | F1 | Done |
 
 ## Rules for every feature
 
@@ -129,14 +129,14 @@ Out of scope: a trash folder, undoing edits.
 
 New commands `ln open`, `ct open`, `pr ls`, `pr copy` and `find`, plus fixes to the reminder commands.
 
-- [ ] Open and copy accept a full name or an unambiguous start of one.
-- [ ] Several matches are listed instead of guessing. No match gives a clear message.
-- [ ] Only http and https links open, and each open is counted.
-- [ ] `pr copy` copies the current version and names any variables left in it.
-- [ ] `rm add` keeps your capital letters.
-- [ ] `rm nuke` needs `rm nuke yes`.
-- [ ] `rm ls` numbering matches the order in the tab.
-- [ ] `help` lists the new commands and hides those for disabled tabs.
+- [x] Open and copy accept a full name or an unambiguous start of one.
+- [x] Several matches are listed instead of guessing. No match gives a clear message.
+- [x] Only http and https links open, and each open is counted.
+- [x] `pr copy` copies the current version and names any variables left in it.
+- [x] `rm add` keeps your capital letters.
+- [x] `rm nuke` needs `rm nuke yes`.
+- [x] `rm ls` numbering matches the order in the tab.
+- [x] `help` lists the new commands and hides those for disabled tabs.
 
 Out of scope: aliases, scripts, autocomplete.
 
