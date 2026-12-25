@@ -6,6 +6,7 @@ import { Edit2, ChevronUp, ChevronDown, Copy } from 'lucide-react';
 
 import { matchesReminder, statusAfter } from '../lib/search';
 import { activeReminders, completedReminders } from '../lib/reminders';
+import { offerUndo } from '../lib/undo';
 import CompletedReminders from '../../../teno-web/src/components/CompletedReminders';
 import ListSearch from '../../../teno-web/src/components/ListSearch';
 import ListStatus from '../../../teno-web/src/components/ListStatus';
@@ -110,6 +111,15 @@ export default function Reminders({ user, dbApi, isActive = true }) {
       console.error('Failed to change reminder:', err);
       setActionError('could not save, try again.');
     }
+  };
+
+  const deleteForGood = async (ids) => {
+    const items = reminders.filter((reminder) => ids.includes(reminder.id));
+    await dbApi.deleteAllReminders(ids);
+    offerUndo({
+      ...(items.length === 1 ? { name: items[0].text } : { count: items.length }),
+      restore: () => dbApi.restoreReminders(items),
+    });
   };
 
   const requestEdit = (r) => {
@@ -328,7 +338,7 @@ export default function Reminders({ user, dbApi, isActive = true }) {
         <CompletedReminders
           reminders={completedReminders(foundReminders)}
           onRestore={(id) => attempt(() => dbApi.restoreReminder(id))}
-          onDelete={(ids) => attempt(() => dbApi.deleteAllReminders(ids))}
+          onDelete={(ids) => attempt(() => deleteForGood(ids))}
           now={now}
         />
       )}

@@ -533,6 +533,16 @@ button.danger:hover {
   text-transform: lowercase;
 }
 
+/* Undo message after a delete. It sits above the terminal bar. */
+.undo-region {
+  position: fixed;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 56px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(480px, calc(100vw - 24px));
+  z-index: 99999;
+}
+
 /* Completed reminders */
 .completed-section {
   margin-top: 24px;
