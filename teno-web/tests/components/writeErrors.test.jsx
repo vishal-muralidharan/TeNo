@@ -93,6 +93,25 @@ describe('a failed write shows an error', () => {
     expect(input).toHaveValue('garden')
   })
 
+  it('a failed favourite or reorder of links shows an error', async () => {
+    renderLinks(linkApi(LINKS, { updateEntry: denied() }))
+    fireEvent.click(document.querySelector('.lucide-star').closest('button'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not save, try again.')
+    fireEvent.click(document.querySelector('.item-actions .lucide-chevron-down').closest('button'))
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('could not reorder, try again.'))
+  })
+
+  it('a failed reorder of reminders shows an error', async () => {
+    const reminders = ['Call', 'Pay'].map((text, i) => ({ id: `r${i}`, text, label: '', createdAt: { toMillis: () => 1000 - i } }))
+    render(<Reminders user={user} dbApi={{
+      subscribeReminders: (cb) => { cb(snapshot(reminders)); return vi.fn() },
+      subscribeLabelsForSection: (_type, cb) => { cb(snapshot([])); return vi.fn() },
+      updateReminder: denied(),
+    }} />)
+    fireEvent.click(document.querySelector('.item-actions .lucide-chevron-down').closest('button'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not save, try again.')
+  })
+
   it('number keys with Cmd, Ctrl or Alt open nothing', () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null)
     render(<LinkStorer collectionName="saved_links" title="Saved Links" user={user} dbApi={linkApi(LINKS)} isActive />)
