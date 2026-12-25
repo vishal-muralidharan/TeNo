@@ -20,5 +20,5 @@ export default function NotificationControl({ styleMode = 'minimal' }) {
   }
 
   const note = { granted: ui.alerts.allowed, denied: ui.alerts.blocked }[status] || ui.alerts.unsupported
-  return <p className="notification-note">{note}</p>
+  return <div className="notification-note">{note}</div>
 }

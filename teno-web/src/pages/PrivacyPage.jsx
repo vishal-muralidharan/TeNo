@@ -16,7 +16,7 @@ export default function PrivacyPage({ currentUser, onSignOut }) {
 
         <section style={{ marginBottom: '24px', lineHeight: '1.6' }}>
           <h3>1. Information We Collect</h3>
-          <p>We collect your account data (such as name and email) and the user content you provide (such as saved URLs, labels, reminders, prompts, and cart items), along with click counts and last-opened times for your saved links and cart items, and your theme preferences. Members of a shared label see your name and email.</p>
+          <p>We collect your account data (such as name and email) and the user content you provide (such as saved URLs, labels, reminders and their due dates, prompts, and cart items), along with click counts and last-opened times for your saved links and cart items, and your theme preferences. Members of a shared label see your name and email.</p>
         </section>
 
         <section style={{ marginBottom: '24px', lineHeight: '1.6' }}>
@@ -41,7 +41,7 @@ export default function PrivacyPage({ currentUser, onSignOut }) {
 
         <section style={{ marginBottom: '24px', lineHeight: '1.6' }}>
           <h3>6. Cookies and Analytics</h3>
-          <p>No cookies are set by TeNo. The browser stores a copy of your profile and theme, and your timer, in localStorage. Firebase Authentication keeps its own session in the browser. Fonts are loaded from Google Fonts. Site icons are requested from icon.horse using the domain of each saved link and cart item, including alternate URLs.</p>
+          <p>No cookies are set by TeNo. The browser stores a copy of your profile and theme, your timer, and which reminders have already alerted, in localStorage. Firebase Authentication keeps its own session in the browser. Fonts are loaded from Google Fonts. Site icons are requested from icon.horse using the domain of each saved link and cart item, including alternate URLs.</p>
         </section>
 
         <section style={{ marginBottom: '24px', lineHeight: '1.6' }}>

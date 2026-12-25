@@ -152,6 +152,27 @@ export const getUiConfig = (styleMode) => {
       addFirst:  t('list_add_first',  styleMode),
     },
 
+    // ── Due dates ────────────────────────────────────────────────────────────
+    due: {
+      add:       t('due_add',            styleMode),
+      close:     t('due_close',          styleMode),
+      today:     t('due_today',          styleMode),
+      tomorrow:  t('due_tomorrow',       styleMode),
+      nextWeek:  t('due_next_week',      styleMode),
+      remove:    t('due_remove',         styleMode),
+      invalid:   t('due_invalid',        styleMode),
+      note:      t('due_note',           styleMode),
+      status: {
+        overdue: t('due_status_overdue', styleMode),
+        today:   t('due_status_today',   styleMode),
+        later:   t('due_status_later',   styleMode),
+      },
+      alert: {
+        one:     t('due_alert_one',      styleMode),
+        many:    t('due_alert_many',     styleMode),
+      },
+    },
+
     // ── Placeholders ──────────────────────────────────────────────────────────
     placeholders: {
       search: t('placeholder_search', styleMode),
