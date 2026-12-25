@@ -17,6 +17,7 @@ export default function DashboardPage({
   savedLinks,
   cartItems,
   reminders,
+  prompts,
   favoritesRowCount,
   linksFormToken,
   cartFormToken,
@@ -173,6 +174,7 @@ export default function DashboardPage({
             savedLinks={savedLinks}
             cartItems={cartItems}
             reminders={reminders}
+            prompts={prompts}
             requestOpenLinksForm={requestOpenLinksForm}
             requestOpenCartForm={requestOpenCartForm}
             deleteLinkByNickname={deleteLinkByNickname}
