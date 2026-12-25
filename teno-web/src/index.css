@@ -721,6 +721,41 @@ button.danger:hover {
   text-transform: lowercase;
 }
 
+/* Your name, in Settings */
+.name-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 0;
+}
+
+.name-form input[type="text"] {
+  flex: 1 1 100%;
+  min-width: 0;
+  font-size: 16px;
+}
+
+.name-form button {
+  width: auto;
+  min-height: 44px;
+}
+
+.name-error,
+.name-status {
+  flex: 1 1 100%;
+  font-size: 0.85rem;
+}
+
+.name-error {
+  color: var(--color-danger);
+}
+
+/* A name keeps the capitals it was typed with */
+[data-style="modern"] .settings-kv strong.settings-name,
+[data-style="modern"] .settings-kv strong.settings-name::first-letter {
+  text-transform: none;
+}
+
 /* Undo message after a delete. It sits above the terminal bar. */
 .undo-region {
   position: fixed;

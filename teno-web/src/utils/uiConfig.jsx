@@ -153,6 +153,17 @@ export const getUiConfig = (styleMode) => {
       addFirst:  t('list_add_first',  styleMode),
     },
 
+    // ── Your name ────────────────────────────────────────────────────────────
+    name: {
+      edit:    t('name_edit',    styleMode),
+      save:    t('name_save',    styleMode),
+      saving:  t('name_saving',  styleMode),
+      cancel:  t('name_cancel',  styleMode),
+      saved:   t('name_saved',   styleMode),
+      invalid: t('name_invalid', styleMode),
+      failed:  t('name_failed',  styleMode),
+    },
+
     // ── Undo delete ──────────────────────────────────────────────────────────
     undo: {
       button:       t('undo_button',        styleMode),
