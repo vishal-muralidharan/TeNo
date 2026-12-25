@@ -7,7 +7,8 @@ import { toMs } from '../lib/linkOrder'
 /**
  * The collapsed list of completed reminders. Shared with the extension.
  * `onDelete` gets the ids to delete for good, after the user confirms.
- * A reminder with `readOnly` is in a label the user can only view.
+ * A reminder with `readOnly` is in a label the user can only view. One with `isOthers` belongs to
+ * another member of a shared label: deleting all leaves it, because it cannot be undone.
  * The cart shows its bought items with it, through `words`.
  */
 export default function CompletedReminders({ reminders, onRestore, onDelete, now, styleMode = 'minimal', words }) {
@@ -15,7 +16,7 @@ export default function CompletedReminders({ reminders, onRestore, onDelete, now
   const [isOpen, setIsOpen] = useState(false)
   const [pending, setPending] = useState(null) // reminders waiting for confirmation
 
-  const writable = reminders.filter((reminder) => !reminder.readOnly)
+  const own = reminders.filter((reminder) => !reminder.readOnly && !reminder.isOthers)
 
   const confirmDelete = () => {
     onDelete(pending.map((reminder) => reminder.id))
@@ -50,7 +51,7 @@ export default function CompletedReminders({ reminders, onRestore, onDelete, now
               </li>
             ))}
           </ul>
-          {writable.length > 0 && <button type="button" className="completed-toggle" onClick={() => setPending(writable)}>{ui.clear}</button>}
+          {own.length > 0 && <button type="button" className="completed-toggle" onClick={() => setPending(own)}>{ui.clear}</button>}
         </>
       )}
 

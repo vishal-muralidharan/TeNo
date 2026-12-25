@@ -185,6 +185,30 @@ describe('sharing reminders', () => {
     await waitFor(() => expect(dbApi.updateReminder).toHaveBeenCalledWith('b', expect.objectContaining({ text: 'b' })))
   })
 
+  it('deletes only own items in bulk, because the ones of others cannot come back', async () => {
+    const done = { completedAt: time, boughtAt: time }
+    const items = [link('theirs', { ...IN, ownerId: 'bob', ...done }), link('ours', { ...IN, ownerId: 'ann', ...done }), link('mine', { label: '', ...done })]
+    const dbApi = showLinks(items, [as('editor')], 'cart_items')
+    fireEvent.click(screen.getByRole('button', { name: '[ + bought: 3 ]' }))
+    expect(document.querySelectorAll('.completed-actions')).toHaveLength(3)
+    fireEvent.click([...document.querySelectorAll('.completed-section > .completed-toggle')].at(-1))
+    fireEvent.click(screen.getByRole('button', { name: 'delete for good' }))
+    await waitFor(() => expect(dbApi.deleteEntry.mock.calls.map(([, id]) => id).sort()).toEqual(['mine', 'ours']))
+    cleanup()
+
+    const api = show(Reminders, items, [as('editor')])
+    api.deleteAllReminders = vi.fn(async () => {})
+    fireEvent.click(screen.getByRole('button', { name: '[ + completed: 3 ]' }))
+    fireEvent.click(screen.getByRole('button', { name: '[ delete all completed ]' }))
+    fireEvent.click(screen.getByRole('button', { name: 'delete for good' }))
+    await waitFor(() => expect(api.deleteAllReminders).toHaveBeenCalledWith(['ours', 'mine']))
+    cleanup()
+
+    show(Reminders, items.slice(0, 1), [as('editor')])
+    fireEvent.click(screen.getByRole('button', { name: '[ + completed: 1 ]' }))
+    expect(screen.queryByRole('button', { name: '[ delete all completed ]' })).toBeNull()
+  })
+
   it('a viewer cannot complete, edit, restore or delete', async () => {
     const dbApi = show(Reminders, [link('a', { ...IN, ownerId: 'bob' }), link('b', { ...IN, ownerId: 'bob', ...DONE }), link('mine', { label: '', ...DONE })], [as('viewer')])
     expect(document.querySelector('.reminder-item [type="checkbox"]').disabled).toBe(true)

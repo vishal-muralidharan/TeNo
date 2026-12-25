@@ -982,7 +982,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       {isCart && links.length > 0 && (
         <CompletedReminders
           words={words}
-          reminders={bought.map((item) => ({ id: item.id, text: item.price ? `${item.nickname} (${item.price})` : item.nickname, label: item.label, completedAt: item.boughtAt, readOnly: !sharing.canWrite(item) }))}
+          reminders={bought.map((item) => ({ id: item.id, text: item.price ? `${item.nickname} (${item.price})` : item.nickname, label: item.label, completedAt: item.boughtAt, readOnly: !sharing.canWrite(item), isOthers: !canRestore(item, user?.uid) }))}
           onRestore={(id) => markBought(id, null)}
           onDelete={deleteBought}
           now={Date.now()}

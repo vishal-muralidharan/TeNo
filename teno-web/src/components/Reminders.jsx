@@ -371,7 +371,7 @@ export default function Reminders({ user, dbApi, isActive = true }) {
 
       {reminders.length > 0 && (
         <CompletedReminders
-          reminders={completedReminders(foundReminders).map((reminder) => ({ ...reminder, readOnly: !sharing.canWrite(reminder) }))}
+          reminders={completedReminders(foundReminders).map((reminder) => ({ ...reminder, readOnly: !sharing.canWrite(reminder), isOthers: !canRestore(reminder, user?.uid) }))}
           onRestore={(id) => attempt(() => dbApi.restoreReminder(id))}
           onDelete={(ids) => attempt(() => deleteForGood(ids))}
           now={now}
