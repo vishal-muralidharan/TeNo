@@ -8,10 +8,11 @@ import { getSortKey } from '../lib/linkOrder';
 import { canRestore, deleteWithUndo } from '../lib/undo';
 import { findDuplicate } from '../lib/urlKey';
 import { matchesLink, statusAfter } from '../lib/search';
+import { canReadTab, currentTabFields, pageFields } from '../browserTab';
 import ListSearch from '../../../teno-web/src/components/ListSearch';
 import ListStatus from '../../../teno-web/src/components/ListStatus';
 
-export default function LinkStorer({ collectionName = 'saved_links', title = 'Saved Links', isActive = true, user, dbApi, openFormSignal, terminalVisible = false, terminalHeight = 0, favoritesRowCount = 2, onLinkOpen }) {
+export default function LinkStorer({ collectionName = 'saved_links', title = 'Saved Links', isActive = true, user, dbApi, openFormSignal, terminalVisible = false, terminalHeight = 0, favoritesRowCount = 2, onLinkOpen, onPendingAdd }) {
   const [url, setUrl] = useState('');
   const [altUrl, setAltUrl] = useState('');
   const [nickname, setNickname] = useState('');
@@ -74,6 +75,29 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     }
   };
 
+  // `fields` is null for a page without a web address
+  const fillFromPage = (fields) => {
+    setFormError(fields ? '' : 'this page has no web address to save.');
+    if (fields) {
+      setUrl(fields.url);
+      setNickname(fields.nickname);
+    }
+    setIsFormOpen(true);
+    setScrollTrigger((value) => value + 1);
+  };
+
+  const saveCurrentTab = async () => {
+    try {
+      fillFromPage(await currentTabFields());
+    } catch (err) {
+      console.error('Failed to read the current tab:', err);
+      fillFromPage(null);
+    }
+  };
+
+  const pendingAddRef = useRef(onPendingAdd);
+  useEffect(() => { pendingAddRef.current = onPendingAdd; }, [onPendingAdd]);
+
   useEffect(() => {
     if (!user || !dbApi) return;
     setLoadStatus('loading');
@@ -109,29 +133,21 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     
     let storageListener = null;
 
-    // Check initial pending website from background script
-    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-      chrome.storage.local.get(['pendingWebsiteAdd'], (result) => {
-        if (result.pendingWebsiteAdd) {
-          const { url, title } = result.pendingWebsiteAdd;
-          setUrl(url || '');
-          setNickname(title || '');
-          setIsFormOpen(true);
-          chrome.storage.local.remove('pendingWebsiteAdd');
-        }
-      });
-
-      // Listen for commands triggering when panel is already open
-      storageListener = (changes, areaName) => {
-        if (areaName === 'local' && changes.pendingWebsiteAdd && changes.pendingWebsiteAdd.newValue) {
-          const { url, title } = changes.pendingWebsiteAdd.newValue;
-          setUrl(url || '');
-          setNickname(title || '');
-          setIsFormOpen(true);
-          chrome.storage.local.remove('pendingWebsiteAdd');
-        }
+    // The background script leaves the page to save here. Links and Cart are both on screen, so only Links takes it.
+    if (collectionName === 'saved_links' && typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+      const takePending = (page) => {
+        if (!page) return;
+        chrome.storage.local.remove('pendingWebsiteAdd');
+        chrome.action?.setBadgeText({ text: '' });
+        fillFromPage(pageFields(page));
+        pendingAddRef.current?.();
       };
-      
+      chrome.storage.local.get(['pendingWebsiteAdd'], (result) => takePending(result.pendingWebsiteAdd));
+
+      // The shortcut also works while the popup is open
+      storageListener = (changes, areaName) => {
+        if (areaName === 'local') takePending(changes.pendingWebsiteAdd?.newValue);
+      };
       chrome.storage.onChanged.addListener(storageListener);
     }
 
@@ -709,6 +725,11 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       >
         &gt; [ {isFormOpen ? '- close' : '+ add_new'} ]
       </button>
+      {canReadTab() && (
+        <button type="button" className="toggle-form-btn" onClick={(e) => { e.stopPropagation(); saveCurrentTab(); }}>
+          &gt; [ + save_tab ]
+        </button>
+      )}
 
       <div className={`collapsible-form ${isFormOpen ? 'open' : ''}`} ref={formRef}>
         <form className="input-group" onSubmit={handleSubmit}>

@@ -39,6 +39,18 @@ body {
   border: none; 
 }
 
+/* The size the popup asks for. Chrome may give it less height, and then only the app inside it scrolls. */
+.in-popup {
+  width: 400px;
+  height: 600px;
+  overflow: hidden;
+}
+
+.in-popup #root {
+  position: fixed;
+  inset: 0;
+}
+
 /* App Layout */
 .app-layout {
   display: flex;
