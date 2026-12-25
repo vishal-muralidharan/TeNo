@@ -148,8 +148,24 @@ export const getUiConfig = (styleMode) => {
       loading:   t('list_loading',    styleMode),
       error:     t('list_error',      styleMode),
       empty:     t('list_empty',      styleMode),
+      allDone:   t('list_all_done',   styleMode),
       noMatches: t('list_no_matches', styleMode),
       addFirst:  t('list_add_first',  styleMode),
+    },
+
+    // ── Completed reminders ──────────────────────────────────────────────────
+    completed: {
+      show:       t('completed_show',        styleMode),
+      hide:       t('completed_hide',        styleMode),
+      empty:      t('completed_empty',       styleMode),
+      when:       t('completed_when',        styleMode),
+      restore:    t('completed_restore',     styleMode),
+      remove:     t('completed_remove',      styleMode),
+      clear:      t('completed_clear',       styleMode),
+      confirmOne: t('completed_confirm_one', styleMode),
+      confirmAll: t('completed_confirm_all', styleMode),
+      confirm:    t('completed_confirm',     styleMode),
+      cancel:     t('completed_cancel',      styleMode),
     },
 
     // ── Due dates ────────────────────────────────────────────────────────────

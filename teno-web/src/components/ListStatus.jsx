@@ -1,10 +1,10 @@
-import { Inbox, SearchX, CircleAlert } from 'lucide-react'
+import { CircleAlert, CircleCheck, Inbox, SearchX } from 'lucide-react'
 import { getUiConfig } from '../utils/uiConfig'
 
-const ICONS = { empty: Inbox, noMatches: SearchX, error: CircleAlert }
+const ICONS = { empty: Inbox, allDone: CircleCheck, noMatches: SearchX, error: CircleAlert }
 
 /**
- * Says why a list shows nothing. kind: 'loading', 'error', 'empty' or 'noMatches'.
+ * Says why a list shows nothing. kind: 'loading', 'error', 'empty', 'allDone' or 'noMatches'.
  * `onAction` is the way out of an empty list. Shared with the extension.
  */
 export default function ListStatus({ kind, onAction, styleMode = 'minimal' }) {

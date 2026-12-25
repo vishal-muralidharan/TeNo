@@ -51,6 +51,14 @@ describe('exportUserData', () => {
     expect(out.labels.map((l) => l.exportRole)).toEqual(['owner', 'member'])
   })
 
+  it('export contains completed reminders with their due date and completion time', async () => {
+    const done = { text: 'Call', label: 'home', dueAt: '2026-02-01', completedAt: '2026-03-01' }
+    state.data['users/alice/reminders'] = [['r1', done], ['r2', { text: 'Open' }]]
+    const out = await exportUserData()
+    expect(JSON.stringify(out)).toContain(JSON.stringify({ id: 'r1', ...done }))
+    expect(JSON.stringify(out)).toContain('"Open"')
+  })
+
   it('one failing source adds an errors entry and the rest is returned', async () => {
     state.fail.add('users/alice/settings')
     const out = await exportUserData()

@@ -25,7 +25,7 @@ export default function DashboardPage({
   deleteLinkByNickname,
   deleteCartItemByNickname,
   addReminder,
-  deleteReminderByIndex,
+  completeReminderByIndex,
   deleteAllReminders,
   recordLinkOpen,
   dbApi,
@@ -178,7 +178,7 @@ export default function DashboardPage({
             deleteLinkByNickname={deleteLinkByNickname}
             deleteCartItemByNickname={deleteCartItemByNickname}
             addReminder={addReminder}
-            deleteReminderByIndex={deleteReminderByIndex}
+            completeReminderByIndex={completeReminderByIndex}
             deleteAllReminders={deleteAllReminders}
             onLinkOpen={recordLinkOpen}
             timerApi={timerApi}

@@ -245,6 +245,15 @@ export class TeNoDatabase {
     return updateDoc(doc(db, 'users', this.uid, 'reminders', id), data);
   }
 
+  /** Keeps the reminder and records when it was done. A client time, so lists never see it without one. */
+  async completeReminder(id) {
+    return this.updateReminder(id, { completedAt: createTimestamp() });
+  }
+
+  async restoreReminder(id) {
+    return this.updateReminder(id, { completedAt: null });
+  }
+
   async updateSharedReminder(id, data) {
     return updateDoc(doc(db, 'reminders', id), data);
   }

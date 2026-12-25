@@ -10,7 +10,7 @@ An item is ticked only when a test or an observed result proves it. The proof is
 | 1 | F2 | Timer that alerts and survives a reload | Must | M | none | Done |
 | 2 | F1 | Search on every list | Must | M | none | Done |
 | 3 | F3 | Reminder due dates and alerts | Must | L | F2 | Done |
-| 4 | F4 | Completed reminders | Should | M | none | Not started |
+| 4 | F4 | Completed reminders | Should | M | none | Done |
 | 5 | F7 | Undo delete | Should | M | none | Not started |
 | 6 | F9 | Edit your name | Should | S | none | Not started |
 | 7 | F5 | Prompt variables | Should | M | none | Not started |
@@ -72,13 +72,13 @@ Out of scope: push, email, repeating reminders, a calendar grid.
 Completing a reminder moves it to a collapsed "completed" list, where it can be restored or deleted. Adds an optional `completedAt` field.
 Rollback note: code from before this feature shows completed items as active.
 
-- [ ] Completing takes one click and records the time.
-- [ ] Restoring returns the item with its label and due date.
-- [ ] Deleting one item, or clearing the list, asks first.
-- [ ] Completed items do not appear in active lists, counts, alerts or `rm ls`, in either app.
-- [ ] Terminal `rm done` completes instead of deleting.
-- [ ] The empty list has its own message, and a failure shows an error.
-- [ ] The data export includes completed items.
+- [x] Completing takes one click and records the time.
+- [x] Restoring returns the item with its label and due date.
+- [x] Deleting one item, or clearing the list, asks first.
+- [x] Completed items do not appear in active lists, counts, alerts or `rm ls`, in either app.
+- [x] Terminal `rm done` completes instead of deleting.
+- [x] The empty list has its own message, and a failure shows an error.
+- [x] The data export includes completed items.
 
 Out of scope: automatic clean-up, statistics.
 
