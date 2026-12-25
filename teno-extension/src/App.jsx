@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
 import { doc, onSnapshot, setDoc, updateDoc, increment, serverTimestamp } from 'firebase/firestore'
 import { auth, db } from './firebase'
@@ -13,6 +13,7 @@ import UndoMessage from '../../teno-web/src/components/UndoMessage'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import SettingsPage from './pages/SettingsPage'
+import { isPopup } from './browserTab'
 import { setupTypingCaret } from '../sm/typingCaret'
 import AlertBanner from '../../teno-web/src/components/AlertBanner'
 import { getUiConfig } from '../../teno-web/src/utils/uiConfig'
@@ -24,6 +25,9 @@ const TAB_INDEX = {
   prompts: 3,
   timer: 4,
 }
+
+// Inside Chrome only index.html exists, so a path such as /app would break on reload
+const Router = isPopup() ? HashRouter : BrowserRouter
 
 // The extension has the minimalist style only
 const ui = getUiConfig('minimal')
@@ -265,7 +269,7 @@ function App() {
     <>
       <AlertBanner alerts={alerts} />
       <UndoMessage uid={user?.uid} />
-      <BrowserRouter>
+      <Router>
         <Routes>
           <Route path="/" element={<Navigate to={user ? '/app' : '/login'} replace />} />
           <Route path="/login" element={<LoginPage user={user} loadingAuth={loadingAuth} />} />
@@ -324,7 +328,7 @@ function App() {
           />
           <Route path="*" element={<Navigate to={user ? '/app' : '/login'} replace />} />
         </Routes>
-      </BrowserRouter>
+      </Router>
     </>
   )
 }

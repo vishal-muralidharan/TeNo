@@ -18,6 +18,7 @@ Both apps share one Firebase project (Auth + Firestore). Web hosts on Vercel.
 - `teno-web/api/` Vercel functions: `joinLabel.js`, `removeMember.js`, `delete-account.js`, `health.js`; helpers in `_lib/`
 - `teno-web/tests/` Vitest suites (`api`, `components`, `config`, `context`, `lib`, `pages`, `scripts`, `utils`), rules tests in `firebase/`, and `setup.js`
 - `teno-web/sm/`, `teno-extension/sm/` typing-caret module
+- `teno-extension/public/` the manifest, background script and icons
 - `teno-extension/src/` popup app. `src/lib` is a symlink to `teno-web/src/lib`; `Timer`, `Terminal` and `ErrorBoundary` are imported from `teno-web/src/components`.
 - `firestore.rules`, `firestore.indexes.json`, `firebase.json` Firestore config at the root
 - `migrations/` one-off data scripts and rollout docs
