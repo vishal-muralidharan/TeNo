@@ -11,6 +11,7 @@ const link = { domain: 'a.com', label: '', description: '', nickname: 'A', url: 
 const snapshot = (items) => ({ docs: items.map((item, i) => ({ id: `id${i}`, data: () => item })) })
 
 const linkApi = (items = []) => ({
+  subscribeLabelsForSection: () => vi.fn(),
   subscribeLabelOrder: vi.fn((_, cb) => {
     cb({ exists: () => false })
     return vi.fn()
@@ -62,6 +63,7 @@ describe('extension save errors', () => {
   it('says so when a reminder cannot be moved', async () => {
     const items = ['Call', 'Pay'].map((text, i) => ({ text, label: '', createdAt: { toMillis: () => 1000 - i } }))
     render(<Reminders user={user} dbApi={{
+      subscribeLabelsForSection: () => vi.fn(),
       subscribeReminders: (cb) => { cb(snapshot(items)); return vi.fn() },
       updateReminder: vi.fn().mockRejectedValue(new Error('denied')),
     }} />)
@@ -109,6 +111,7 @@ describe('extension save errors', () => {
 
   it('keeps a new reminder in the form when it cannot be saved', async () => {
     const dbApi = {
+      subscribeLabelsForSection: () => vi.fn(),
       subscribeReminders: vi.fn((cb) => {
         cb(snapshot([]))
         return vi.fn()

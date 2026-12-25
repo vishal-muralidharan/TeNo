@@ -137,6 +137,28 @@ describe('App and completed reminders', () => {
     expect(shared.api.deleteAllReminders).toHaveBeenCalledWith(['open'])
   })
 
+  it('"rm nuke" leaves shared reminders alone', async () => {
+    const teamItem = { id: 'team', text: 'Team', createdAt: past, labelId: 'L1', ownerId: 'u2' }
+    const send = (items) => shared.api.subscribeReminders.mockImplementation((callback) => {
+      callback({ docs: items.map((item) => ({ id: item.id, data: () => item })) })
+      return vi.fn()
+    })
+    send([...ITEMS, teamItem])
+    await renderSignedIn()
+    await act(async () => { await shared.props.deleteAllReminders() })
+    expect(shared.api.deleteAllReminders).toHaveBeenCalledExactlyOnceWith(['open'])
+  })
+
+  it('counts only opens of the user\'s own links', async () => {
+    shared.api.updateEntry = vi.fn(async () => {})
+    await renderSignedIn()
+    await shared.props.recordLinkOpen({ collectionName: 'saved_links', link: { id: 'x', ownerId: 'u2', labelId: 'L1' } })
+    expect(shared.api.updateEntry).not.toHaveBeenCalled()
+    await shared.props.recordLinkOpen({ collectionName: 'saved_links', link: { id: 'y' } })
+    expect(shared.api.updateEntry).toHaveBeenCalledWith('saved_links', 'y', expect.anything())
+    delete shared.api.updateEntry
+  })
+
   it('terminal deletes offer an undo, and say when they fail', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     await renderSignedIn()

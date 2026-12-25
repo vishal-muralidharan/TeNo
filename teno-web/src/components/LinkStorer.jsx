@@ -10,12 +10,12 @@ import { getSortKey, toMs } from '../lib/linkOrder';
 import { canRestore, deleteWithUndo } from '../lib/undo';
 import { MAX_PRICE, boughtItems, cleanPrice, itemsToBuy } from '../lib/cart';
 import CompletedReminders from './CompletedReminders';
+import { useSectionLabels } from '../lib/useSectionLabels';
 import { findDuplicate } from '../lib/urlKey';
 import { matchesLink, statusAfter } from '../lib/search';
 import ListSearch from './ListSearch';
 import ListStatus from './ListStatus';
 import { doc, getDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../firebase';
 
 export default function LinkStorer({ collectionName = 'saved_links', title = 'Saved Links', isActive = true, user, dbApi, openFormSignal, terminalVisible = false, terminalHeight = 0, onLinkOpen }) {
   const { styleMode } = useTheme();
@@ -52,16 +52,18 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
   
   const [labelOrder, setLabelOrder] = useState([]);
   const [actionError, setActionError] = useState('');
+  const sharing = useSectionLabels({
+    type: isCart ? 'cart' : 'links',
+    collectionName,
+    items: links,
+    user,
+    dbApi,
+    update: (id, data) => dbApi.updateEntry(collectionName, id, data),
+  });
   const lastOpenSignal = useRef(openFormSignal);
   const nicknameInputRef = useRef(null);
   const formRef = useRef(null);
   const toggleBtnRef = useRef(null);
-
-  // Shared labels state — maps label name (lowercase) to label doc
-  const [sectionLabels, setSectionLabels] = useState({});
-  // Which label doc is currently open in ShareModal
-  const [shareModalTarget, setShareModalTarget] = useState(null);
-  const [creatingLabelFor, setCreatingLabelFor] = useState(null); // label name being provisioned
 
   // Drag & drop state (modern mode only)
   const [dragOverId, setDragOverId] = useState(null);   // id of item being hovered — drives visual indicator
@@ -179,25 +181,6 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     };
   }, [collectionName, user, dbApi]);
 
-  // Subscribe to labels for this section type so we can show share status
-  useEffect(() => {
-    if (!user || !dbApi) return;
-    // Map collectionName to label type
-    const typeMap = { saved_links: 'links', links: 'links', cart_items: 'cart', reminders: 'reminders' };
-    const sectionType = typeMap[collectionName];
-    if (!sectionType) return;
-
-    const unsub = dbApi.subscribeLabelsForSection(sectionType, (snapshot) => {
-      const map = {};
-      snapshot.docs.forEach(d => {
-        const data = { id: d.id, ...d.data() };
-        map[(data.name || '').toLowerCase()] = data;
-      });
-      setSectionLabels(map);
-    });
-    return () => unsub();
-  }, [collectionName, user, dbApi]);
-
   useEffect(() => {
     if (openFormSignal === undefined) return;
     if (lastOpenSignal.current !== openFormSignal) {
@@ -243,6 +226,10 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     e.preventDefault();
     setFormError('');
     if (!url.trim() || !nickname.trim() || !user) return;
+    if (sharing.isReadOnly(label)) {
+      setFormError(ui.share.viewOnly);
+      return;
+    }
 
     let cleanUrl = url.trim();
     if (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://')) {
@@ -277,6 +264,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
           description: description.trim(),
           ...(isCart && cleanPrice(price) ? { price: cleanPrice(price) } : {}),
           label: cleanLabel,
+          ...sharing.fieldsFor(cleanLabel),
           domain: domain,
           isFavorite: false,
         });
@@ -384,9 +372,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     if (!section) return;
 
     const { title: name, items } = section;
-    const setLabels = (labelOf) => Promise.all(
-      items.map(item => dbApi.updateEntry(collectionName, item.id, { label: labelOf(item) }))
-    );
+    let ids = [];
     await deleteWithUndo(deleteItems ? {
       name,
       count: items.length,
@@ -395,8 +381,14 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     } : {
       name,
       count: items.length,
-      remove: () => setLabels(() => ''),
-      restore: () => setLabels(item => item.label || ''),
+      remove: async () => {
+        ids = await Promise.all(items.map(item => sharing.saveItem(item, { label: '' })));
+      },
+      // An item that left a label with a document is private now, and can have a new id
+      restore: () => Promise.all(items.map((item, i) => sharing.saveItem(
+        { ...item, id: ids[i] || item.id, label: '', labelId: undefined },
+        { label: item.label || '' }
+      ))),
     });
   };
 
@@ -419,11 +411,11 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     const section = allSections.find(s => s.key === sectionKey);
     if (!section) { cancelEditLabel(); return; }
     // The field stays open when the rename fails, so the new name is not lost
-    const saved = await attempt(() => Promise.all(
-      section.items.map(item =>
-        dbApi.updateEntry(collectionName, item.id, { label: newName })
-      )
-    ));
+    if (sharing.isReadOnly(newName) || (sharing.labelOf(sectionKey) && sharing.labelOf(newName))) {
+      setActionError(sharing.isReadOnly(newName) ? ui.share.viewOnly : ui.share.labelExists);
+      return;
+    }
+    const saved = await attempt(() => sharing.renameLabel(sectionKey, newName, section.items));
     if (saved) cancelEditLabel();
   };
 
@@ -440,7 +432,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
 
   const requestEdit = (link) => {
     setEditingItem({
-      id: link.id,
+      item: link,
       nickname: link.nickname,
       url: link.url,
       altUrl: link.altUrl || '',
@@ -471,6 +463,10 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     }
 
     const cleanLabel = editingItem.label.trim().toLowerCase();
+    if (cleanLabel !== normalizeLabel(editingItem.item.label || '') && sharing.isReadOnly(cleanLabel)) {
+      setEditError(ui.share.viewOnly);
+      return;
+    }
     let altDomain = '';
     const cleanAltUrl = (editingItem.altUrl || '').trim();
     if (cleanAltUrl) {
@@ -481,7 +477,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     
     try {
       if (dbApi) {
-        await dbApi.updateEntry(collectionName, editingItem.id, {
+        await sharing.saveItem(editingItem.item, {
           nickname: editingItem.nickname.trim(),
           url: cleanUrl,
           domain,
@@ -744,11 +740,13 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
           const globalIndex = findItemPosition(link.id);
           const previousEntry = globalIndex > 0 ? flattenedDisplay[globalIndex - 1] : null;
           const nextEntry = globalIndex < flattenedDisplay.length - 1 ? flattenedDisplay[globalIndex + 1] : null;
-          const canMoveUp = !isSearching && globalIndex > 0 && previousEntry && previousEntry.sectionKey === sectionKey;
-          const canMoveDown = !isSearching && globalIndex < flattenedDisplay.length - 1 && nextEntry && nextEntry.sectionKey === sectionKey;
+          const writable = sharing.canWrite(link);
+          const canReorder = !isSearching && sectionLinks.every(sharing.canWrite);
+          const canMoveUp = canReorder && globalIndex > 0 && previousEntry && previousEntry.sectionKey === sectionKey;
+          const canMoveDown = canReorder && globalIndex < flattenedDisplay.length - 1 && nextEntry && nextEntry.sectionKey === sectionKey;
 
           // Drag & drop handlers (modern only)
-          const dragHandlers = isModern && !isSearching ? {
+          const dragHandlers = isModern && canReorder ? {
             draggable: true,
             onDragStart: (e) => {
               dragSourceRef.current = { id: link.id, sectionKey }; // no globalIndex here — recalc at drop
@@ -834,7 +832,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                 data-link-id={link.id}
                 {...dragHandlers}
               >
-                {isModern && !isSearching && (
+                {isModern && canReorder && (
                   <span
                     className="drag-handle"
                     onClick={(e) => e.stopPropagation()}
@@ -904,7 +902,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                     </div>
                   )}
 
-                  {isCart && (
+                  {isCart && writable && (
                     <button
                       className="icon-btn"
                       onClick={(e) => { e.stopPropagation(); markBought(link.id, new Date()); }}
@@ -915,12 +913,14 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                     </button>
                   )}
 
+                  {writable && (
                   <button
                     className={`icon-btn ${link.isFavorite ? 'favorited' : ''}`}
                     onClick={(e) => { e.stopPropagation(); toggleFavorite(link.id, link.isFavorite); }}
                   >
                     <Star size={20} fill={link.isFavorite ? 'var(--color-accent)' : 'none'} />
                   </button>
+                  )}
 
                   <button
                     className="icon-btn"
@@ -969,12 +969,14 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                           <button onClick={(e) => handleOpen(e, link, true)}>
                           <ExternalLink size={14} /> New Window
                         </button>
+                        {writable && (<>
                         <button onClick={() => requestEdit(link)}>
                           <Edit2 size={14} /> Edit
                         </button>
                         <button className="danger" onClick={() => requestDelete(link.id)}>
                           <Trash2 size={14} /> Delete
                         </button>
+                        </>)}
                       </div>
                     )}
                   </div>
@@ -1132,14 +1134,14 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                     />
                   ) : (
                     <span
-                      title="Click to rename"
-                      style={{ cursor: 'text' }}
-                      onClick={e => { e.stopPropagation(); startEditLabel(section.key, section.title); }}
+                      title={sharing.canRename(section.label) ? 'Click to rename' : undefined}
+                      style={{ cursor: sharing.canRename(section.label) ? 'text' : 'default' }}
+                      onClick={e => { e.stopPropagation(); if (sharing.canRename(section.label)) startEditLabel(section.key, section.title); }}
                     >{section.title}</span>
                   )}
 
                   {/* Shared badge */}
-                  {sectionLabels[section.label]?.isShared && (
+                  {sharing.labelOf(section.label)?.isShared && (
                     <span className="share-badge" style={{
                       fontSize: isModern ? '0.7rem' : '0.75rem',
                       padding: isModern ? '2px 8px' : '0 4px',
@@ -1151,7 +1153,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                       display: 'inline-flex', alignItems: 'center', gap: '4px',
                     }}>
                       {isModern
-                        ? ui.share.badgeCount.replace('{n}', Object.keys(sectionLabels[section.label]?.members || {}).length)
+                        ? ui.share.badgeCount.replace('{n}', Object.keys(sharing.labelOf(section.label)?.members || {}).length)
                         : ui.share.badge}
                     </span>
                   )}
@@ -1180,6 +1182,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                   </div>
 
                   {/* Add item button */}
+                  {!sharing.isReadOnly(section.label) && (
                   <button 
                     className="icon-btn" 
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); setLabel(section.label); setIsFormOpen(true); setScrollTrigger(s => s + 1); }}
@@ -1188,8 +1191,10 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                   >
                     <Plus size={16} />
                   </button>
+                  )}
 
                   {/* Delete label button */}
+                  {sharing.canDeleteLabel(section.label, allSections.find(({ key }) => key === section.key).items) && (
                   <button
                     className="icon-btn"
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); requestDeleteLabel(section.key); }}
@@ -1198,50 +1203,28 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                   >
                     <Trash2 size={14} />
                   </button>
+                  )}
 
                   {/* Share button */}
                   {canShareSection(shareSectionType) && (
                   <button
                     className="icon-btn share-trigger"
                     title={ui.share.btn}
-                    disabled={creatingLabelFor === section.label}
+                    disabled={sharing.opening === section.label}
                     style={{
                       padding: isModern ? '4px' : '0 4px',
                       fontSize: '0.75rem',
-                      color: sectionLabels[section.label]?.isShared ? 'var(--color-accent)' : 'var(--text-muted)',
-                      opacity: creatingLabelFor === section.label ? 0.5 : 1,
+                      color: sharing.labelOf(section.label)?.isShared ? 'var(--color-text-main)' : 'var(--text-muted)',
+                      opacity: sharing.opening === section.label ? 0.5 : 1,
                       textTransform: 'var(--text-transform)',
                       transition: 'color 0.2s ease',
                     }}
-                    onClick={async (e) => {
+                    onClick={(e) => {
                       e.stopPropagation();
-                      // If a label doc already exists for this section, open it directly
-                      if (sectionLabels[section.label]) {
-                        setShareModalTarget(sectionLabels[section.label]);
-                        return;
-                      }
-                      // Otherwise, provision the label doc on first share click
-                      setCreatingLabelFor(section.label);
-                      try {
-                        const typeMap = { saved_links: 'links', links: 'links', cart_items: 'cart', reminders: 'reminders' };
-                        const sectionType = typeMap[collectionName] || 'links';
-                        const labelId = await dbApi.createOrGetLabel(section.label, sectionType, {
-                          displayName: user?.displayName,
-                          email: user?.email,
-                        });
-                        // The subscription will update sectionLabels; but we also fetch directly
-                        const snap = await getDoc(doc(db, 'labels', labelId));
-                        if (snap.exists()) {
-                          setShareModalTarget({ id: snap.id, ...snap.data() });
-                        }
-                      } catch (err) {
-                        console.error('Failed to provision label:', err);
-                      } finally {
-                        setCreatingLabelFor(null);
-                      }
+                      void attempt(() => sharing.openShare(section.label), ui.share.openFailed);
                     }}
                   >
-                    <UserPlus size={14} />
+                    {isModern ? <UserPlus size={14} /> : ui.share.btn}
                   </button>
                   )}
                 </div>
@@ -1266,7 +1249,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       {isCart && links.length > 0 && (
         <CompletedReminders
           words={words}
-          reminders={bought.map((item) => ({ id: item.id, text: item.price ? `${item.nickname} (${item.price})` : item.nickname, label: item.label, completedAt: item.boughtAt }))}
+          reminders={bought.map((item) => ({ id: item.id, text: item.price ? `${item.nickname} (${item.price})` : item.nickname, label: item.label, completedAt: item.boughtAt, readOnly: !sharing.canWrite(item) }))}
           onRestore={(id) => markBought(id, null)}
           onDelete={deleteBought}
           now={Date.now()}
@@ -1357,6 +1340,8 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                    name="edit-label"
                    type="text" 
                    value={editingItem.label} 
+                   disabled={sharing.isLabelLocked(editingItem.item)}
+                   title={sharing.isLabelLocked(editingItem.item) ? ui.share.labelLocked : undefined}
                    onChange={e => setEditingItem({...editingItem, label: e.target.value})}
                    placeholder="Label"
                  />
@@ -1395,11 +1380,12 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
       )}
 
       {/* Share Modal — mounts when user clicks share on a section header */}
-      {shareModalTarget && user && (
+      {sharing.shareTarget && user && (
         <ShareModal
-          label={shareModalTarget}
+          label={sharing.shareTarget}
+          beforeEnable={sharing.alignItems}
           currentUser={user}
-          onClose={() => setShareModalTarget(null)}
+          onClose={sharing.closeShare}
           dbApi={dbApi}
         />
       )}

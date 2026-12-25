@@ -48,6 +48,11 @@ describe('ShareModal in the minimal theme', () => {
     expect(open().querySelectorAll('svg')).toHaveLength(0)
   })
 
+  it('shows the invite link in its real case, because the code is case-sensitive', () => {
+    open()
+    expect(screen.getByText(new RegExp('/join/A{22}$')).style.textTransform).toBe('none')
+  })
+
   it('has no round shapes', () => {
     expect(radii(open()).filter((value) => !/^0(px)?$/.test(value))).toEqual([])
   })

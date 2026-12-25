@@ -15,6 +15,7 @@ const subscribe = (items) => (...args) => {
 }
 
 const linkApi = {
+  subscribeLabelsForSection: () => vi.fn(),
   subscribeLabelOrder: (_, cb) => {
     cb({ exists: () => false })
     return vi.fn()
@@ -45,7 +46,7 @@ describe('extension dialogs', () => {
   })
 
   it('puts the reminder dialogs on the page body', () => {
-    render(<Reminders user={user} dbApi={{ subscribeReminders: subscribe([{ text: 'Call', label: '' }]) }} />)
+    render(<Reminders user={user} dbApi={{ subscribeLabelsForSection: () => vi.fn(), subscribeReminders: subscribe([{ text: 'Call', label: '' }]) }} />)
 
     fireEvent.click([...document.querySelectorAll('.reminder-item .item-actions > button')].at(-1))
 

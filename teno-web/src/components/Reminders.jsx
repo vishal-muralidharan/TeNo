@@ -5,12 +5,11 @@ import { useTheme } from '../ThemeContext';
 import { getUiConfig } from '../utils/uiConfig';
 import ShareModal from './ShareModal';
 import { canShareSection } from '../lib/sharing';
-import { doc, getDoc } from 'firebase/firestore';
-import { db } from '../firebase';
 
 import { matchesReminder, statusAfter } from '../lib/search';
 import { activeReminders, completedReminders, reminderSections } from '../lib/reminders';
-import { offerUndo } from '../lib/undo';
+import { canRestore, offerUndo } from '../lib/undo';
+import { useSectionLabels } from '../lib/useSectionLabels';
 import CompletedReminders from './CompletedReminders';
 import ListSearch from './ListSearch';
 import ListStatus from './ListStatus';
@@ -40,10 +39,14 @@ export default function Reminders({ user, dbApi, isActive = true }) {
   const [actionError, setActionError] = useState('');
   const [editingReminder, setEditingReminder] = useState(null);
 
-  // Share state
-  const [sectionLabels, setSectionLabels] = useState({});
-  const [shareModalTarget, setShareModalTarget] = useState(null);
-  const [creatingLabelFor, setCreatingLabelFor] = useState(null);
+  const sharing = useSectionLabels({
+    type: 'reminders',
+    collectionName: 'reminders',
+    items: reminders,
+    user,
+    dbApi,
+    update: (id, data) => dbApi.updateReminder(id, data),
+  });
 
   useEffect(() => {
     if (!user || !dbApi) return;
@@ -62,24 +65,14 @@ export default function Reminders({ user, dbApi, isActive = true }) {
     return unsub;
   }, [user, dbApi]);
 
-  // Subscribe to labels for reminders section (for share badge)
-  useEffect(() => {
-    if (!user || !dbApi) return;
-    const unsub = dbApi.subscribeLabelsForSection('reminders', (snapshot) => {
-      const map = {};
-      snapshot.docs.forEach(d => {
-        const data = { id: d.id, ...d.data() };
-        map[(data.name || '').toLowerCase()] = data;
-      });
-      setSectionLabels(map);
-    });
-    return () => unsub();
-  }, [user, dbApi]);
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setReminderError('');
     if (!text.trim() || !user) return;
+    if (sharing.isReadOnly(label)) {
+      setReminderError(ui.share.viewOnly);
+      return;
+    }
 
     const parsedDue = parseDue(due);
     setIsDueInvalid(!parsedDue.ok);
@@ -96,6 +89,7 @@ export default function Reminders({ user, dbApi, isActive = true }) {
         await dbApi.addReminder({
           text: text.trim(),
           label: cleanLabel,
+          ...sharing.fieldsFor(cleanLabel),
           ...(parsedDue.dueAt ? { dueAt: parsedDue.dueAt } : {}),
         });
       }
@@ -119,13 +113,13 @@ export default function Reminders({ user, dbApi, isActive = true }) {
     setIsDueOpen(!isDueOpen);
   };
 
-  const attempt = async (action) => {
+  const attempt = async (action, message = 'could not save, try again.') => {
     setActionError('');
     try {
       await action();
     } catch (err) {
       console.error('Failed to change reminder:', err);
-      setActionError('could not save, try again.');
+      setActionError(message);
     }
   };
 
@@ -134,13 +128,13 @@ export default function Reminders({ user, dbApi, isActive = true }) {
     await dbApi.deleteAllReminders(ids);
     offerUndo({
       ...(items.length === 1 ? { name: items[0].text } : { count: items.length }),
-      restore: () => dbApi.restoreReminders(items),
+      restore: items.every((item) => canRestore(item, user.uid)) ? () => dbApi.restoreReminders(items) : undefined,
     });
   };
 
   const requestEdit = (r) => {
     setEditError('');
-    setEditingReminder({ id: r.id, text: r.text, label: r.label || '', due: dueFields(r.dueAt), hadDue: Boolean(r.dueAt), dueInvalid: false });
+    setEditingReminder({ item: r, text: r.text, label: r.label || '', due: dueFields(r.dueAt), hadDue: Boolean(r.dueAt), dueInvalid: false });
   };
 
   const handleEditSave = async (e) => {
@@ -152,10 +146,15 @@ export default function Reminders({ user, dbApi, isActive = true }) {
       setEditingReminder({ ...editingReminder, dueInvalid: true });
       return;
     }
+    const cleanLabel = editingReminder.label.trim().toLowerCase();
+    if (cleanLabel !== (editingReminder.item.label || '').trim().toLowerCase() && sharing.isReadOnly(cleanLabel)) {
+      setEditError(ui.share.viewOnly);
+      return;
+    }
     try {
-      await dbApi.updateReminder(editingReminder.id, {
+      await sharing.saveItem(editingReminder.item, {
         text: editingReminder.text.trim(),
-        label: editingReminder.label.trim().toLowerCase(),
+        label: cleanLabel,
         ...(parsedDue.dueAt || editingReminder.hadDue ? { dueAt: parsedDue.dueAt } : {}),
       });
       setEditingReminder(null);
@@ -263,7 +262,7 @@ export default function Reminders({ user, dbApi, isActive = true }) {
             <span>{section.title}</span>
 
             {/* Shared badge */}
-            {section.label && sectionLabels[section.label]?.isShared && (
+            {section.label && sharing.labelOf(section.label)?.isShared && (
               <span className="share-badge" style={{
                 fontSize: isModern ? '0.7rem' : '0.75rem',
                 padding: isModern ? '2px 8px' : '0 4px',
@@ -275,7 +274,7 @@ export default function Reminders({ user, dbApi, isActive = true }) {
                 display: 'inline-flex', alignItems: 'center', gap: '4px',
               }}>
                 {isModern
-                  ? ui.share.badgeCount.replace('{n}', Object.keys(sectionLabels[section.label]?.members || {}).length)
+                  ? ui.share.badgeCount.replace('{n}', Object.keys(sharing.labelOf(section.label)?.members || {}).length)
                   : ui.share.badge}
               </span>
             )}
@@ -285,36 +284,18 @@ export default function Reminders({ user, dbApi, isActive = true }) {
               <button
                 className="icon-btn share-trigger"
                 title={ui.share.btn}
-                disabled={creatingLabelFor === section.label}
+                disabled={sharing.opening === section.label}
                 style={{
                   padding: isModern ? '4px' : '0 4px',
                   fontSize: '0.75rem',
-                  color: sectionLabels[section.label]?.isShared ? 'var(--color-accent)' : 'var(--text-muted)',
-                  opacity: creatingLabelFor === section.label ? 0.5 : 1,
+                  color: sharing.labelOf(section.label)?.isShared ? 'var(--color-text-main)' : 'var(--text-muted)',
+                  opacity: sharing.opening === section.label ? 0.5 : 1,
                   textTransform: 'var(--text-transform)',
                   transition: 'color 0.2s ease',
                 }}
-                onClick={async (e) => {
+                onClick={(e) => {
                   e.stopPropagation();
-                  if (sectionLabels[section.label]) {
-                    setShareModalTarget(sectionLabels[section.label]);
-                    return;
-                  }
-                  setCreatingLabelFor(section.label);
-                  try {
-                    const labelId = await dbApi.createOrGetLabel(section.label, 'reminders', {
-                      displayName: user?.displayName,
-                      email: user?.email,
-                    });
-                    const snap = await getDoc(doc(db, 'labels', labelId));
-                    if (snap.exists()) {
-                      setShareModalTarget({ id: snap.id, ...snap.data() });
-                    }
-                  } catch (err) {
-                    console.error('Failed to provision label:', err);
-                  } finally {
-                    setCreatingLabelFor(null);
-                  }
+                  void attempt(() => sharing.openShare(section.label), ui.share.openFailed);
                 }}
               >
                 {isModern ? <UserPlus size={14} /> : ui.share.btn}
@@ -326,8 +307,10 @@ export default function Reminders({ user, dbApi, isActive = true }) {
               const globalIndex = findReminderPosition(r.id);
               const prevEntry = globalIndex > 0 ? flattenedReminders[globalIndex - 1] : null;
               const nextEntry = globalIndex < flattenedReminders.length - 1 ? flattenedReminders[globalIndex + 1] : null;
-              const canMoveUp = !isSearching && globalIndex > 0 && prevEntry && prevEntry.sectionKey === section.key;
-              const canMoveDown = !isSearching && globalIndex < flattenedReminders.length - 1 && nextEntry && nextEntry.sectionKey === section.key;
+              const writable = sharing.canWrite(r);
+              const canReorder = !isSearching && section.items.every(sharing.canWrite);
+              const canMoveUp = canReorder && globalIndex > 0 && prevEntry && prevEntry.sectionKey === section.key;
+              const canMoveDown = canReorder && globalIndex < flattenedReminders.length - 1 && nextEntry && nextEntry.sectionKey === section.key;
 
               return (
                 <div key={r.id} className="list-item reminder-item">
@@ -336,6 +319,7 @@ export default function Reminders({ user, dbApi, isActive = true }) {
                       <input
                         type="checkbox"
                         checked={false}
+                        disabled={!writable}
                         aria-label={`Complete: ${r.text}`}
                         onChange={() => attempt(() => dbApi.completeReminder(r.id))}
                       />
@@ -372,9 +356,11 @@ export default function Reminders({ user, dbApi, isActive = true }) {
                     <button className="icon-btn" onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(r.text); }} title="Copy">
                       <Copy size={14} />
                     </button>
-                    <button className="icon-btn" onClick={() => requestEdit(r)}>
-                      <Edit2 size={14} />
-                    </button>
+                    {writable && (
+                      <button className="icon-btn" onClick={() => requestEdit(r)}>
+                        <Edit2 size={14} />
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -385,7 +371,7 @@ export default function Reminders({ user, dbApi, isActive = true }) {
 
       {reminders.length > 0 && (
         <CompletedReminders
-          reminders={completedReminders(foundReminders)}
+          reminders={completedReminders(foundReminders).map((reminder) => ({ ...reminder, readOnly: !sharing.canWrite(reminder) }))}
           onRestore={(id) => attempt(() => dbApi.restoreReminder(id))}
           onDelete={(ids) => attempt(() => deleteForGood(ids))}
           now={now}
@@ -409,6 +395,8 @@ export default function Reminders({ user, dbApi, isActive = true }) {
                  <input 
                    type="text" 
                    value={editingReminder.label} 
+                   disabled={sharing.isLabelLocked(editingReminder.item)}
+                   title={sharing.isLabelLocked(editingReminder.item) ? ui.share.labelLocked : undefined}
                    onChange={e => setEditingReminder({...editingReminder, label: e.target.value})}
                    placeholder="Label"
                  />
@@ -431,11 +419,12 @@ export default function Reminders({ user, dbApi, isActive = true }) {
       )}
 
       {/* Share Modal */}
-      {shareModalTarget && user && (
+      {sharing.shareTarget && user && (
         <ShareModal
-          label={shareModalTarget}
+          label={sharing.shareTarget}
+          beforeEnable={sharing.alignItems}
           currentUser={user}
-          onClose={() => setShareModalTarget(null)}
+          onClose={sharing.closeShare}
           dbApi={dbApi}
         />
       )}

@@ -17,6 +17,7 @@ let dbApi
 
 beforeEach(() => {
   dbApi = {
+    subscribeLabelsForSection: () => vi.fn(),
     subscribeLabelOrder: vi.fn((_, callback) => { callback({ exists: () => false }); return vi.fn() }),
     subscribeEntries: vi.fn((_, callback) => { callback({ docs: [{ id: 'l1', data: () => LINK }] }); return vi.fn() }),
     addEntry: vi.fn(async () => {}),

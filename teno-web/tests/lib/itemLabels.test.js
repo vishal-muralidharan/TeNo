@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { canWritePrompt, isViewOnly, labelFor, moveTarget, unattachedPrompts } from '../../src/lib/promptLabels'
+import { canWriteItem, isOwnItem, isSharedItem, isViewOnly, labelFor, moveTarget, unattachedItems } from '../../src/lib/itemLabels'
 
 const own = { id: 'L-own', name: 'team', ownerId: 'ann', memberUids: ['ann', 'bob'], members: { ann: { role: 'owner' } } }
 const theirs = {
@@ -9,7 +9,7 @@ const theirs = {
 const solo = { id: 'L-solo', name: 'solo', ownerId: 'ann', memberUids: ['ann'], members: { ann: { role: 'owner' } } }
 
 const prompt = (extra) => ({ id: 'p', ownerId: 'ann', labelId: 'default_ann', label: 'team', ...extra })
-const target = (p, name, labels = [own, solo]) => moveTarget({ prompt: p, name, labels, uid: 'ann' })
+const target = (p, name, labels = [own, solo]) => moveTarget({ item: p, name, labels, uid: 'ann' })
 
 describe('labelFor', () => {
   it("prefers the user's own label over another owner's with the same name", () => {
@@ -63,7 +63,7 @@ describe('moveTarget', () => {
   })
 })
 
-describe('unattachedPrompts', () => {
+describe('unattachedItems', () => {
   it("picks the owner's private prompts filed under the label", () => {
     const prompts = [
       prompt({ id: 'mine' }),
@@ -72,13 +72,13 @@ describe('unattachedPrompts', () => {
       prompt({ id: 'not-mine', ownerId: 'zed', labelId: 'default_zed' }),
       prompt({ id: 'old', labelId: undefined, label: 'Team ' }),
     ]
-    expect(unattachedPrompts(prompts, own, 'ann').map((p) => p.id)).toEqual(['mine', 'old'])
+    expect(unattachedItems(prompts, own, 'ann').map((p) => p.id)).toEqual(['mine', 'old'])
   })
 })
 
-describe('canWritePrompt', () => {
+describe('canWriteItem', () => {
   const as = (role) => ({ ...theirs, members: { zed: { role: 'owner' }, ann: role } })
-  const write = (p, labels) => canWritePrompt(p, labels, 'ann')
+  const write = (p, labels) => canWriteItem(p, labels, 'ann')
   const shared = prompt({ ownerId: 'zed', labelId: 'L-theirs' })
 
   it.each([
@@ -112,5 +112,23 @@ describe('isViewOnly', () => {
     expect(isViewOnly([viewer, own], 'team', 'ann')).toBe(false)
     expect(isViewOnly([theirs], 'team', 'ann')).toBe(false)
     expect(isViewOnly([], 'anything', 'ann')).toBe(false)
+  })
+})
+
+describe('items without an owner field', () => {
+  const link = { id: 'x', label: 'team' }
+
+  it('are private and belong to the user', () => {
+    expect(isSharedItem(link)).toBe(false)
+    expect(isSharedItem({ labelId: null })).toBe(false)
+    expect(isSharedItem({ labelId: 'default_ann' })).toBe(false)
+    expect(isSharedItem({ labelId: 'L-own' })).toBe(true)
+    expect(isOwnItem(link, 'ann')).toBe(true)
+    expect(isOwnItem({ ownerId: 'bob' }, 'ann')).toBe(false)
+  })
+
+  it('move into a label like any other item', () => {
+    expect(moveTarget({ item: { ...link, label: '' }, name: 'team', labels: [own], uid: 'ann' })).toEqual({ labelId: 'L-own', memberUids: ['ann', 'bob'] })
+    expect(unattachedItems([link], own, 'ann')).toEqual([link])
   })
 })

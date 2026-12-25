@@ -596,6 +596,24 @@ export const themeTranslations = {
     modern: 'Cancel',
   },
 
+  // ── Shared labels in lists ────────────────────────────────────────────────
+  share_view_only: {
+    minimal: 'you can only view that label. choose another one.',
+    modern: 'You can only view that label. Choose another one.',
+  },
+  share_label_exists: {
+    minimal: 'you already have a label with that name.',
+    modern: 'You already have a label with that name.',
+  },
+  share_open_failed: {
+    minimal: 'could not open sharing, try again.',
+    modern: 'Could not open sharing, try again.',
+  },
+  share_label_locked: {
+    minimal: 'only the owner of this item can change its label.',
+    modern: 'Only the owner of this item can change its label.',
+  },
+
   // ── Cart: price and bought items ──────────────────────────────────────────
   bought_show: {
     minimal: '[ + bought: {n} ]',

@@ -7,12 +7,15 @@ import { toMs } from '../lib/linkOrder'
 /**
  * The collapsed list of completed reminders. Shared with the extension.
  * `onDelete` gets the ids to delete for good, after the user confirms.
+ * A reminder with `readOnly` is in a label the user can only view.
  * The cart shows its bought items with it, through `words`.
  */
 export default function CompletedReminders({ reminders, onRestore, onDelete, now, styleMode = 'minimal', words }) {
   const ui = words || getUiConfig(styleMode).completed
   const [isOpen, setIsOpen] = useState(false)
   const [pending, setPending] = useState(null) // reminders waiting for confirmation
+
+  const writable = reminders.filter((reminder) => !reminder.readOnly)
 
   const confirmDelete = () => {
     onDelete(pending.map((reminder) => reminder.id))
@@ -38,14 +41,16 @@ export default function CompletedReminders({ reminders, onRestore, onDelete, now
                     {reminder.label && ` · ${reminder.label}`}
                   </span>
                 </div>
-                <div className="completed-actions">
-                  <button type="button" onClick={() => onRestore(reminder.id)}>{ui.restore}</button>
-                  <button type="button" onClick={() => setPending([reminder])}>{ui.remove}</button>
-                </div>
+                {!reminder.readOnly && (
+                  <div className="completed-actions">
+                    <button type="button" onClick={() => onRestore(reminder.id)}>{ui.restore}</button>
+                    <button type="button" onClick={() => setPending([reminder])}>{ui.remove}</button>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
-          <button type="button" className="completed-toggle" onClick={() => setPending(reminders)}>{ui.clear}</button>
+          {writable.length > 0 && <button type="button" className="completed-toggle" onClick={() => setPending(writable)}>{ui.clear}</button>}
         </>
       )}
 

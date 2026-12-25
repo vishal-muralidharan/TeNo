@@ -1,6 +1,6 @@
 # Collaboration and Sharing
 
-TeNo features a powerful sharing and collaboration engine built around a unified "labels" architecture. The web app offers sharing on prompts only (`SHARING_SECTIONS` in `lib/sharing.js`). The data model also covers links, cart items and reminders, but their share buttons are hidden.
+TeNo features a powerful sharing and collaboration engine built around a unified "labels" architecture. The web app offers sharing on links, cart items, reminders and prompts (`SHARING_SECTIONS` in `lib/sharing.js`). The extension shows shared items and follows the same roles, but sharing is turned on in the web app.
 
 ## Unified Root-Level Labels Architecture
 
@@ -30,8 +30,17 @@ The main label document stores a `members` map that tracks roles:
 - **Owner**: The original creator. Can delete the label, revoke access, and manage the `inviteToken`.
 - **Editor**: (Default for new joiners). Can add, edit, and delete items within the label.
 - **Viewer**: Read-only access to the label's contents. 
-Viewers get a read-only view of a shared prompt. The rules enforce the roles; `lib/promptLabels.js` mirrors them in the UI.
+Viewers get a read-only view of shared items. The rules enforce the roles; `lib/itemLabels.js` mirrors them in the UI, and `lib/useSectionLabels.js` uses it for links, cart and reminders in both apps.
 
 ## Moving prompts between labels
 
 A prompt's access comes from its `labelId` and `memberUids`, which the rules never let change. So a label change writes the prompt as a new document and removes the old one (`movePrompt` in `lib/db.js`). Only the owner of the prompt moves it. Turning sharing on first moves in the older prompts filed under the label, and moves out the ones renamed away from it.
+
+## Links, cart items and reminders
+
+- **Where items live**: private cart items and reminders stay in `users/{uid}/...`, and so do links unless `new_db_schema` is on. Items in a label with a document live in the root collections. The lists show both (`subscribeWithShared` in `lib/db.js`).
+- **Moving**: changing an item's label to or from such a label moves it in one transaction (`moveItem`) and keeps every field. The item gets a new id. Only the owner of the item can do this, so the label field is locked for others.
+- **What members share**: the favourite star, the order, the bought and completed states, and due dates. Reminder alerts reach every member who has TeNo open. Opens are counted only on a user's own links.
+- **Limits on bulk actions**: a label that others use cannot be deleted from the list, and only its owner can rename it. `rm nuke` in the terminal leaves shared reminders alone.
+- **Undo**: a user can undo deleting their own items. The rules do not let anyone recreate an item that belongs to someone else, so an editor gets no undo there. If the label is gone in the meantime, the item comes back as private.
+- **Leaving**: someone who leaves or is removed loses access to every item in the label, including the ones they added.
