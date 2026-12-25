@@ -6,7 +6,7 @@
 
 import React from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, act } from '@testing-library/react'
+import { render, act, screen, fireEvent } from '@testing-library/react'
 
 const shared = vi.hoisted(() => ({ props: {}, flags: {} }))
 
@@ -140,5 +140,20 @@ describe('timer tick rate', () => {
 
     act(() => shared.props.setActiveTab(4))
     expect(shared.props.timerApi.timerDisplayMs).toBe(5400)
+  })
+
+  it('shows one message at zero, until it is dismissed', async () => {
+    await renderWithRunningTimer()
+    act(() => { shared.props.timerApi.startTimerCountdown(1) })
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(61 * 1000)
+    })
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(screen.getByRole('alert')).toHaveTextContent('countdown finished at')
+
+    fireEvent.click(screen.getByRole('button', { name: '[ dismiss ]' }))
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })
