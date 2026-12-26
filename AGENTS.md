@@ -1,4 +1,4 @@
-<!-- build-forge:generated v1 body=7eac0010242ec8681273924ab6382a227dc3a2f0af84bcedf06f36fecdc8048b -->
+<!-- build-forge:generated v1 body=15e5223ea0aa374b8e7fba5fb253996dc2ad7cd54399af056761080dc068d222 -->
 <!-- Generated from .agents/project-profile.yaml by project-bootstrap. Edit the profile, then re-render. -->
 
 # Agent Guidelines for teno
@@ -46,6 +46,7 @@ Read the skill listed for each area before you touch it. Skills live in `.agents
 - Never use eval() or equivalent dynamic script execution without a listed exception. (enforced by test) `[web-no-raw-eval]`
 - Never assign to innerHTML or use dangerouslySetInnerHTML without a listed exception. (enforced by test) `[web-no-inner-html]`
 - Never commit .env files containing local configurations or secrets. (enforced by test) `[web-no-committed-env]`
+- Push and open a pull request only for a feature, a risky change (login, security rules, database, dependencies, deploy or CI settings), a group of 5 separate small fixes or tasks (not 5 commits), or an urgent fix the owner asked for. Until then keep small changes as local commits on 1 branch and report them as held. Never skip the local lint, test and build. `[ship-in-groups]`
 - Never use sed commands for file editing, building, or test hacks. `[zero-sed]`
 - Run cd teno-web && npm run test (vitest); all test suites must pass cleanly before committing. (enforced by test) `[vitest-zero-errors]`
 
