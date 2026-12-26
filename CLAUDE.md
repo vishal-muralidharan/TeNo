@@ -54,7 +54,10 @@ Env vars: copy `.env.example` in each app folder. Never read, print or commit re
 - Never use `sed` to edit files.
 - No `console.log` or `console.debug`, no `eval`, no `innerHTML` or `dangerouslySetInnerHTML`, no `target="_blank"` without `rel`. Tests enforce these.
 - Shared code goes in `teno-web/src/lib` so the extension reuses it through the symlink.
-- Minimalist theme: zero border radius, bracketed text buttons, lowercase text, no graphical icons. Modern theme gets the icons. Use `uiConfig` for per-theme text.
+- Minimalist theme: zero border radius, text buttons, lowercase text. Modern theme gets the icons. Use `uiConfig` for per-theme text.
+- Button, label and placeholder text is plain words in both themes and apps: no square brackets, no underscores (a test enforces this).
+- Item actions (copy, edit, delete) use the same icons on every card and list, in both themes.
+- Title and nickname fields take at most 20 characters (`TITLE_MAX` in `teno-web/src/lib/titles.js`).
 - Inputs stay at 16px or more below 600px width. The extension popup never scrolls its outer shell.
 - Tests live in `teno-web/tests`, named `*.test.js` or `*.test.jsx`.
 - Before touching an area, read its skill from the table in `AGENTS.md` (for example build-ui, review-db-structure).

@@ -2,7 +2,7 @@
 name: review-responsive-design
 description: Use this skill when you build or audit layout in teno. Covers breakpoints, navigation by size, touch targets, safe areas and zoom.
 ---
-<!-- build-forge:generated v1 body=17f9c1ce9a5b4efc36da27ea77bcad201e0bb1e751bfec6ab68fa613841d7f2c -->
+<!-- build-forge:generated v1 body=6834a7f77c8c7fd5916e203b4fa79af37e82d31bf8e3d467f274efb3422b7074 -->
 
 <!-- Generated from .agents/project-profile.yaml by project-bootstrap. Edit the profile, then re-render. -->
 
@@ -19,7 +19,7 @@ Query codebase layout and breakpoint facts on demand:
 
 | From (px) | Layout |
 |---|---|
-| 320 | mobile dashboard, single column, bracketed actions, 16px font inputs |
+| 320 | mobile dashboard, single column, plain text actions, 16px font inputs |
 | 600 | horizontal phone and tablet adjustments |
 | 900 | multi-column desktop dashboard |
 | 1200 | expanded desktop layout, dual-theme display |

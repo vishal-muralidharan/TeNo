@@ -2,7 +2,7 @@
 name: build-ui
 description: 'Use this skill whenever you build or change any UI in teno: screens, components, sheets, charts, copy. Covers shared components, tokens, required states, motion and accessibility.'
 ---
-<!-- build-forge:generated v1 body=0f9b3fa1bf051287efa24d1f5a4e872bad89f04bffa55b6d635f4af26c22bf3c -->
+<!-- build-forge:generated v1 body=ffba9fa7cf66893c18572f24fce28f1d0fd9815395c35581f3ffcbec1a65ab24 -->
 
 <!-- Generated from .agents/project-profile.yaml by project-bootstrap. Edit the profile, then re-render. -->
 
@@ -41,7 +41,10 @@ Query codebase UI facts on demand:
 - Loading views must use skeleton blocks matching content shape with no layout shift. `[ui-state-loading-skeleton]`
 - Empty states must display an icon, 1 or 2 descriptive words, and an action. `[ui-state-empty-action]`
 - Error views must display a short message with an icon and role="alert". `[ui-state-error-alert]`
-- Never soften or break the Minimalist theme: zero border radius, bracketed text buttons, no graphical icons, lowercase text. `[dual-theme-minimalist-integrity]`
+- Never soften or break the Minimalist theme: zero border radius, text buttons, lowercase text. The only graphical icons are those on item actions. `[dual-theme-minimalist-integrity]`
+- Button, label, badge and placeholder text is plain words in both themes and both apps: no square brackets around it and no underscores between words. (enforced by test) `[ui-plain-labels]`
+- The same item action (copy, edit, delete) uses the same icon on every card and list, in both themes. `[ui-same-action-icons]`
+- Title and nickname fields of prompts, links and cart items take at most 20 characters, from TITLE_MAX in teno-web/src/lib/titles.js. (enforced by test) `[ui-title-length]`
 
 ## Finish
 
