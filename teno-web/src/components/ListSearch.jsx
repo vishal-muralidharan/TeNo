@@ -3,11 +3,12 @@ import { Search } from 'lucide-react'
 import { getUiConfig } from '../utils/uiConfig'
 
 const isTyping = (target) => ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable === true
+const hasTouchScreen = () => Boolean(window.matchMedia?.('(pointer: coarse)').matches)
 const isDialogOpen = () => Boolean(document.querySelector('.custom-modal-overlay, [role="dialog"]'))
 
 /**
  * Search box of a list, shared with the extension. "/" focuses it, Esc clears it,
- * and Enter leaves it so the number keys open the results.
+ * and Enter leaves it so the number keys open the results. A touch screen gets no hint about "/".
  */
 export default function ListSearch({ value, onChange, isActive = true, styleMode = 'minimal', name }) {
   const ui = getUiConfig(styleMode)
@@ -41,7 +42,7 @@ export default function ListSearch({ value, onChange, isActive = true, styleMode
         type="text"
         className="list-search-input"
         aria-label={`Search ${name}`}
-        placeholder={ui.list.search}
+        placeholder={hasTouchScreen() ? ui.placeholders.search : ui.list.search}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }}
