@@ -38,7 +38,7 @@ describe('completed reminders', () => {
     show()
     expect(active().sort()).toEqual(['Call', 'Restored before'])
     expect(done()).toEqual([])
-    click('[ + completed: 2 ]')
+    click('+ completed: 2')
     expect(done()).toEqual(['Newer done', 'Older done'])
     expect(screen.getAllByText(/^completed: Mar/)).toHaveLength(2)
   })
@@ -53,27 +53,27 @@ describe('completed reminders', () => {
 
   it('restores', async () => {
     const dbApi = show()
-    click('[ + completed: 2 ]')
-    fireEvent.click(screen.getAllByRole('button', { name: '[ restore ]' })[1])
+    click('+ completed: 2')
+    fireEvent.click(screen.getAllByRole('button', { name: 'restore' })[1])
     await waitFor(() => expect(dbApi.restoreReminder).toHaveBeenCalledWith('b'))
   })
 
   it('asks before deleting one', async () => {
     const dbApi = show()
-    click('[ + completed: 2 ]')
-    fireEvent.click(screen.getAllByRole('button', { name: '[ delete ]' })[0])
+    click('+ completed: 2')
+    fireEvent.click(screen.getAllByRole('button', { name: 'delete' })[0])
     click('cancel')
     expect(dbApi.deleteAllReminders).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getAllByRole('button', { name: '[ delete ]' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'delete' })[0])
     click('delete for good')
     await waitFor(() => expect(dbApi.deleteAllReminders).toHaveBeenCalledWith(['c']))
   })
 
   it('asks before deleting all, and leaves active reminders alone', async () => {
     const dbApi = show()
-    click('[ + completed: 2 ]')
-    click('[ delete all completed ]')
+    click('+ completed: 2')
+    click('delete all completed')
     expect(screen.getByText('delete 2 completed reminders for good?')).toBeTruthy()
     click('delete for good')
     await waitFor(() => expect(dbApi.deleteAllReminders).toHaveBeenCalledWith(['c', 'b']))
@@ -81,7 +81,7 @@ describe('completed reminders', () => {
 
   it('has its own empty message', () => {
     show([ITEMS[0]])
-    click('[ + completed: 0 ]')
+    click('+ completed: 0')
     expect(screen.getByText('$_ no completed reminders.')).toBeTruthy()
   })
 
@@ -93,7 +93,7 @@ describe('completed reminders', () => {
   it('can be searched', () => {
     show()
     fireEvent.change(screen.getByRole('textbox', { name: /^search/i }), { target: { value: 'older' } })
-    click('[ + completed: 1 ]')
+    click('+ completed: 1')
     expect(done()).toEqual(['Older done'])
   })
 
@@ -103,10 +103,10 @@ describe('completed reminders', () => {
     const failed = async () => expect((await screen.findByRole('alert')).textContent).toMatch(/could not save/)
     fireEvent.click(screen.getByRole('checkbox', { name: 'Complete: Call' }))
     await failed()
-    click('[ + completed: 2 ]')
-    fireEvent.click(screen.getAllByRole('button', { name: '[ restore ]' })[0])
+    click('+ completed: 2')
+    fireEvent.click(screen.getAllByRole('button', { name: 'restore' })[0])
     await failed()
-    click('[ delete all completed ]')
+    click('delete all completed')
     click('delete for good')
     await failed()
     expect(done()).toHaveLength(2)

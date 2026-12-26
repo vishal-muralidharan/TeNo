@@ -54,7 +54,7 @@ const showReminders = (answer = sends(REMINDERS)) => {
 }
 const box = () => screen.getByRole('textbox', { name: /^search/i })
 const search = (value) => fireEvent.change(box(), { target: { value } })
-const shown = () => [...document.querySelectorAll('.item-text')].map((el) => el.textContent.replace(/^\[\d+\]/, '').trim())
+const shown = () => [...document.querySelectorAll('.item-text')].map((el) => el.textContent.replace(/^\d/, '').trim())
 
 let open
 beforeEach(() => { open = vi.spyOn(window, 'open').mockImplementation(() => null) })

@@ -153,7 +153,7 @@ describe('timer tick rate', () => {
     expect(screen.getAllByRole('alert')).toHaveLength(1)
     expect(screen.getByRole('alert')).toHaveTextContent('countdown finished at')
 
-    fireEvent.click(screen.getByRole('button', { name: '[ dismiss ]' }))
+    fireEvent.click(screen.getByRole('button', { name: 'dismiss' }))
     expect(screen.queryByRole('alert')).toBeNull()
   })
 })

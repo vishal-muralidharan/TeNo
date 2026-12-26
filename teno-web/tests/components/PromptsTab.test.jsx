@@ -137,7 +137,7 @@ describe('PromptsTab', () => {
     render(<PromptsTab user={mockUser} dbApi={dbApi} />)
 
     const codingSection = screen.getByTestId('prompt-section-coding')
-    expect(codingSection).toHaveTextContent('[shared: 2]')
+    expect(codingSection).toHaveTextContent('shared: 2')
   })
 
   it('filters prompts when typing in search query', () => {
@@ -164,17 +164,17 @@ describe('PromptsTab', () => {
   it('opens editor modal when clicking "+ Add Prompt" top bar button and creates new prompt', async () => {
     render(<PromptsTab user={mockUser} dbApi={dbApi} />)
 
-    const addBtn = screen.getByRole('button', { name: '[+ add_prompt]' })
+    const addBtn = screen.getByRole('button', { name: '+ add prompt' })
     fireEvent.click(addBtn)
 
-    expect(screen.getByPlaceholderText('prompt_title...')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('prompt title...')).toBeInTheDocument()
 
-    fireEvent.change(screen.getByPlaceholderText('prompt_title...'), { target: { value: 'New Test Prompt' } })
-    fireEvent.change(screen.getByPlaceholderText('type_prompt_content_here...'), {
+    fireEvent.change(screen.getByPlaceholderText('prompt title...'), { target: { value: 'New Test Prompt' } })
+    fireEvent.change(screen.getByPlaceholderText('type prompt content here...'), {
       target: { value: 'This is test prompt body.' },
     })
 
-    fireEvent.click(screen.getByRole('button', { name: '[ save ]' }))
+    fireEvent.click(screen.getByRole('button', { name: 'save' }))
 
     await waitFor(() => {
       expect(dbApi.addPrompt).toHaveBeenCalledWith(
@@ -192,15 +192,15 @@ describe('PromptsTab', () => {
   it('attaches parent label memberUids when adding prompt with known label', async () => {
     render(<PromptsTab user={mockUser} dbApi={dbApi} />)
 
-    fireEvent.click(screen.getByRole('button', { name: '[+ add_prompt]' }))
+    fireEvent.click(screen.getByRole('button', { name: '+ add prompt' }))
 
-    fireEvent.change(screen.getByPlaceholderText('prompt_title...'), { target: { value: 'New Coder' } })
+    fireEvent.change(screen.getByPlaceholderText('prompt title...'), { target: { value: 'New Coder' } })
     fireEvent.change(screen.getByPlaceholderText('label...'), { target: { value: 'coding' } })
-    fireEvent.change(screen.getByPlaceholderText('type_prompt_content_here...'), {
+    fireEvent.change(screen.getByPlaceholderText('type prompt content here...'), {
       target: { value: 'Code prompt' },
     })
 
-    fireEvent.click(screen.getByRole('button', { name: '[ save ]' }))
+    fireEvent.click(screen.getByRole('button', { name: 'save' }))
 
     await waitFor(() => {
       expect(dbApi.addPrompt).toHaveBeenCalledWith(
@@ -234,13 +234,13 @@ describe('PromptsTab', () => {
     const editBtn = codingSection.querySelector('.prompt-card-btn-edit')
     fireEvent.click(editBtn)
 
-    expect(screen.getByPlaceholderText('prompt_title...')).toHaveValue('Code Refactor Prompt')
+    expect(screen.getByPlaceholderText('prompt title...')).toHaveValue('Code Refactor Prompt')
 
-    fireEvent.change(screen.getByPlaceholderText('prompt_title...'), {
+    fireEvent.change(screen.getByPlaceholderText('prompt title...'), {
       target: { value: 'Code Refactor Prompt v2' },
     })
 
-    fireEvent.click(screen.getByRole('button', { name: /> \.\/update|Update Current/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^update$|Update Current/i }))
 
     await waitFor(() => {
       expect(dbApi.updatePrompt).toHaveBeenCalledWith(
@@ -263,11 +263,11 @@ describe('PromptsTab', () => {
     const editBtn = codingSection.querySelector('.prompt-card-btn-edit')
     fireEvent.click(editBtn)
 
-    fireEvent.change(screen.getByPlaceholderText('type_prompt_content_here...'), {
+    fireEvent.change(screen.getByPlaceholderText('type prompt content here...'), {
       target: { value: 'Enhanced SOLID principles checklist' },
     })
 
-    fireEvent.click(screen.getByRole('button', { name: /> \.\/save_new|Save as New Version/i }))
+    fireEvent.click(screen.getByRole('button', { name: /save new|Save as New Version/i }))
 
     await waitFor(() => {
       expect(dbApi.updatePrompt).toHaveBeenCalledWith(
@@ -293,7 +293,7 @@ describe('PromptsTab', () => {
 
     expect(screen.getByText(/Delete prompt "Code Refactor Prompt" permanently\?/i)).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: '[ yes ]' }))
+    fireEvent.click(screen.getByRole('button', { name: 'yes' }))
 
     await waitFor(() => {
       expect(dbApi.deletePrompt).toHaveBeenCalledWith('p-1')
@@ -332,23 +332,23 @@ describe('PromptsTab', () => {
 
     render(<PromptsTab user={mockUser} dbApi={dbApi} />)
 
-    fireEvent.click(screen.getByRole('button', { name: '[+ add_prompt]' }))
+    fireEvent.click(screen.getByRole('button', { name: '+ add prompt' }))
 
-    fireEvent.change(screen.getByPlaceholderText('prompt_title...'), {
+    fireEvent.change(screen.getByPlaceholderText('prompt title...'), {
       target: { value: 'Failing Prompt' },
     })
-    fireEvent.change(screen.getByPlaceholderText('type_prompt_content_here...'), {
+    fireEvent.change(screen.getByPlaceholderText('type prompt content here...'), {
       target: { value: 'Content that will fail' },
     })
 
-    fireEvent.click(screen.getByRole('button', { name: '[ save ]' }))
+    fireEvent.click(screen.getByRole('button', { name: 'save' }))
 
     await waitFor(() => {
       expect(screen.getByText('error: failed to save prompt')).toBeInTheDocument()
     })
 
     // Modal stays open so user does not lose input
-    expect(screen.getByPlaceholderText('prompt_title...')).toHaveValue('Failing Prompt')
+    expect(screen.getByPlaceholderText('prompt title...')).toHaveValue('Failing Prompt')
     consoleSpy.mockRestore()
   })
 
@@ -362,11 +362,11 @@ describe('PromptsTab', () => {
     const editBtn = codingSection.querySelector('.prompt-card-btn-edit')
     fireEvent.click(editBtn)
 
-    fireEvent.change(screen.getByPlaceholderText('prompt_title...'), {
+    fireEvent.change(screen.getByPlaceholderText('prompt title...'), {
       target: { value: 'Updated Prompt That Fails' },
     })
 
-    fireEvent.click(screen.getByRole('button', { name: /> \.\/update|Update Current/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^update$|Update Current/i }))
 
     await waitFor(() => {
       expect(screen.getByText('error: failed to save prompt')).toBeInTheDocument()

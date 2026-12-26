@@ -1046,32 +1046,31 @@ button.danger {
   display: flex;
   align-items: center;
   gap: 8px;
-  max-width: 480px;
+  max-width: 380px;
   margin-bottom: 16px;
 }
 
 .list-search-icon {
   position: absolute;
-  left: 12px;
+  left: 10px;
   color: var(--color-text-muted);
   pointer-events: none;
 }
 
+/* Looks like the search of the prompts tab: the shared input style of each theme, with no box of its own */
 input[type="text"].list-search-input {
   flex: 1;
   min-width: 0;
-  min-height: 44px;
-  padding: 6px 10px;
-  background: var(--color-bg-card);
-  color: var(--color-text-main);
-  border: 1px solid var(--color-border);
-  border-radius: 0;
-  font-family: inherit;
-  font-size: 16px;
 }
 
 input[type="text"].list-search-input:focus {
   border-color: var(--color-text-main);
+}
+
+@media (pointer: coarse) {
+  input[type="text"].list-search-input {
+    min-height: 44px;
+  }
 }
 
 .list-search-clear {
@@ -2088,24 +2087,6 @@ input[type="text"].list-search-input:focus {
   gap: 4px;
 }
 
-.digital-clock::before {
-  content: "[";
-  color: var(--text-muted);
-  margin-right: 8px;
-}
-
-.digital-clock::after {
-  content: "]";
-  color: var(--text-muted);
-  margin-left: 8px;
-}
-
-/* Hide bracket decorations in Modern mode */
-[data-style="modern"] .digital-clock::before,
-[data-style="modern"] .digital-clock::after {
-  content: none;
-}
-
 .digital-clock sub {
   font-size: 1.2rem;
   color: var(--text-muted);
@@ -2686,26 +2667,14 @@ input[type="text"].list-search-input:focus {
   flex-shrink: 0;
 }
 
+/* The box and hover come from .icon-btn, as on the link cards */
 .prompt-card-btn {
-  background: transparent;
-  border: none;
   color: var(--text-muted);
   cursor: pointer;
-  padding: 2px 6px;
-  font-family: inherit;
-  font-size: 0.8rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   transition: color 0.15s ease, background 0.15s ease;
-}
-
-.prompt-card-btn-copy {
-  min-width: 92px;
-  text-align: center;
-  justify-content: center;
-  box-sizing: border-box;
-  flex-shrink: 0;
 }
 
 @media (hover: hover) {

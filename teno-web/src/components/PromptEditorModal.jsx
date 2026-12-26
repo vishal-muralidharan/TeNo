@@ -10,6 +10,7 @@ import {
 } from '../lib/db'
 import { copyText } from '../lib/copyText'
 import { findVariables } from '../lib/promptVariables'
+import { TITLE_MAX } from '../lib/titles'
 
 export default function PromptEditorModal({
   isOpen = true,
@@ -255,7 +256,7 @@ export default function PromptEditorModal({
             <h3 className="prompt-editor-title">{modalTitle}</h3>
             {isEdit && (
               <span className="prompt-editor-header-badge">
-                {isModern ? `Version ${activeVersionId.replace(/^v/i, '') || activeVersionId}` : `[ ${activeVersionId} ]`}
+                {isModern ? `Version ${activeVersionId.replace(/^v/i, '') || activeVersionId}` : activeVersionId}
               </span>
             )}
           </div>
@@ -265,7 +266,7 @@ export default function PromptEditorModal({
             onClick={onClose}
             aria-label={ui.prompts.cancel}
           >
-            {isModern ? <X size={18} /> : '[ x ]'}
+            {isModern ? <X size={18} /> : 'close'}
           </button>
         </div>
 
@@ -278,7 +279,7 @@ export default function PromptEditorModal({
                 </label>
                 <input
                   id="prompt-title"
-                  maxLength={200}
+                  maxLength={TITLE_MAX}
                   ref={titleInputRef}
                   type="text"
                   value={title}
@@ -322,7 +323,7 @@ export default function PromptEditorModal({
                   {!isViewingCurrent && (
                     <div className="prompt-editor-readonly-group">
                       <span className="prompt-editor-readonly-tag">
-                        {isModern ? `Viewing ${selectedVersionId} (Read-only)` : `> [ viewing ${selectedVersionId} · read-only ]`}
+                        {isModern ? `Viewing ${selectedVersionId} (Read-only)` : `viewing ${selectedVersionId} · read-only`}
                       </span>
                       <button
                         type="button"
@@ -332,7 +333,7 @@ export default function PromptEditorModal({
                         aria-label={copiedOlderVersion ? ui.prompts.copySuccess : ui.prompts.copy}
                       >
                         {copiedOlderVersion ? (
-                          isModern ? <><Check size={12} /> Copied!</> : '[ copied! ]'
+                          isModern ? <><Check size={12} /> Copied!</> : 'copied!'
                         ) : (
                           isModern ? <><Copy size={12} /> Copy</> : ui.prompts.copy
                         )}
@@ -388,7 +389,7 @@ export default function PromptEditorModal({
                       aria-label={copiedOlderVersion ? ui.prompts.copySuccess : ui.prompts.copy}
                     >
                       {copiedOlderVersion ? (
-                        isModern ? <><Check size={14} /> Copied!</> : '[ copied! ]'
+                        isModern ? <><Check size={14} /> Copied!</> : 'copied!'
                       ) : (
                         isModern ? <><Copy size={14} /> Copy Prompt</> : ui.prompts.copy
                       )}
@@ -446,7 +447,7 @@ export default function PromptEditorModal({
             <div className="prompt-timeline-body">
               {displayVersions.length === 0 ? (
                 <div className="prompt-timeline-empty">
-                  {isModern ? 'Draft (v1)' : '└── v1 [draft]'}
+                  {isModern ? 'Draft (v1)' : '└── v1 draft'}
                 </div>
               ) : (
                 <div className={`prompt-timeline-list ${isModern ? 'prompt-timeline-list--modern' : 'prompt-timeline-list--minimal'}`}>

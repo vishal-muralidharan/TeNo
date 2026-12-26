@@ -34,7 +34,7 @@ const show = (items = CART, overrides = {}, collectionName = 'cart_items') => {
   render(<><LinkStorer user={USER} dbApi={dbApi} collectionName={collectionName} /><UndoMessage uid="u1" /></>)
   return dbApi
 }
-const names = () => [...document.querySelectorAll('.list-item .item-text')].map((el) => el.textContent.replace(/^\[\d\]/, ''))
+const names = () => [...document.querySelectorAll('.list-item .item-text')].map((el) => el.textContent.replace(/^\d/, ''))
 const bought = () => [...document.querySelectorAll('.completed-text')].map((el) => el.textContent)
 const click = (name) => fireEvent.click(screen.getAllByRole('button', { name })[0])
 const type = (placeholder, value, root = document) => fireEvent.change(root.querySelector(`[placeholder="${placeholder}"]`), { target: { value } })
@@ -95,7 +95,7 @@ describe('bought items', () => {
     show()
     expect(names()).toEqual(['Lamp', 'Mug'])
     expect(bought()).toEqual([])
-    click('[ + bought: 2 ]')
+    click('+ bought: 2')
     expect(bought()).toEqual(['Tent', 'Desk ($90)'])
   })
 
@@ -108,8 +108,8 @@ describe('bought items', () => {
 
   it('go back to the cart', async () => {
     const dbApi = show()
-    click('[ + bought: 2 ]')
-    click('[ to_cart ]')
+    click('+ bought: 2')
+    click('to cart')
     await waitFor(() => expect(dbApi.updateEntry).toHaveBeenCalledWith('cart_items', 'c', { boughtAt: null }))
   })
 
@@ -121,11 +121,11 @@ describe('bought items', () => {
 
   it('are deleted after a question, and come back with undo', async () => {
     const dbApi = show()
-    click('[ + bought: 2 ]')
-    click('[ delete all bought ]')
+    click('+ bought: 2')
+    click('delete all bought')
     expect(dbApi.deleteEntry).not.toHaveBeenCalled()
     click('delete for good')
-    fireEvent.click(await screen.findByRole('button', { name: '[ undo ]' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'undo' }))
     expect(dbApi.deleteEntry.mock.calls.map(([, id]) => id).sort()).toEqual(['b', 'c'])
     await waitFor(() => expect(dbApi.restoreEntries).toHaveBeenCalledWith('cart_items', [CART[1], CART[2]]))
   })
@@ -140,7 +140,7 @@ describe('bought items', () => {
     show()
     fireEvent.change(document.querySelector('[type="search"], .list-search input'), { target: { value: 'tent' } })
     expect(names()).toEqual([])
-    click('[ + bought: 1 ]')
+    click('+ bought: 1')
     expect(bought()).toEqual(['Tent'])
   })
 
@@ -156,7 +156,7 @@ describe('bought items', () => {
   it('leave a cart that says all is done', () => {
     show([CART[1]])
     expect(document.querySelector('.list-status').textContent).toBe('$_ all done.')
-    expect(screen.getByRole('button', { name: '[ + bought: 1 ]' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '+ bought: 1' })).toBeTruthy()
   })
 
   it('go with their label when it is deleted', async () => {

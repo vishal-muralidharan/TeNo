@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
+import { Copy, Check } from 'lucide-react'
 import { getPromptCurrentContent, getPromptCurrentVersion } from '../lib/db'
 import { copyText } from '../lib/copyText'
 import { findVariables } from '../lib/promptVariables'
@@ -100,7 +101,7 @@ export default function Prompts({ user, dbApi }) {
 
       <div className="prompts-header-row">
         <h2 className="tab-title" style={{ margin: 0 }}>prompts</h2>
-        <span className="prompts-readonly-badge">[ 1-click copy · edit in web ]</span>
+        <span className="prompts-readonly-badge">1-click copy · edit in web</span>
       </div>
 
       {groupedSections.length === 0 ? (
@@ -120,7 +121,7 @@ export default function Prompts({ user, dbApi }) {
                   const isCopied = copiedId === p.id
                   const currentVer = getPromptCurrentVersion(p)
                   const activeContent = getPromptCurrentContent(p)
-                  const verBadge = currentVer?.id ? `[${currentVer.id}]` : null
+                  const verBadge = currentVer?.id || null
 
                   return (
                     <div
@@ -148,14 +149,14 @@ export default function Prompts({ user, dbApi }) {
                         </div>
                         <button
                           type="button"
-                          className="prompt-copy-btn"
+                          className="icon-btn prompt-copy-btn"
                           onClick={(e) => {
                             e.stopPropagation()
                             handleCopy(p)
                           }}
                           aria-label={`Copy prompt ${p.title || 'untitled'}`}
                         >
-                          {isCopied ? '[ copied! ]' : '[ copy ]'}
+                          {isCopied ? <Check size={14} /> : <Copy size={14} />}
                         </button>
                       </div>
 

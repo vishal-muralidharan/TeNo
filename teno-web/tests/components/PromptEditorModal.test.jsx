@@ -27,9 +27,9 @@ describe('PromptEditorModal', () => {
   it('renders modal with new prompt title and empty fields', () => {
     render(<PromptEditorModal isOpen={true} onSave={vi.fn()} onClose={vi.fn()} />)
 
-    expect(screen.getByRole('dialog', { name: /> \.\/new_prompt/i })).toBeInTheDocument()
-    expect(screen.getByPlaceholderText('prompt_title...')).toHaveValue('')
-    expect(screen.getByPlaceholderText('type_prompt_content_here...')).toHaveValue('')
+    expect(screen.getByRole('dialog', { name: /new prompt/i })).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('prompt title...')).toHaveValue('')
+    expect(screen.getByPlaceholderText('type prompt content here...')).toHaveValue('')
     expect(screen.getByPlaceholderText('label...')).toHaveValue('')
   })
 
@@ -50,24 +50,24 @@ describe('PromptEditorModal', () => {
       />
     )
 
-    expect(screen.getByRole('dialog', { name: /> \.\/edit_prompt/i })).toBeInTheDocument()
-    expect(screen.getByPlaceholderText('prompt_title...')).toHaveValue('Bug Report Helper')
-    expect(screen.getByPlaceholderText('type_prompt_content_here...')).toHaveValue(existingPrompt.content)
+    expect(screen.getByRole('dialog', { name: /edit prompt/i })).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('prompt title...')).toHaveValue('Bug Report Helper')
+    expect(screen.getByPlaceholderText('type prompt content here...')).toHaveValue(existingPrompt.content)
     expect(screen.getByPlaceholderText('label...')).toHaveValue('coding')
   })
 
   it('disables save button when title or content is empty', () => {
     render(<PromptEditorModal isOpen={true} onSave={vi.fn()} onClose={vi.fn()} />)
 
-    const saveBtn = screen.getByRole('button', { name: '[ save ]' })
+    const saveBtn = screen.getByRole('button', { name: 'save' })
     expect(saveBtn).toBeDisabled()
 
     // Fill title only
-    fireEvent.change(screen.getByPlaceholderText('prompt_title...'), { target: { value: 'My Prompt' } })
+    fireEvent.change(screen.getByPlaceholderText('prompt title...'), { target: { value: 'My Prompt' } })
     expect(saveBtn).toBeDisabled()
 
     // Fill content
-    fireEvent.change(screen.getByPlaceholderText('type_prompt_content_here...'), {
+    fireEvent.change(screen.getByPlaceholderText('type prompt content here...'), {
       target: { value: 'Prompt body' },
     })
     expect(saveBtn).not.toBeDisabled()
@@ -77,13 +77,13 @@ describe('PromptEditorModal', () => {
     const onSave = vi.fn()
     render(<PromptEditorModal isOpen={true} onSave={onSave} onClose={vi.fn()} />)
 
-    fireEvent.change(screen.getByPlaceholderText('prompt_title...'), { target: { value: '  Refactor Code  ' } })
+    fireEvent.change(screen.getByPlaceholderText('prompt title...'), { target: { value: '  Refactor Code  ' } })
     fireEvent.change(screen.getByPlaceholderText('label...'), { target: { value: 'Dev' } })
-    fireEvent.change(screen.getByPlaceholderText('type_prompt_content_here...'), {
+    fireEvent.change(screen.getByPlaceholderText('type prompt content here...'), {
       target: { value: 'function test() {\n  return true;\n}' },
     })
 
-    const saveBtn = screen.getByRole('button', { name: '[ save ]' })
+    const saveBtn = screen.getByRole('button', { name: 'save' })
     fireEvent.click(saveBtn)
 
     expect(onSave).toHaveBeenCalledWith(
@@ -103,8 +103,8 @@ describe('PromptEditorModal', () => {
 
     render(<PromptEditorModal isOpen={true} prompt={prompt} onSave={onSave} onClose={vi.fn()} />)
 
-    fireEvent.change(screen.getByPlaceholderText('prompt_title...'), { target: { value: 'New Title' } })
-    fireEvent.click(screen.getByRole('button', { name: /> \.\/update|Update Current/i }))
+    fireEvent.change(screen.getByPlaceholderText('prompt title...'), { target: { value: 'New Title' } })
+    fireEvent.click(screen.getByRole('button', { name: /^update$|Update Current/i }))
 
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -121,7 +121,7 @@ describe('PromptEditorModal', () => {
   it('inserts indentation spaces when Tab is pressed in textarea', () => {
     render(<PromptEditorModal isOpen={true} onSave={vi.fn()} onClose={vi.fn()} />)
 
-    const textarea = screen.getByPlaceholderText('type_prompt_content_here...')
+    const textarea = screen.getByPlaceholderText('type prompt content here...')
     textarea.selectionStart = 0
     textarea.selectionEnd = 0
 
@@ -193,10 +193,10 @@ describe('PromptEditorModal', () => {
     // Check ASCII branches
     expect(screen.getByText(/├──/)).toBeInTheDocument()
     expect(screen.getByText(/└──/)).toBeInTheDocument()
-    expect(screen.getByText(/\[current\]/i)).toBeInTheDocument()
+    expect(screen.getByText(/^current$/i)).toBeInTheDocument()
 
     // Initially loads active version (v2) in editable state
-    const textarea = screen.getByPlaceholderText('type_prompt_content_here...')
+    const textarea = screen.getByPlaceholderText('type prompt content here...')
     expect(textarea).toHaveValue('Second refined version')
     expect(textarea).not.toHaveAttribute('readonly')
 
@@ -207,16 +207,16 @@ describe('PromptEditorModal', () => {
     // Textarea, title, and label now show v1 in read-only mode
     expect(textarea).toHaveValue('Initial prompt draft')
     expect(textarea).toHaveAttribute('readonly')
-    expect(screen.getByPlaceholderText('prompt_title...')).toHaveAttribute('readonly')
+    expect(screen.getByPlaceholderText('prompt title...')).toHaveAttribute('readonly')
     expect(screen.getByPlaceholderText('label...')).toHaveAttribute('readonly')
-    expect(screen.getByText(/> \[ viewing v1 · read-only \]/i)).toBeInTheDocument()
+    expect(screen.getByText(/viewing v1 · read-only/i)).toBeInTheDocument()
 
     // Cannot edit or save as new version when viewing an older version
-    expect(screen.queryByRole('button', { name: /> \.\/save_new/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /> \.\/update/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /save new/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^update$/i })).not.toBeInTheDocument()
 
     // Older versions can be copied
-    const copyBtns = screen.getAllByRole('button', { name: /\[ copy \]/i })
+    const copyBtns = screen.getAllByRole('button', { name: /^copy$/i })
     expect(copyBtns.length).toBeGreaterThan(0)
     fireEvent.click(copyBtns[0])
     await waitFor(() => {
@@ -224,7 +224,7 @@ describe('PromptEditorModal', () => {
     })
 
     // Restore button is visible
-    const restoreBtn = screen.getByRole('button', { name: /> \.\/restore/i })
+    const restoreBtn = screen.getByRole('button', { name: /^restore$/i })
     expect(restoreBtn).toBeInTheDocument()
 
     // Click restore
@@ -263,10 +263,10 @@ describe('PromptEditorModal', () => {
       />
     )
 
-    const textarea = screen.getByPlaceholderText('type_prompt_content_here...')
+    const textarea = screen.getByPlaceholderText('type prompt content here...')
     fireEvent.change(textarea, { target: { value: 'Third brand new draft' } })
 
-    const saveNewBtn = screen.getByRole('button', { name: /> \.\/save_new|Save as New Version/i })
+    const saveNewBtn = screen.getByRole('button', { name: /save new|Save as New Version/i })
     fireEvent.click(saveNewBtn)
 
     expect(onSave).toHaveBeenCalledWith(
@@ -309,10 +309,10 @@ describe('PromptEditorModal', () => {
       />
     )
 
-    const textarea = screen.getByPlaceholderText('type_prompt_content_here...')
+    const textarea = screen.getByPlaceholderText('type prompt content here...')
     fireEvent.change(textarea, { target: { value: 'Updated second version in place' } })
 
-    const updateBtn = screen.getByRole('button', { name: /> \.\/update|Update Current/i })
+    const updateBtn = screen.getByRole('button', { name: /^update$|Update Current/i })
     fireEvent.click(updateBtn)
 
     expect(onSave).toHaveBeenCalledWith(

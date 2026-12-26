@@ -10,7 +10,7 @@ import UndoMessage from '../../src/components/UndoMessage'
 import { canRestore, deleteWithUndo, offerUndo } from '../../src/lib/undo'
 
 const region = () => screen.getByRole('status')
-const button = () => screen.queryByRole('button', { name: '[ undo ]' })
+const button = () => screen.queryByRole('button', { name: 'undo' })
 const offer = (props) => act(async () => { offerUndo(props) })
 const click = () => act(async () => { fireEvent.click(button()) })
 const undoKey = (target = document.body, props = {}) => act(async () => { fireEvent.keyDown(target, { key: 'z', ctrlKey: true, ...props }) })

@@ -5,7 +5,7 @@ TeNo implements a highly customized dual-theme architecture, providing users wit
 ## The Themes
 
 ### 1. Minimalist (Brutalist / Terminal)
-The Minimalist theme is designed for maximum efficiency and a developer-centric aesthetic. It utilizes monospaced typography, stark high-contrast borders, bracket-enclosed navigation, and a lack of traditional GUI chrome. It focuses purely on data density and speed.
+The Minimalist theme is designed for maximum efficiency and a developer-centric aesthetic. It utilizes monospaced typography, stark high-contrast borders, plain text controls, and a lack of traditional GUI chrome. It focuses purely on data density and speed.
 
 ### 2. Modern (Glassmorphism)
 The Modern theme offers a premium, consumer-facing UI. It incorporates glassmorphic effects (translucent backgrounds with blur), rounded corners, soft gradients, dynamic hover states, and richer typography. This theme feels native to modern operating systems and provides a visually softer, more tactile experience.
@@ -25,5 +25,5 @@ To maintain clean styling architecture, the CSS is broken down logically:
 - Theme rules are scoped by attribute selectors on `<html>`, for example `[data-theme="dark"][data-style="minimal"]` and `[data-style="modern"]`.
 
 ### Translation Dictionary (`utils/uiConfig.jsx`)
-Because the text and iconography heavily differ between themes (e.g., a button might say `[ delete ]` in Minimalist but just display a Trash icon in Modern), TeNo uses a translation dictionary.
+Because the text and iconography heavily differ between themes (e.g., a button might say `delete` in Minimalist but just display a Trash icon in Modern), TeNo uses a translation dictionary.
 `uiConfig.jsx` exports a configuration object that components consume. Based on the active `styleMode`, the components dynamically render the correct labels, prefixes, or SVG icons.
