@@ -41,10 +41,10 @@ export default function TermsAgreementModal({ user, profileName, onClose }) {
     <div className={`confirm-modal-overlay ${isModern ? 'confirm-modal-overlay--modern' : ''}`} style={{ zIndex: 9999 }}>
       <style>{`
         .confirm-modal a {
-          color: white;
+          color: var(--text-primary);
         }
         .confirm-modal a:focus-visible {
-          outline-color: white;
+          outline-color: var(--text-primary);
         }
       `}</style>
       <div
@@ -61,13 +61,13 @@ export default function TermsAgreementModal({ user, profileName, onClose }) {
           We've updated our legal terms to better protect your privacy and outline our services.
           Please review the following documents:
         </p>
-        <ul style={{ paddingLeft: '20px', marginBottom: '20px', fontSize: '0.9rem', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <ul style={{ textAlign: 'left', paddingLeft: '20px', marginBottom: '20px', fontSize: '0.9rem', display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <li><a href="/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a></li>
           <li><a href="/terms-and-conditions" target="_blank" rel="noopener noreferrer">Terms and Conditions</a></li>
           <li><a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a></li>
         </ul>
         
-        <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', marginBottom: '24px', cursor: 'pointer', fontSize: '0.9rem' }}>
+        <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', marginBottom: '24px', cursor: 'pointer', fontSize: '0.9rem', textAlign: 'left' }}>
           <input 
             type="checkbox" 
             checked={agreed} 

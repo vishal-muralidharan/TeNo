@@ -18,6 +18,9 @@ import ListSearch from './ListSearch';
 import ListStatus from './ListStatus';
 import { doc, getDoc, serverTimestamp } from 'firebase/firestore';
 
+// A phone shows the URL keyboard and leaves the address as typed. The type stays "text", so example.com without https:// is allowed.
+const URL_KEYBOARD = { inputMode: 'url', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false };
+
 export default function LinkStorer({ collectionName = 'saved_links', title = 'Saved Links', isActive = true, user, dbApi, openFormSignal, terminalVisible = false, terminalHeight = 0, onLinkOpen }) {
   const { styleMode } = useTheme();
   const { isEnabled } = useFeatureFlags();
@@ -887,6 +890,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                     <div className="order-controls" style={{ display: 'flex', flexDirection: 'column', padding: '0 2px', gap: '0px' }}>
                       <button
                         className="icon-btn"
+                        aria-label="Move up"
                         onClick={(e) => handleMoveWithinDisplay(e, globalIndex, -1)}
                         disabled={!canMoveUp}
                         style={{ padding: '0px', border: 'none', height: '12px', lineHeight: 1 }}
@@ -895,6 +899,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                       </button>
                       <button
                         className="icon-btn"
+                        aria-label="Move down"
                         onClick={(e) => handleMoveWithinDisplay(e, globalIndex, 1)}
                         disabled={!canMoveDown}
                         style={{ padding: '0px', border: 'none', height: '12px', lineHeight: 1 }}
@@ -918,6 +923,8 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                   {writable && (
                   <button
                     className={`icon-btn ${link.isFavorite ? 'favorited' : ''}`}
+                    aria-label="Favorite"
+                    aria-pressed={Boolean(link.isFavorite)}
                     onClick={(e) => { e.stopPropagation(); toggleFavorite(link.id, link.isFavorite); }}
                   >
                     <Star size={20} fill={link.isFavorite ? 'var(--color-accent)' : 'none'} />
@@ -949,6 +956,8 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                   <div className="menu-wrapper">
                     <button
                       className="icon-btn"
+                      aria-label="More actions"
+                      aria-expanded={activeMenu === link.id}
                       onClick={(e) => {
                         e.stopPropagation();
                         if (activeMenu === link.id) {
@@ -1004,7 +1013,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
         {isFormOpen ? ui.toggleForm.close : ui.toggleForm.open}
       </button>
 
-      <div className={`collapsible-form ${isFormOpen ? 'open' : ''}`} ref={formRef}>
+      <div className={`collapsible-form ${isFormOpen ? 'open' : ''}`} ref={formRef} inert={!isFormOpen}>
         <form className="input-group" onSubmit={handleSubmit}>
         <div className="typing-caret-field" data-empty={!nickname}>
           <input
@@ -1023,6 +1032,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
             id="add-url"
             name="add-url"
             type="text"
+            {...URL_KEYBOARD}
             placeholder="Enter URL"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
@@ -1033,6 +1043,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
             id="add-alt-url"
             name="add-alt-url"
             type="text"
+            {...URL_KEYBOARD}
             placeholder="Alternate URL (optional)"
             value={altUrl}
             onChange={(e) => setAltUrl(e.target.value)}
@@ -1154,8 +1165,8 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                       whiteSpace: 'nowrap',
                       display: 'inline-flex', alignItems: 'center', gap: '4px',
                     }}>
-                      {isModern
-                        ? ui.share.badgeCount.replace('{n}', Object.keys(sharing.labelOf(section.label)?.members || {}).length)
+                      {isModern && Object.keys(sharing.labelOf(section.label).members || {}).length > 1
+                        ? ui.share.badgeCount.replace('{n}', Object.keys(sharing.labelOf(section.label).members).length)
                         : ui.share.badge}
                     </span>
                   )}
@@ -1307,6 +1318,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                    id="edit-url"
                    name="edit-url"
                    type="text" 
+                   {...URL_KEYBOARD}
                    value={editingItem.url} 
                    onChange={e => setEditingItem({...editingItem, url: e.target.value})}
                    placeholder="URL"
@@ -1317,6 +1329,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                    id="edit-altUrl"
                    name="edit-altUrl"
                    type="text" 
+                   {...URL_KEYBOARD}
                    value={editingItem.altUrl || ''} 
                    onChange={e => setEditingItem({...editingItem, altUrl: e.target.value})}
                    placeholder="Alt URL (optional)"

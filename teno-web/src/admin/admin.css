@@ -32,6 +32,12 @@ body:has(.fa-page) {
   margin: 0;
 }
 
+/* The modern theme rewrites the capitals of these elements. Here the text, and the email, stay as written. */
+.fa-page :is(h1, h2, h3, p, label),
+.fa-page :is(h1, h2, h3, p, label)::first-letter {
+  text-transform: none;
+}
+
 .fa-page h1 { font-size: 1.5rem; }
 .fa-page h2 { font-size: 1.2rem; }
 .fa-page h3 { font-size: 0.95rem; margin: 32px 0 8px; }
@@ -41,6 +47,16 @@ body:has(.fa-page) {
 .fa-muted { color: var(--fa-muted); font-size: 0.875rem; }
 .fa-error { color: var(--fa-danger); }
 .fa-status { min-height: 1.5em; }
+
+/* The list is long. The result of a change stays in view, also far down the list. */
+main > .fa-status:not(:empty),
+main > .fa-error {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 0;
+  background: var(--fa-bg);
+}
 
 .fa-header,
 .fa-tools,

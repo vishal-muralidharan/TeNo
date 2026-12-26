@@ -106,6 +106,15 @@ describe('flags page', () => {
     expect(client.saveFlags).toHaveBeenCalledWith({ new_db_schema: true })
   })
 
+  it('brings the question into view, which an iPhone does not do for a focused button', async () => {
+    const shown = []
+    const scroll = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function () { shown.push(this) })
+    const { user } = setup(ADMIN)
+    await user.click(toggle('New database layout'))
+    expect(shown).toContain(screen.getByRole('group', { name: 'Confirm this change' }))
+    scroll.mockRestore()
+  })
+
   it('resets only the changed flags, after a question', async () => {
     const { client, user } = setup(ADMIN, { cart: false, new_db_schema: true })
     await user.click(screen.getByRole('button', { name: 'Reset all' }))

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 
 const matches = (flag, query) =>
   `${flag.label} ${flag.key} ${flag.description} ${flag.group}`.toLowerCase().includes(query.trim().toLowerCase())
@@ -100,8 +100,15 @@ export default function FlagsPanel({ client, flags }) {
 }
 
 function Question({ text, onYes, onNo }) {
+  const boxRef = useRef(null)
+
+  // An iPhone does not scroll to a button that gets the focus by itself, so the question could open below the screen
+  useEffect(() => {
+    boxRef.current?.scrollIntoView?.({ block: 'center' })
+  }, [])
+
   return (
-    <div className="fa-question" role="group" aria-label="Confirm this change">
+    <div ref={boxRef} className="fa-question" role="group" aria-label="Confirm this change">
       <p>{text}</p>
       <button type="button" className="fa-button fa-primary" autoFocus onClick={onYes}>Change it</button>
       <button type="button" className="fa-button" onClick={onNo}>Cancel</button>

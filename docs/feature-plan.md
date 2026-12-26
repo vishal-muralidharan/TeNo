@@ -224,3 +224,6 @@ Status: Blocked. `LEGAL_CONTACTS` in `teno-web/src/lib/legal.js` needs six real 
 ## Later
 
 - X8: on phones, the tab bar of the modern theme was wider than the screen. Fixed as part of F7, because it pushed the undo message off the screen.
+- X9: use the date and time pickers of the phone for a due date. It is typed as text now, on the letters keyboard.
+- X10: make "forgot password?" and "register" on the login page real buttons, so the keyboard and screen readers reach them.
+- X11: hide the "/" shortcut hint in the search fields on touch screens.
