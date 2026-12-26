@@ -69,6 +69,10 @@ describe('themes', () => {
     expect(read(path)).not.toMatch(/color: '?(white|#fff)/i)
   })
 
+  it('colors the legal links of the register form', () => {
+    expect(rules(read('index.css')).find((r) => r.selector === '.auth-page a')?.body).toContain('color: var(--text-primary)')
+  })
+
   it('takes the color of a favorite from the theme', () => {
     expect(read('index.css')).toContain('--color-accent: var(--text-primary)')
   })
