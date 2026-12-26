@@ -340,6 +340,7 @@ export default function Reminders({ user, dbApi, isActive = true }) {
                     <div className="order-controls" style={{ display: 'flex', flexDirection: 'column', padding: '0 4px', gap: '2px' }}>
                       <button
                         className="icon-btn"
+                        aria-label="Move up"
                         onClick={(e) => moveReminderWithinSection(e, globalIndex, -1)}
                         disabled={!canMoveUp}
                         style={{ padding: '0px', border: 'none', height: '14px', lineHeight: 1 }}
@@ -348,6 +349,7 @@ export default function Reminders({ user, dbApi, isActive = true }) {
                       </button>
                       <button
                         className="icon-btn"
+                        aria-label="Move down"
                         onClick={(e) => moveReminderWithinSection(e, globalIndex, 1)}
                         disabled={!canMoveDown}
                         style={{ padding: '0px', border: 'none', height: '14px', lineHeight: 1 }}
@@ -359,7 +361,7 @@ export default function Reminders({ user, dbApi, isActive = true }) {
                       <Copy size={14} />
                     </button>
                     {writable && (
-                      <button className="icon-btn" onClick={() => requestEdit(r)}>
+                      <button className="icon-btn" aria-label="Edit" onClick={() => requestEdit(r)}>
                         <Edit2 size={14} />
                       </button>
                     )}

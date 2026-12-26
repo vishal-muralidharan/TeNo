@@ -369,3 +369,32 @@ describe('click-outside closes add-link form', () => {
     })
   })
 })
+
+describe('on a phone', () => {
+  it('the fields of a closed form cannot get the focus', async () => {
+    const user = userEvent.setup()
+    renderStorer()
+    const form = document.querySelector('.collapsible-form')
+
+    expect(form).toHaveAttribute('inert')
+    await user.click(document.querySelector('.toggle-form-btn'))
+    expect(form).not.toHaveAttribute('inert')
+  })
+
+  it('URL fields ask for the web address keyboard and no corrections', () => {
+    renderStorer()
+    for (const id of ['add-url', 'add-alt-url']) {
+      const field = document.getElementById(id)
+      expect(field).toHaveAttribute('inputmode', 'url')
+      expect(field).toHaveAttribute('autocapitalize', 'none')
+      expect(field).toHaveAttribute('autocorrect', 'off')
+    }
+  })
+
+  it('every icon button of a card has a name', () => {
+    renderStorer([{ id: 'a', url: 'https://example.com', nickname: 'Docs', isFavorite: true }])
+
+    expect(screen.getByRole('button', { name: 'Favorite' })).toHaveAttribute('aria-pressed', 'true')
+    for (const button of document.querySelectorAll('.list-item button')) expect(button).toHaveAccessibleName()
+  })
+})
