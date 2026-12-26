@@ -84,6 +84,20 @@ function withoutAccess({ labelId: _, ownerId: __, memberUids: ___, members: ____
   return data;
 }
 
+/**
+ * Listens to a list, and also reports when the server confirms what came from the cache. Firestore leaves that out by
+ * default. Without it, a list that is empty after a lost connection looks as if it never loaded.
+ */
+function listenToList(listQuery, next, onError) {
+  let wasFromCache;
+  return onSnapshot(listQuery, { includeMetadataChanges: true }, (snapshot) => {
+    const fromCache = snapshot.metadata.fromCache;
+    if (snapshot.docChanges().length === 0 && fromCache === wasFromCache) return;
+    wasFromCache = fromCache;
+    next(snapshot);
+  }, onError);
+}
+
 export class TeNoDatabase {
   constructor(uid, isNewSchema) {
     this.uid = uid;
@@ -118,8 +132,8 @@ export class TeNoDatabase {
         metadata: { fromCache: own.metadata?.fromCache === true || shared.metadata?.fromCache === true },
       });
     };
-    const stopOwn = onSnapshot(query(collection(db, 'users', this.uid, PRIVATE[name])), (snapshot) => { own = snapshot; send(); }, onError);
-    const stopShared = onSnapshot(
+    const stopOwn = listenToList(query(collection(db, 'users', this.uid, PRIVATE[name])), (snapshot) => { own = snapshot; send(); }, onError);
+    const stopShared = listenToList(
       query(collection(db, name), where('memberUids', 'array-contains', this.uid)),
       (snapshot) => { shared = snapshot; send(); },
       (error) => {
@@ -174,7 +188,7 @@ export class TeNoDatabase {
         collection(db, 'links'),
         where('memberUids', 'array-contains', this.uid)
       );
-      return onSnapshot(q, callback, onError);
+      return listenToList(q, callback, onError);
     } else {
       return this.subscribeWithShared('links', callback, onError);
     }
