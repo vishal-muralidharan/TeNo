@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { NO_DUE, dueFields, dueStatus, dueText, parseDue, quickDue } from '../../src/lib/dueDate'
+import { NO_DUE, dueFields, dueStatus, dueText, parseDue, quickDue, withColon, withDashes } from '../../src/lib/dueDate'
 
 const local = (...parts) => new Date(...parts)
 const stamp = (date) => ({ toMillis: () => date.getTime() })
@@ -32,6 +32,32 @@ describe('parseDue', () => {
 
   it('gives no date for empty fields', () => {
     expect(parseDue(NO_DUE)).toEqual({ ok: true, dueAt: null })
+  })
+})
+
+/** Types a text key by key, as a controlled field sees it */
+const typed = (text, format) => [...text].reduce((value, key) => format(value + key), '')
+/** Every value a field shows while it is emptied with the delete key */
+const emptied = (value, format) => { for (let i = 0; i < 20 && value; i += 1) value = format(value.slice(0, -1)); return value }
+
+describe('typing on a number keypad', () => {
+  it.each([
+    ['20310402', '2031-04-02'], ['2031-04-02', '2031-04-02'], ['2031-4-2', '2031-4-2'], ['soon', 'soon'],
+  ])('a date typed as %j becomes %j', (keys, expected) => {
+    expect(typed(keys, withDashes)).toBe(expected)
+    expect(withDashes(keys)).toBe(expected)
+  })
+
+  it.each([
+    ['1430', '14:30'], ['0905', '09:05'], ['930', '9:30'], ['8:00', '8:00'], ['14:30', '14:30'], ['9', '9'], ['2pm', '2pm'], ['2:15 pm', '2:15 pm'], ['12am', '12am'],
+  ])('a time typed as %j becomes %j', (keys, expected) => {
+    expect(typed(keys, withColon)).toBe(expected)
+  })
+
+  it('the delete key gets past the dashes and the colon', () => {
+    expect(emptied('2031-04-02', withDashes)).toBe('')
+    expect(emptied('14:30', withColon)).toBe('')
+    expect(emptied('9:30', withColon)).toBe('')
   })
 })
 

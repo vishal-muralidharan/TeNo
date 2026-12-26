@@ -1,5 +1,5 @@
 import { getUiConfig } from '../utils/uiConfig'
-import { NO_DUE, quickDue } from '../lib/dueDate'
+import { NO_DUE, quickDue, withColon, withDashes } from '../lib/dueDate'
 import NotificationControl from './NotificationControl'
 
 const QUICK_PICKS = ['today', 'tomorrow', 'nextWeek']
@@ -21,21 +21,25 @@ export default function DueDateField({ value, onChange, invalid = false, styleMo
       <div className="due-row">
         <input
           type="text"
+          inputMode="numeric"
+          autoComplete="off"
           aria-label="Due date"
           aria-invalid={invalid}
           placeholder="YYYY-MM-DD"
           maxLength={10}
           value={value.date}
-          onChange={(event) => onChange({ ...value, date: event.target.value })}
+          onChange={(event) => onChange({ ...value, date: withDashes(event.target.value) })}
         />
         <input
           type="text"
+          inputMode="numeric"
+          autoComplete="off"
           aria-label="Due time"
           aria-invalid={invalid}
           placeholder="HH:MM (09:00)"
           maxLength={8}
           value={value.time}
-          onChange={(event) => onChange({ ...value, time: event.target.value })}
+          onChange={(event) => onChange({ ...value, time: withColon(event.target.value) })}
         />
       </div>
       {invalid && <p role="alert">{ui.due.invalid}</p>}

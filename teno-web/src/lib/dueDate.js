@@ -34,6 +34,12 @@ export function quickDue(pick, now = new Date()) {
   return toFields(date)
 }
 
+/** Adds the dashes while the digits of a date are typed: a number keypad has none. Other text stays as it is. */
+export const withDashes = (text) => text.replace(/^(\d{4})(\d)/, '$1-$2').replace(/^(\d{4}-\d{2})(\d)/, '$1-$2')
+
+/** Adds the colon to a time. A first digit from 3 to 9 is the whole hour, so "930" is 9:30. */
+export const withColon = (text) => text.replace(/^([3-9]|\d{2})(\d)/, '$1:$2')
+
 function parseTime(text) {
   if (!text) return [DEFAULT_HOUR, 0]
   const match = /^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i.exec(text)

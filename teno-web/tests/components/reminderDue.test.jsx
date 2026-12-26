@@ -49,6 +49,17 @@ describe('adding a due date', () => {
     await waitFor(() => expect(dbApi.addReminder).toHaveBeenCalledWith({ text: 'Call', label: '', dueAt: new Date(2031, 3, 2, 14, 30) }))
   })
 
+  it('opens the number keypad of a phone and needs only digits', async () => {
+    const dbApi = show()
+    openAdd()
+    expect(screen.getByLabelText('Due date')).toHaveAttribute('inputmode', 'numeric')
+    expect(screen.getByLabelText('Due time')).toHaveAttribute('inputmode', 'numeric')
+    fill('20310402', '1430')
+    expect(screen.getByLabelText('Due date').value).toBe('2031-04-02')
+    add()
+    await waitFor(() => expect(dbApi.addReminder).toHaveBeenCalledWith({ text: 'Call', label: '', dueAt: new Date(2031, 3, 2, 14, 30) }))
+  })
+
   it('fills the fields with a quick pick', () => {
     show()
     openAdd()
