@@ -407,6 +407,10 @@ rules:
   - path: teno-web/.env.local
     reason: Pre-existing violation recorded on web-hazards pack apply
   pack: web-hazards@1
+- id: ship-in-groups
+  area: verify
+  text: Push and open a pull request only for a feature, a risky change (login, security rules, database, dependencies, deploy or CI settings), a group of 5 separate small fixes or tasks (not 5 commits), or an urgent fix the owner asked for. Until then keep small changes as local commits on 1 branch and report them as held. Never skip the local lint, test and build.
+  enforced_by: manual
 - id: zero-sed
   area: verify
   text: Never use sed commands for file editing, building, or test hacks.
