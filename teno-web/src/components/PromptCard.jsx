@@ -30,7 +30,7 @@ export default function PromptCard({
   const versionNum = String(currentTag).match(/^v(\d+)$/i)?.[1]
   const versionBadgeText = isModern
     ? (versionNum ? `${ui.prompts.versionBadgePrefix}${versionNum}` : currentTag)
-    : `[${currentTag}]`
+    : currentTag
 
   const showCopied = () => {
     setIsFilling(false)
@@ -98,39 +98,33 @@ export default function PromptCard({
           <div className="prompt-card-actions" onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
-              className="prompt-card-btn prompt-card-btn-copy"
+              className="icon-btn prompt-card-btn prompt-card-btn-copy"
               onClick={handleCopy}
               title={copied ? ui.prompts.copySuccess : ui.prompts.copy}
               aria-label={copied ? ui.prompts.copySuccess : ui.prompts.copy}
             >
-              {copied ? (
-                isModern ? <Check size={14} /> : ui.prompts.copySuccess
-              ) : (
-                isModern ? <Copy size={14} /> : ui.prompts.copy
-              )}
+              {copied ? <Check size={14} /> : <Copy size={14} />}
             </button>
             {onEdit && (
               <button
                 type="button"
-                className="prompt-card-btn prompt-card-btn-edit"
+                className="icon-btn prompt-card-btn prompt-card-btn-edit"
                 onClick={handleEditClick}
                 title={readOnly ? ui.prompts.view : ui.prompts.edit}
                 aria-label={readOnly ? ui.prompts.view : ui.prompts.edit}
               >
-                {isModern
-                  ? (readOnly ? <Eye size={14} /> : <Edit2 size={14} />)
-                  : (readOnly ? ui.prompts.view : ui.prompts.edit)}
+                {readOnly ? <Eye size={14} /> : <Edit2 size={14} />}
               </button>
             )}
             {onDelete && (
               <button
                 type="button"
-                className="prompt-card-btn prompt-card-btn-delete"
+                className="icon-btn prompt-card-btn prompt-card-btn-delete"
                 onClick={handleDeleteClick}
                 title={ui.prompts.delete}
                 aria-label={ui.prompts.delete}
               >
-                {isModern ? <Trash2 size={14} /> : ui.prompts.delete}
+                <Trash2 size={14} />
               </button>
             )}
           </div>

@@ -12,6 +12,7 @@ import CompletedReminders from '../../../teno-web/src/components/CompletedRemind
 import { useSectionLabels } from '../lib/useSectionLabels';
 import { findDuplicate } from '../lib/urlKey';
 import { matchesLink, statusAfter } from '../lib/search';
+import { TITLE_MAX, clipTitle } from '../lib/titles';
 import { canReadTab, currentTabFields, pageFields } from '../browserTab';
 import ListSearch from '../../../teno-web/src/components/ListSearch';
 import ListStatus from '../../../teno-web/src/components/ListStatus';
@@ -95,7 +96,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
     setFormError(fields ? '' : 'this page has no web address to save.');
     if (fields) {
       setUrl(fields.url);
-      setNickname(fields.nickname);
+      setNickname(clipTitle(fields.nickname));
     }
     setIsFormOpen(true);
     setScrollTrigger((value) => value + 1);
@@ -675,7 +676,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
 
                   <div className="item-text-stack">
                     <span className="item-text">
-                      {globalIndex < 9 && <span style={{ opacity: 0.5, marginRight: '6px', fontSize: '0.9em' }}>[{globalIndex + 1}]</span>}
+                      {globalIndex < 9 && <span style={{ opacity: 0.5, marginRight: '6px', fontSize: '0.9em' }}>{globalIndex + 1}</span>}
                       {link.nickname}
                     </span>
                     {showLabelChip && link.label && <span className="label-chip">{link.label}</span>}
@@ -785,11 +786,11 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
         className="toggle-form-btn" 
         onClick={() => { setIsFormOpen(!isFormOpen); if (!isFormOpen) setScrollTrigger(s => s + 1); }}
       >
-        &gt; [ {isFormOpen ? '- close' : '+ add_new'} ]
+        {isFormOpen ? '- close' : '+ add new'}
       </button>
       {canReadTab() && (
         <button type="button" className="toggle-form-btn" onClick={(e) => { e.stopPropagation(); saveCurrentTab(); }}>
-          &gt; [ + save_tab ]
+          + save tab
         </button>
       )}
 
@@ -798,6 +799,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
         <div className="typing-caret-field" data-empty={!nickname}>
           <input
             id="ext-add-nickname"
+            maxLength={TITLE_MAX}
             name="ext-add-nickname"
             ref={nicknameInputRef}
             type="text"
@@ -1025,6 +1027,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                <div className="typing-caret-field" data-empty={!editingItem.nickname}>
                  <input 
                    id="ext-edit-nickname"
+                   maxLength={TITLE_MAX}
                    name="ext-edit-nickname"
                    type="text" 
                    value={editingItem.nickname} 

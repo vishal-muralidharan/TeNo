@@ -28,7 +28,7 @@ const fill = (date, time) => {
 const add = () => fireEvent.click(button('Add'))
 const openAdd = () => {
   type(screen.getByPlaceholderText(/add new reminder/i), 'Call')
-  fireEvent.click(button('[ + due_date ]'))
+  fireEvent.click(button('+ due date'))
 }
 const openEdit = () => fireEvent.click([...document.querySelectorAll('.reminder-item .item-actions > button')].at(-1))
 const save = () => fireEvent.click(button('Save'))
@@ -48,10 +48,10 @@ describe('adding a due date', () => {
   it('fills the fields with a quick pick', () => {
     show()
     openAdd()
-    fireEvent.click(button('[ tomorrow ]'))
+    fireEvent.click(button('tomorrow'))
     expect(screen.getByLabelText('Due time').value).toBe('09:00')
     expect(screen.getByLabelText('Due date').value).toMatch(/^\d{4}-\d{2}-\d{2}$/)
-    fireEvent.click(button('[ remove ]'))
+    fireEvent.click(button('remove'))
     expect(screen.getByLabelText('Due date').value).toBe('')
   })
 
@@ -59,7 +59,7 @@ describe('adding a due date', () => {
     const dbApi = show()
     openAdd()
     fill('2031-04-02', '')
-    fireEvent.click(button('[ - due_date ]'))
+    fireEvent.click(button('- due date'))
     add()
     await waitFor(() => expect(dbApi.addReminder).toHaveBeenCalledWith({ text: 'Call', label: '' }))
   })
@@ -118,7 +118,7 @@ describe('editing', () => {
   it('removes a due date', async () => {
     const dbApi = show([saved])
     openEdit()
-    fireEvent.click(button('[ remove ]'))
+    fireEvent.click(button('remove'))
     save()
     await waitFor(() => expect(dbApi.updateReminder).toHaveBeenCalledWith('a', { text: 'Old', label: 'home', dueAt: null }))
   })

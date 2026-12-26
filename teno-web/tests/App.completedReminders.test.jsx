@@ -163,7 +163,7 @@ describe('App and completed reminders', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     await renderSignedIn()
     await act(async () => { await shared.props.deleteAllReminders() })
-    await act(async () => { screen.getByRole('button', { name: '[ undo ]' }).click() })
+    await act(async () => { screen.getByRole('button', { name: 'undo' }).click() })
     expect(shared.api.restoreReminders).toHaveBeenCalledWith([ITEMS[0]])
 
     shared.api.deleteAllReminders.mockRejectedValue(new Error('denied'))
