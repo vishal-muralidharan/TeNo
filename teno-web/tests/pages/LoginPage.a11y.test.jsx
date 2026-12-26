@@ -59,6 +59,21 @@ describe('LoginPage fields have names and autocomplete values', () => {
     expect(field('confirm password')).toHaveAttribute('autocomplete', 'new-password')
   })
 
+  it('the links under the fields are buttons that do not submit the form', () => {
+    renderLogin()
+    for (const [name, next] of [
+      ['Need an account? Register', 'Already have an account? Log in'],
+      ['Already have an account? Log in', 'Forgot password?'],
+      ['Forgot password?', 'Back to log in'],
+      ['Back to log in', 'Forgot password?'],
+    ]) {
+      const link = screen.getByRole('button', { name })
+      expect(link).toHaveAttribute('type', 'button')
+      fireEvent.click(link)
+      expect(screen.getByRole('button', { name: next })).toBeInTheDocument()
+    }
+  })
+
   it('the reset form field has a name and the reset message makes no time claim', async () => {
     const { container } = renderLogin()
     fireEvent.click(screen.getByText('Forgot password?'))

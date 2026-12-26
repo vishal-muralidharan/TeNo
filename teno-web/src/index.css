@@ -225,6 +225,35 @@ body {
   color: var(--text-primary);
 }
 
+/* A button that looks like a link */
+.auth-page .auth-link {
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 400;
+  text-decoration: underline;
+  text-transform: inherit;
+}
+
+.auth-page .auth-link-small {
+  align-self: flex-end;
+  width: auto;
+  margin: -0.5rem 0;
+  font-size: 0.85rem;
+}
+
+@media (hover: hover) {
+  .auth-page .auth-link:hover:not(:disabled) {
+    background: none;
+    color: var(--text-primary);
+  }
+}
+
 .auth-main {
   display: flex;
   justify-content: center;

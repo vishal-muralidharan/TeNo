@@ -188,12 +188,13 @@ export default function LoginPage({ user, loadingAuth }) {
               <button type="submit" className="btn-primary" style={{ width: '100%', padding: '0.75rem', fontSize: '1rem', fontFamily: 'inherit', fontWeight: '500' }}>
                 Send Reset Email
               </button>
-              <p
+              <button
+                type="button"
+                className="auth-link"
                 onClick={() => { setIsResettingPassword(false); setAuthError(''); setAuthStatus('') }}
-                style={{ textAlign: 'center', fontSize: '0.95rem', color: 'var(--text-muted)', cursor: 'pointer', marginTop: '1rem', textDecoration: 'underline', marginBottom: '0' }}
               >
                 Back to log in
-              </p>
+              </button>
             </div>
           </form>
         ) : (
@@ -275,12 +276,13 @@ export default function LoginPage({ user, loadingAuth }) {
                 </label>
               )}
               {!isRegistering && (
-                <p
+                <button
+                  type="button"
+                  className="auth-link auth-link-small"
                   onClick={() => { setIsResettingPassword(true); setAuthError(''); setAuthStatus('') }}
-                  style={{ textAlign: 'right', fontSize: '0.85rem', color: 'var(--text-muted)', cursor: 'pointer', marginTop: '0', textDecoration: 'underline' }}
                 >
                   Forgot password?
-                </p>
+                </button>
               )}
             </div>
 
@@ -288,7 +290,9 @@ export default function LoginPage({ user, loadingAuth }) {
               <button type="submit" className="btn-primary" style={{ width: '100%', padding: '0.75rem', fontSize: '1rem', fontFamily: 'inherit', fontWeight: '500' }}>
                 {isRegistering ? 'Create Account' : 'Log in'}
               </button>
-              {canRegister && <p
+              {canRegister && <button
+                type="button"
+                className="auth-link"
                 onClick={() => {
                   setIsRegistering(!isRegistering)
                   setAuthError('')
@@ -296,10 +300,9 @@ export default function LoginPage({ user, loadingAuth }) {
                   setPassword('')
                   setConfirmPassword('')
                 }}
-                style={{ textAlign: 'center', fontSize: '0.95rem', color: 'var(--text-muted)', cursor: 'pointer', marginTop: '1rem', textDecoration: 'underline', marginBottom: '0' }}
               >
                 {isRegistering ? 'Already have an account? Log in' : 'Need an account? Register'}
-              </p>}
+              </button>}
             </div>
           </form>
         )}

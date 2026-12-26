@@ -211,3 +211,13 @@ it('switches dragging and the sliding animation off while searching in the moder
   expect([...document.querySelectorAll('.list-item')].some((item) => item.style.transform.includes('translate'))).toBe(false)
   theme.styleMode = 'minimal'
 })
+
+describe('the hint about the / key', () => {
+  it.each([[false, 'search... ( / )'], [true, 'search...']])('touch screen %s shows %j', (matches, expected) => {
+    const original = window.matchMedia
+    window.matchMedia = (query) => ({ matches: matches && query === '(pointer: coarse)', addEventListener() {}, removeEventListener() {} })
+    showLinks()
+    expect(screen.getByRole('textbox', { name: /^search/i })).toHaveAttribute('placeholder', expected)
+    window.matchMedia = original
+  })
+})

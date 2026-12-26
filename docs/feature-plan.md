@@ -224,6 +224,6 @@ Status: Blocked. `LEGAL_CONTACTS` in `teno-web/src/lib/legal.js` needs six real 
 ## Later
 
 - X8: on phones, the tab bar of the modern theme was wider than the screen. Fixed as part of F7, because it pushed the undo message off the screen.
-- X9: use the date and time pickers of the phone for a due date. It is typed as text now, on the letters keyboard.
-- X10: make "forgot password?" and "register" on the login page real buttons, so the keyboard and screen readers reach them.
-- X11: hide the "/" shortcut hint in the search fields on touch screens.
+- X9: done. A due date opens the number keypad of a phone, and the dashes and the colon fill themselves in. The date and time pickers of the phone are not used, because the project rule `ui-no-native-pickers` rules them out.
+- X10: done. "Forgot password?", "register" and "back to log in" on the login page are real buttons, so the keyboard and screen readers reach them.
+- X11: done. The search fields show no "/" shortcut hint on touch screens. The key itself still works.
