@@ -7,7 +7,7 @@
   --link-card-width: 240px;
   --terminal-height: clamp(190px, 30vh, 50vh);
 
-  --color-accent: #ffffff;
+  --color-accent: var(--text-primary); /* the star of a favorite. White cannot be seen on a light card. */
   --color-danger: #ef4444;
   --color-success: #22c55e;
 
@@ -113,6 +113,14 @@
   margin: 0;
   padding: 0;
   text-transform: var(--text-transform);
+  transition: background-color 0.2s ease, border-color 0.2s ease, border-radius 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Only here, not on every element: text that inherits a fading color keeps the old one in Safari after a theme switch */
+a,
+button,
+input,
+textarea {
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, border-radius 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -196,14 +204,18 @@ body {
   text-transform: none !important;
 }
 
-.topbar-action-btn:hover {
-  color: var(--bg-app);
-  background: var(--text-primary);
-  border-color: var(--text-primary);
+@media (hover: hover) {
+  .topbar-action-btn:hover {
+    color: var(--bg-app);
+    background: var(--text-primary);
+    border-color: var(--text-primary);
+  }
 }
 
+/* The body does not scroll, so this page does: on a small phone the register form is taller than the screen */
 .auth-page {
-  min-height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
 }
@@ -212,7 +224,7 @@ body {
   display: flex;
   justify-content: center;
   align-items: center;
-  flex: 1;
+  flex: 1 0 auto;
   padding: 1rem;
 }
 
@@ -248,10 +260,12 @@ body {
   border-radius: var(--border-radius);
 }
 
-.top-nav button:hover {
-  background-color: var(--bg-surface-hover);
-  color: var(--text-primary);
-  border-color: var(--border-color);
+@media (hover: hover) {
+  .top-nav button:hover {
+    background-color: var(--bg-surface-hover);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+  }
 }
 
 .top-nav button.active {
@@ -387,6 +401,32 @@ body {
 
   .label-group-card {
     min-width: 100%;
+  }
+}
+
+/* The 5 tabs fit on a phone, so the last one is not hidden past the edge */
+@media (max-width: 599px) {
+  [data-style="modern"] .top-nav {
+    padding: 8px;
+    gap: 0;
+  }
+
+  [data-style="modern"] .top-nav button {
+    flex: 1 0 auto;
+    padding: 6px 8px;
+  }
+}
+
+/* The smallest phones, and larger ones with a zoomed display */
+@media (max-width: 359px) {
+  .top-nav button,
+  [data-style="modern"] .top-nav button {
+    padding: 6px 4px;
+    font-size: 0.8rem;
+  }
+
+  .item-actions {
+    flex-wrap: wrap;
   }
 }
 
@@ -589,10 +629,12 @@ textarea.meta-input {
   justify-content: flex-start;
 }
 
-.toggle-form-btn:hover {
-  background: none;
-  border: none;
-  color: var(--color-bg-hover);
+@media (hover: hover) {
+  .toggle-form-btn:hover {
+    background: none;
+    border: none;
+    color: var(--color-bg-hover);
+  }
 }
 
 .collapsible-form {
@@ -629,17 +671,21 @@ button[type="submit"],
   background-color: var(--text-primary);
 }
 
-button[type="submit"]:hover:not(:disabled),
-.btn-primary:hover:not(:disabled) {
-  background-color: var(--bg-app);
-  color: var(--text-primary);
-  border-color: var(--text-primary);
+@media (hover: hover) {
+  button[type="submit"]:hover:not(:disabled),
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    border-color: var(--text-primary);
+  }
 }
 
-button:hover:not(:disabled) {
-  background-color: var(--text-primary);
-  color: var(--bg-app);
-  border-color: var(--text-primary);
+@media (hover: hover) {
+  button:hover:not(:disabled) {
+    background-color: var(--text-primary);
+    color: var(--bg-app);
+    border-color: var(--text-primary);
+  }
 }
 
 button:disabled {
@@ -654,10 +700,12 @@ button.danger {
   color: var(--color-text-muted);
 }
 
-button.danger:hover {
-  background-color: #fff;
-  color: #000;
-  border-color: #fff;
+@media (hover: hover) {
+  button.danger:hover {
+    background-color: #fff;
+    color: #000;
+    border-color: #fff;
+  }
 }
 
 /* List Items */
@@ -800,7 +848,7 @@ button.danger:hover {
   gap: 12px;
   width: min(420px, calc(100vw - 24px));
   max-width: none;
-  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
   overflow-y: auto;
   text-align: left;
 }
@@ -1056,14 +1104,18 @@ input[type="text"].list-search-input:focus {
   padding-bottom: 28px;
 }
 
-.list-item:hover {
-  border-color: var(--text-primary);
-  background-color: var(--bg-surface-hover);
+@media (hover: hover) {
+  .list-item:hover {
+    border-color: var(--text-primary);
+    background-color: var(--bg-surface-hover);
+  }
 }
 
-[data-style="minimal"] .list-item:hover {
-  border-color: var(--border-color);
-  background-color: var(--bg-surface);
+@media (hover: hover) {
+  [data-style="minimal"] .list-item:hover {
+    border-color: var(--border-color);
+    background-color: var(--bg-surface);
+  }
 }
 
 /* Drag handle — modern only, pinned to bottom-left of the card */
@@ -1081,12 +1133,40 @@ input[type="text"].list-search-input:focus {
   z-index: 1;
 }
 
-.list-item:hover .drag-handle {
-  opacity: 1;
+@media (hover: hover) {
+  .list-item:hover .drag-handle {
+    opacity: 1;
+  }
 }
 
 .drag-handle:active {
   cursor: grabbing;
+}
+
+/* A touch screen has no hover: a hover style there takes the first tap and then stays on.
+   So hover rules live in (hover: hover), the drag handle always shows, and the small icon buttons get room for a finger. */
+@media (hover: none) {
+  .drag-handle {
+    opacity: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  .item-actions .icon-btn {
+    min-width: 34px;
+    min-height: 34px;
+  }
+
+  .prompt-card-btn,
+  [data-style="modern"] button.prompt-card-btn-copy {
+    min-width: 34px;
+    min-height: 34px;
+  }
+
+  .order-controls .icon-btn {
+    min-width: 30px;
+    min-height: 24px;
+  }
 }
 
 /* Dragging — fade the card being moved */
@@ -1199,17 +1279,21 @@ input[type="text"].list-search-input:focus {
   color: var(--color-text-muted);
 }
 
-.icon-btn:hover {
-  color: var(--text-primary);
-  background-color: var(--bg-surface-hover);
-  border-color: var(--border-color);
+@media (hover: hover) {
+  .icon-btn:hover {
+    color: var(--text-primary);
+    background-color: var(--bg-surface-hover);
+    border-color: var(--border-color);
+  }
 }
 
 /* Modern mode: subtler icon hover — no heavy fill */
-[data-style="modern"] .icon-btn:hover {
-  background-color: var(--bg-surface-hover);
-  border-color: var(--border-color);
-  color: var(--text-primary);
+@media (hover: hover) {
+  [data-style="modern"] .icon-btn:hover {
+    background-color: var(--bg-surface-hover);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+  }
 }
 
 .favorited {
@@ -1262,18 +1346,22 @@ input[type="text"].list-search-input:focus {
 }
 
 /* Minimalist: no hover on dropdown buttons */
-.dropdown-menu button:hover {
-  background-color: transparent;
-  color: var(--text-primary);
+@media (hover: hover) {
+  .dropdown-menu button:hover {
+    background-color: transparent;
+    color: var(--text-primary);
+  }
 }
 
 .dropdown-menu button.danger {
   color: var(--color-text-muted);
 }
 
-.dropdown-menu button.danger:hover {
-  background-color: transparent;
-  color: var(--text-primary);
+@media (hover: hover) {
+  .dropdown-menu button.danger:hover {
+    background-color: transparent;
+    color: var(--text-primary);
+  }
 }
 
 /* Modern mode: rounded dropdown + hover */
@@ -1288,14 +1376,18 @@ input[type="text"].list-search-input:focus {
   border-radius: 0;
 }
 
-[data-style="modern"] .dropdown-menu button:hover {
-  background-color: var(--bg-surface-hover);
-  color: var(--text-primary);
+@media (hover: hover) {
+  [data-style="modern"] .dropdown-menu button:hover {
+    background-color: var(--bg-surface-hover);
+    color: var(--text-primary);
+  }
 }
 
-[data-style="modern"] .dropdown-menu button.danger:hover {
-  background-color: var(--bg-surface-hover);
-  color: var(--text-primary);
+@media (hover: hover) {
+  [data-style="modern"] .dropdown-menu button.danger:hover {
+    background-color: var(--bg-surface-hover);
+    color: var(--text-primary);
+  }
 }
 
 /* Global Terminal */
@@ -1443,7 +1535,7 @@ input[type="text"].list-search-input:focus {
   outline: none;
   color: #fff;
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: 16px; /* below 16px an iPhone zooms the page in on focus */
   text-transform: lowercase;
   caret-color: #fff;
   caret-width: 2px;
@@ -1506,8 +1598,10 @@ input[type="text"].list-search-input:focus {
   color: #fff;
 }
 
-.checkbox-container:hover {
-  color: var(--color-text-muted);
+@media (hover: hover) {
+  .checkbox-container:hover {
+    color: var(--color-text-muted);
+  }
 }
 
 .checkbox-container input {
@@ -1529,8 +1623,10 @@ input[type="text"].list-search-input:focus {
   border: 1px solid var(--color-text-muted);
 }
 
-.checkbox-container:hover input~.checkmark {
-  border-color: #fff;
+@media (hover: hover) {
+  .checkbox-container:hover input~.checkmark {
+    border-color: #fff;
+  }
 }
 
 .checkbox-container input:checked~.checkmark {
@@ -1553,6 +1649,15 @@ input[type="text"].list-search-input:focus {
 
 .checkbox-container input:checked~.checkmark:after {
   display: block;
+}
+
+/* The box is 14px. On a touch screen the area around it counts as the box. */
+@media (pointer: coarse) {
+  .checkmark::before {
+    content: "";
+    position: absolute;
+    inset: -14px;
+  }
 }
 
 /* Copied Overlay */
@@ -1684,7 +1789,7 @@ input[type="text"].list-search-input:focus {
 
 /* Settings Page */
 .settings-layout {
-  height: 100vh;
+  height: 100dvh;
 }
 
 .settings-page {
@@ -2045,9 +2150,11 @@ input[type="text"].list-search-input:focus {
   transition: 0s;
 }
 
-.arrow-btn:hover {
-  background: var(--text-primary);
-  color: var(--bg-app);
+@media (hover: hover) {
+  .arrow-btn:hover {
+    background: var(--text-primary);
+    color: var(--bg-app);
+  }
 }
 
 .min-label {
@@ -2177,7 +2284,6 @@ input[type="text"].list-search-input:focus {
 [data-style="modern"] .settings-card h3,
 [data-style="modern"] .settings-list-group h4,
 [data-style="modern"] .settings-kv span,
-[data-style="modern"] .settings-kv strong,
 [data-style="modern"] .settings-stat-box span,
 [data-style="modern"] .settings-feedback,
 [data-style="modern"] .settings-empty,
@@ -2203,7 +2309,6 @@ input[type="text"].list-search-input:focus {
 [data-style="modern"] .settings-card h3::first-letter,
 [data-style="modern"] .settings-list-group h4::first-letter,
 [data-style="modern"] .settings-kv span::first-letter,
-[data-style="modern"] .settings-kv strong::first-letter,
 [data-style="modern"] .settings-stat-box span::first-letter,
 [data-style="modern"] .settings-feedback::first-letter,
 [data-style="modern"] .settings-empty::first-letter,
@@ -2341,10 +2446,12 @@ input[type="text"].list-search-input:focus {
   border-radius: var(--border-radius);
 }
 
-.confirm-modal-cancel--modern:hover {
-  background: var(--bg-surface-hover);
-  color: var(--text-primary);
-  border-color: var(--border-color);
+@media (hover: hover) {
+  .confirm-modal-cancel--modern:hover {
+    background: var(--bg-surface-hover);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+  }
 }
 
 /* --- Confirm/Danger button --- */
@@ -2368,13 +2475,17 @@ input[type="text"].list-search-input:focus {
   color: #fff;
 }
 
-.confirm-modal-confirm--danger:hover {
-  background: #dc2626;
-  border-color: #dc2626;
+@media (hover: hover) {
+  .confirm-modal-confirm--danger:hover {
+    background: #dc2626;
+    border-color: #dc2626;
+  }
 }
 
-.confirm-modal-confirm:not(.confirm-modal-confirm--danger):hover {
-  opacity: 0.85;
+@media (hover: hover) {
+  .confirm-modal-confirm:not(.confirm-modal-confirm--danger):hover {
+    opacity: 0.85;
+  }
 }
 
 /* ============================================================
@@ -2383,7 +2494,7 @@ input[type="text"].list-search-input:focus {
 
 /* Global theme transitions to prevent snapping */
 *, *::before, *::after {
-  transition: background-color 0.3s ease-in-out, color 0.3s ease-in-out, border-color 0.3s ease-in-out, box-shadow 0.3s ease-in-out, border-radius 0.3s ease-in-out;
+  transition: background-color 0.3s ease-in-out, border-color 0.3s ease-in-out, box-shadow 0.3s ease-in-out, border-radius 0.3s ease-in-out;
 }
 
 /* App wrapper visibility */
@@ -2493,8 +2604,10 @@ input[type="text"].list-search-input:focus {
   user-select: none;
 }
 
-.prompt-card:hover {
-  border-color: var(--text-primary);
+@media (hover: hover) {
+  .prompt-card:hover {
+    border-color: var(--text-primary);
+  }
 }
 
 .prompt-card:focus-visible {
@@ -2564,12 +2677,16 @@ input[type="text"].list-search-input:focus {
   flex-shrink: 0;
 }
 
-.prompt-card-btn:hover {
-  color: var(--text-primary);
+@media (hover: hover) {
+  .prompt-card-btn:hover {
+    color: var(--text-primary);
+  }
 }
 
-.prompt-card-btn-delete:hover {
-  color: var(--color-danger, #ef4444);
+@media (hover: hover) {
+  .prompt-card-btn-delete:hover {
+    color: var(--color-danger, #ef4444);
+  }
 }
 
 .prompt-card-preview {
@@ -2614,10 +2731,12 @@ input[type="text"].list-search-input:focus {
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
-[data-style="modern"] .prompt-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
+@media (hover: hover) {
+  [data-style="modern"] .prompt-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+    border-color: rgba(255, 255, 255, 0.2);
+  }
 }
 
 [data-style="modern"] .prompt-card-btn {
@@ -2637,9 +2756,11 @@ input[type="text"].list-search-input:focus {
   flex-shrink: 0;
 }
 
-[data-style="modern"] .prompt-card-btn:hover {
-  background: var(--bg-surface-hover);
-  border-color: var(--border-color);
+@media (hover: hover) {
+  [data-style="modern"] .prompt-card-btn:hover {
+    background: var(--bg-surface-hover);
+    border-color: var(--border-color);
+  }
 }
 
 [data-style="modern"] .prompt-card-toast {
@@ -2735,8 +2856,10 @@ input[type="text"].list-search-input:focus {
   justify-content: center;
 }
 
-.prompt-editor-close-btn:hover {
-  color: var(--text-primary);
+@media (hover: hover) {
+  .prompt-editor-close-btn:hover {
+    color: var(--text-primary);
+  }
 }
 
 .prompt-editor-body {
@@ -2808,10 +2931,12 @@ input[type="text"].list-search-input:focus {
   transition: all 0.15s ease;
 }
 
-.prompt-editor-copy-badge-btn:hover {
-  background: var(--text-primary);
-  color: var(--bg-app);
-  border-color: var(--text-primary);
+@media (hover: hover) {
+  .prompt-editor-copy-badge-btn:hover {
+    background: var(--text-primary);
+    color: var(--bg-app);
+    border-color: var(--text-primary);
+  }
 }
 
 .prompt-editor-label {
@@ -2923,12 +3048,14 @@ input[type="text"].list-search-input:focus {
   text-align: center;
 }
 
-.prompt-editor-btn-save:hover:not(:disabled),
-.prompt-editor-btn-update:hover:not(:disabled),
-.prompt-editor-btn-copy-older:hover:not(:disabled) {
-  background: var(--bg-app);
-  color: var(--text-primary);
-  border-color: var(--text-primary);
+@media (hover: hover) {
+  .prompt-editor-btn-save:hover:not(:disabled),
+  .prompt-editor-btn-update:hover:not(:disabled),
+  .prompt-editor-btn-copy-older:hover:not(:disabled) {
+    background: var(--bg-app);
+    color: var(--text-primary);
+    border-color: var(--text-primary);
+  }
 }
 
 .prompt-editor-btn-save-new,
@@ -2941,11 +3068,13 @@ input[type="text"].list-search-input:focus {
   text-align: center;
 }
 
-.prompt-editor-btn-save-new:hover:not(:disabled),
-.prompt-editor-btn-restore:hover:not(:disabled) {
-  background: var(--text-primary);
-  color: var(--bg-app);
-  border-color: var(--text-primary);
+@media (hover: hover) {
+  .prompt-editor-btn-save-new:hover:not(:disabled),
+  .prompt-editor-btn-restore:hover:not(:disabled) {
+    background: var(--text-primary);
+    color: var(--bg-app);
+    border-color: var(--text-primary);
+  }
 }
 
 .prompt-editor-btn-cancel {
@@ -2954,10 +3083,12 @@ input[type="text"].list-search-input:focus {
   border: 1px solid var(--border-color);
 }
 
-.prompt-editor-btn-cancel:hover:not(:disabled) {
-  background: transparent;
-  color: var(--text-primary);
-  border-color: var(--text-primary);
+@media (hover: hover) {
+  .prompt-editor-btn-cancel:hover:not(:disabled) {
+    background: transparent;
+    color: var(--text-primary);
+    border-color: var(--text-primary);
+  }
 }
 
 .prompt-editor-btn:disabled {
@@ -3027,8 +3158,10 @@ input[type="text"].list-search-input:focus {
   transition: color 0.1s ease, background 0.1s ease;
 }
 
-.prompt-timeline-tree-node:hover {
-  color: var(--text-primary);
+@media (hover: hover) {
+  .prompt-timeline-tree-node:hover {
+    color: var(--text-primary);
+  }
 }
 
 .prompt-timeline-tree-node.selected {
@@ -3072,8 +3205,10 @@ input[type="text"].list-search-input:focus {
   user-select: none;
 }
 
-.prompt-timeline-item-modern:hover {
-  background: var(--bg-surface-hover);
+@media (hover: hover) {
+  .prompt-timeline-item-modern:hover {
+    background: var(--bg-surface-hover);
+  }
 }
 
 .prompt-timeline-item-modern.selected {
@@ -3197,11 +3332,13 @@ input[type="text"].list-search-input:focus {
   border: 1px solid var(--border-color);
 }
 
-[data-style="modern"] .prompt-editor-btn-save-new:hover:not(:disabled),
-.prompt-editor-modal--modern .prompt-editor-btn-save-new:hover:not(:disabled) {
-  background: var(--bg-surface-hover);
-  border-color: var(--text-secondary);
-  color: var(--text-primary);
+@media (hover: hover) {
+  [data-style="modern"] .prompt-editor-btn-save-new:hover:not(:disabled),
+  .prompt-editor-modal--modern .prompt-editor-btn-save-new:hover:not(:disabled) {
+    background: var(--bg-surface-hover);
+    border-color: var(--text-secondary);
+    color: var(--text-primary);
+  }
 }
 
 [data-style="modern"] .prompt-editor-btn-cancel,
@@ -3211,10 +3348,12 @@ input[type="text"].list-search-input:focus {
   border: 1px solid var(--border-color);
 }
 
-[data-style="modern"] .prompt-editor-btn-cancel:hover:not(:disabled),
-.prompt-editor-modal--modern .prompt-editor-btn-cancel:hover:not(:disabled) {
-  background: var(--bg-surface-hover);
-  color: var(--text-primary);
+@media (hover: hover) {
+  [data-style="modern"] .prompt-editor-btn-cancel:hover:not(:disabled),
+  .prompt-editor-modal--modern .prompt-editor-btn-cancel:hover:not(:disabled) {
+    background: var(--bg-surface-hover);
+    color: var(--text-primary);
+  }
 }
 
 [data-style="modern"] .prompt-editor-btn-copy-older,
@@ -3228,9 +3367,11 @@ input[type="text"].list-search-input:focus {
   gap: 6px;
 }
 
-[data-style="modern"] .prompt-editor-btn-copy-older:hover:not(:disabled),
-.prompt-editor-modal--modern .prompt-editor-btn-copy-older:hover:not(:disabled) {
-  opacity: 0.88;
+@media (hover: hover) {
+  [data-style="modern"] .prompt-editor-btn-copy-older:hover:not(:disabled),
+  .prompt-editor-modal--modern .prompt-editor-btn-copy-older:hover:not(:disabled) {
+    opacity: 0.88;
+  }
 }
 
 [data-style="modern"] .prompt-editor-btn-restore,
@@ -3241,20 +3382,31 @@ input[type="text"].list-search-input:focus {
   border-radius: 8px;
 }
 
-[data-style="modern"] .prompt-editor-btn-restore:hover:not(:disabled),
-.prompt-editor-modal--modern .prompt-editor-btn-restore:hover:not(:disabled) {
-  background: var(--bg-surface-hover);
-  border-color: var(--text-secondary);
-  color: var(--text-primary);
+@media (hover: hover) {
+  [data-style="modern"] .prompt-editor-btn-restore:hover:not(:disabled),
+  .prompt-editor-modal--modern .prompt-editor-btn-restore:hover:not(:disabled) {
+    background: var(--bg-surface-hover);
+    border-color: var(--text-secondary);
+    color: var(--text-primary);
+  }
 }
 
-[data-style="modern"] .prompt-editor-btn-save:hover:not(:disabled),
-[data-style="modern"] .prompt-editor-btn-update:hover:not(:disabled),
-.prompt-editor-modal--modern .prompt-editor-btn-save:hover:not(:disabled),
-.prompt-editor-modal--modern .prompt-editor-btn-update:hover:not(:disabled) {
-  opacity: 0.88;
-  background: var(--text-primary);
-  color: var(--bg-app);
+@media (hover: hover) {
+  [data-style="modern"] .prompt-editor-btn-save:hover:not(:disabled),
+  [data-style="modern"] .prompt-editor-btn-update:hover:not(:disabled),
+  .prompt-editor-modal--modern .prompt-editor-btn-save:hover:not(:disabled),
+  .prompt-editor-modal--modern .prompt-editor-btn-update:hover:not(:disabled) {
+    opacity: 0.88;
+    background: var(--text-primary);
+    color: var(--bg-app);
+  }
+}
+
+/* A phone on its side is wider than 679px and zooms in the same way */
+@media (max-width: 679px), (pointer: coarse) {
+  .prompt-editor-textarea {
+    font-size: 16px;
+  }
 }
 
 @media (max-width: 679px) {
@@ -3268,8 +3420,7 @@ input[type="text"].list-search-input:focus {
     border-bottom: 1px solid var(--border-color);
     max-height: 140px;
   }
-  .prompt-editor-input,
-  .prompt-editor-textarea {
+  .prompt-editor-input {
     font-size: 16px;
   }
 }
@@ -3320,7 +3471,8 @@ input[type="text"].list-search-input:focus {
   box-sizing: border-box;
 }
 
-[data-style="modern"] .prompts-search-input {
+/* input[type] is here to win over the shared input padding, so the text starts after the icon */
+[data-style="modern"] input[type="text"].prompts-search-input {
   padding-left: 32px;
   border-radius: 8px;
   border-style: solid;
@@ -3346,9 +3498,11 @@ input[type="text"].list-search-input:focus {
   transition: all 0.15s ease;
 }
 
-.prompts-add-btn:hover {
-  background: var(--text-primary);
-  color: var(--bg-app);
+@media (hover: hover) {
+  .prompts-add-btn:hover {
+    background: var(--text-primary);
+    color: var(--bg-app);
+  }
 }
 
 [data-style="modern"] .prompts-add-btn {
@@ -3359,8 +3513,10 @@ input[type="text"].list-search-input:focus {
   border: 1px solid transparent;
 }
 
-[data-style="modern"] .prompts-add-btn:hover {
-  opacity: 0.9;
+@media (hover: hover) {
+  [data-style="modern"] .prompts-add-btn:hover {
+    opacity: 0.9;
+  }
 }
 
 .prompts-sections-container {

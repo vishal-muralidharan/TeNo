@@ -60,7 +60,7 @@ export default function JoinSharedLabelPage() {
       flexDirection: 'column',
       alignItems: 'center',
       justifyContent: 'center',
-      minHeight: '100vh',
+      minHeight: '100dvh',
       background: 'var(--bg-app)',
       padding: '20px',
       fontFamily: 'var(--font-family)',

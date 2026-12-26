@@ -155,14 +155,12 @@ export default function LoginPage({ user, loadingAuth }) {
       </header>
 
       <div className="auth-main">
-      <div className="auth-container" style={{ padding: '2rem', width: '500px', height: '500px', background: 'var(--bg-surface)', border: '1px var(--border-style) var(--border-color)', borderRadius: 'var(--border-radius)', boxShadow: 'var(--shadow-card)', position: 'relative' }}>
-        <div style={{ position: 'absolute', top: '2rem', left: '2rem', right: '2rem', height: '80px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <h2 style={{ fontSize: '1.7rem', marginBottom: '0.4rem', textAlign: 'center', margin: '0', color: 'var(--text-primary)' }}>Welcome to TeNo</h2>
-        </div>
+      <div className="auth-container" style={{ padding: '2rem', width: '100%', maxWidth: '500px', minHeight: '500px', display: 'flex', flexDirection: 'column', background: 'var(--bg-surface)', border: '1px var(--border-style) var(--border-color)', borderRadius: 'var(--border-radius)', boxShadow: 'var(--shadow-card)' }}>
+        <h2 style={{ fontSize: '1.7rem', textAlign: 'center', color: 'var(--text-primary)' }}>Welcome to TeNo</h2>
 
         {isResettingPassword ? (
-          <form onSubmit={handlePasswordReset} style={{ position: 'absolute', top: '100px', bottom: '2rem', left: '2rem', right: '2rem', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', justifyContent: 'center', flex: 1, paddingBottom: '90px' }}>
+          <form onSubmit={handlePasswordReset} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', justifyContent: 'center', flex: 1, padding: '1.5rem 0' }}>
               {authError && (
                 <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--color-danger)', color: 'var(--color-danger)', padding: '0.5rem', borderRadius: '6px', fontSize: '0.85rem', textAlign: 'center', marginBottom: '0.5rem' }}>
                   {authError}
@@ -186,7 +184,7 @@ export default function LoginPage({ user, loadingAuth }) {
                 />
               </div>
             </div>
-            <div style={{ position: 'absolute', bottom: '0', left: '0', right: '0', height: '80px', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+            <div>
               <button type="submit" className="btn-primary" style={{ width: '100%', padding: '0.75rem', fontSize: '1rem', fontFamily: 'inherit', fontWeight: '500' }}>
                 Send Reset Email
               </button>
@@ -199,8 +197,8 @@ export default function LoginPage({ user, loadingAuth }) {
             </div>
           </form>
         ) : (
-          <form onSubmit={handleEmailAuth} style={{ position: 'absolute', top: '100px', bottom: '2rem', left: '2rem', right: '2rem', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', justifyContent: 'center', flex: 1, paddingBottom: '90px' }}>
+          <form onSubmit={handleEmailAuth} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', justifyContent: 'center', flex: 1, padding: '1.5rem 0' }}>
               {authError && (
                 <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--color-danger)', color: 'var(--color-danger)', padding: '0.5rem', borderRadius: '6px', fontSize: '0.85rem', textAlign: 'center', marginBottom: '0.5rem' }}>
                   {authError}
@@ -286,7 +284,7 @@ export default function LoginPage({ user, loadingAuth }) {
               )}
             </div>
 
-            <div style={{ position: 'absolute', bottom: '0', left: '0', right: '0', height: '80px', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+            <div>
               <button type="submit" className="btn-primary" style={{ width: '100%', padding: '0.75rem', fontSize: '1rem', fontFamily: 'inherit', fontWeight: '500' }}>
                 {isRegistering ? 'Create Account' : 'Log in'}
               </button>
