@@ -101,8 +101,8 @@ describe('t() — translation helper', () => {
   })
 
   // ── Add-button copy ────────────────────────────────────────────────────────
-  it('returns terminal-style "[+ add_new]" for add_link in minimal', () => {
-    expect(t('add_link', 'minimal')).toBe('[+ add_new]')
+  it('returns "+ add new" for add_link in minimal', () => {
+    expect(t('add_link', 'minimal')).toBe('+ add new')
   })
 
   it('returns "Add New Link" for add_link in modern', () => {
@@ -118,16 +118,16 @@ describe('t() — translation helper', () => {
   })
 
   // ── Toggle form ────────────────────────────────────────────────────────────
-  it('returns "> [ + add_new ]" for toggle_form_open in minimal', () => {
-    expect(t('toggle_form_open', 'minimal')).toBe('> [ + add_new ]')
+  it('returns "+ add new" for toggle_form_open in minimal', () => {
+    expect(t('toggle_form_open', 'minimal')).toBe('+ add new')
   })
 
   it('returns "Add New" for toggle_form_open in modern', () => {
     expect(t('toggle_form_open', 'modern')).toBe('Add New')
   })
 
-  it('returns "> [ - close ]" for toggle_form_close in minimal', () => {
-    expect(t('toggle_form_close', 'minimal')).toBe('> [ - close ]')
+  it('returns "- close" for toggle_form_close in minimal', () => {
+    expect(t('toggle_form_close', 'minimal')).toBe('- close')
   })
 
   it('returns "Close" for toggle_form_close in modern', () => {
@@ -152,16 +152,16 @@ describe('t() — translation helper', () => {
     expect(t('confirm_logout_message', 'modern')).toBe('Are you sure you want to log out?')
   })
 
-  it('returns "[ yes ]" for confirm_logout_yes in minimal mode', () => {
-    expect(t('confirm_logout_yes', 'minimal')).toBe('[ yes ]')
+  it('returns "yes" for confirm_logout_yes in minimal mode', () => {
+    expect(t('confirm_logout_yes', 'minimal')).toBe('yes')
   })
 
   it('returns "Log out" for confirm_logout_yes in modern mode', () => {
     expect(t('confirm_logout_yes', 'modern')).toBe('Log out')
   })
 
-  it('returns "[ no ]" for confirm_logout_no in minimal mode', () => {
-    expect(t('confirm_logout_no', 'minimal')).toBe('[ no ]')
+  it('returns "no" for confirm_logout_no in minimal mode', () => {
+    expect(t('confirm_logout_no', 'minimal')).toBe('no')
   })
 
   it('returns "Cancel" for confirm_logout_no in modern mode', () => {
@@ -176,8 +176,8 @@ describe('t() — translation helper', () => {
     expect(t('confirm_delete_message', 'modern')).toBe('Delete this item permanently?')
   })
 
-  it('returns "[ yes ]" for confirm_delete_yes in minimal mode', () => {
-    expect(t('confirm_delete_yes', 'minimal')).toBe('[ yes ]')
+  it('returns "yes" for confirm_delete_yes in minimal mode', () => {
+    expect(t('confirm_delete_yes', 'minimal')).toBe('yes')
   })
 
   it('returns "Delete" for confirm_delete_yes in modern mode', () => {
@@ -337,11 +337,11 @@ describe('getUiConfig("minimal") — Minimalist theme strings', () => {
     expect(ui.icons.edit).toBeNull()
   })
 
-  it('add-button labels use terminal bracket notation', () => {
-    expect(ui.addBtn.links).toBe('[+ add_new]')
-    expect(ui.addBtn.cart).toBe('[+ add_new]')
-    expect(ui.addBtn.reminder).toBe('[+ add_new]')
-    expect(ui.addBtn.prompt).toBe('[+ add_prompt]')
+  it('add-button labels are plain words', () => {
+    expect(ui.addBtn.links).toBe('+ add new')
+    expect(ui.addBtn.cart).toBe('+ add new')
+    expect(ui.addBtn.reminder).toBe('+ add new')
+    expect(ui.addBtn.prompt).toBe('+ add prompt')
   })
 
   it('tab labels are lowercase', () => {
@@ -360,21 +360,21 @@ describe('getUiConfig("minimal") — Minimalist theme strings', () => {
     expect(ui.prefix.command).toBe('> ')
   })
 
-  it('toggleForm uses terminal bracket syntax', () => {
-    expect(ui.toggleForm.open).toBe('> [ + add_new ]')
-    expect(ui.toggleForm.close).toBe('> [ - close ]')
+  it('toggleForm labels are plain words', () => {
+    expect(ui.toggleForm.open).toBe('+ add new')
+    expect(ui.toggleForm.close).toBe('- close')
   })
 
   it('confirm.logout uses lowercase strings', () => {
     expect(ui.confirm.logout.message).toBe('confirm log out?')
-    expect(ui.confirm.logout.confirm).toBe('[ yes ]')
-    expect(ui.confirm.logout.cancel).toBe('[ no ]')
+    expect(ui.confirm.logout.confirm).toBe('yes')
+    expect(ui.confirm.logout.cancel).toBe('no')
   })
 
   it('confirm.deleteItem uses lowercase strings', () => {
     expect(ui.confirm.deleteItem.message).toBe('confirm delete?')
-    expect(ui.confirm.deleteItem.confirm).toBe('[ yes ]')
-    expect(ui.confirm.deleteItem.cancel).toBe('[ no ]')
+    expect(ui.confirm.deleteItem.confirm).toBe('yes')
+    expect(ui.confirm.deleteItem.cancel).toBe('no')
   })
 
   it('settings headings are lowercase', () => {
@@ -391,14 +391,14 @@ describe('getUiConfig("minimal") — Minimalist theme strings', () => {
     expect(ui.terminal.reopenBar).toContain('$_')
   })
 
-  it('prompts versioning strings adhere to terminal style', () => {
-    expect(ui.prompts.copy).toBe('[ copy ]')
-    expect(ui.prompts.copySuccess).toBe('[ copied ]')
-    expect(ui.prompts.versionCurrent).toBe('[current]')
-    expect(ui.prompts.saveNewVersion).toBe('[ > ./save_new ]')
-    expect(ui.prompts.restoreVersion).toBe('[ > ./restore ]')
-    expect(ui.prompts.updateCurrent).toBe('[ > ./update ]')
-    expect(ui.prompts.versionHistoryTitle).toBe('version_history')
+  it('prompts versioning strings are plain words', () => {
+    expect(ui.prompts.copy).toBe('copy')
+    expect(ui.prompts.copySuccess).toBe('copied')
+    expect(ui.prompts.versionCurrent).toBe('current')
+    expect(ui.prompts.saveNewVersion).toBe('save new')
+    expect(ui.prompts.restoreVersion).toBe('restore')
+    expect(ui.prompts.updateCurrent).toBe('update')
+    expect(ui.prompts.versionHistoryTitle).toBe('version history')
     expect(ui.prompts.versionBadgePrefix).toBe('v')
   })
 })

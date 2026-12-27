@@ -57,27 +57,27 @@ export const themeTranslations = {
 
   // ── Add / action buttons ──────────────────────────────────────────────────
   add_link: {
-    minimal: '[+ add_new]',
+    minimal: '+ add new',
     modern: 'Add New Link',
   },
   add_item: {
-    minimal: '[+ add_new]',
+    minimal: '+ add new',
     modern: 'Add New Item',
   },
   add_reminder: {
-    minimal: '[+ add_new]',
+    minimal: '+ add new',
     modern: 'Add New Reminder',
   },
   add_prompt: {
-    minimal: '[+ add_prompt]',
+    minimal: '+ add prompt',
     modern: 'Add Prompt',
   },
   prompt_copy: {
-    minimal: '[ copy ]',
+    minimal: 'copy',
     modern: 'Copy',
   },
   prompt_copy_success: {
-    minimal: '[ copied ]',
+    minimal: 'copied',
     modern: 'Copied',
   },
   prompt_copied: {
@@ -85,23 +85,23 @@ export const themeTranslations = {
     modern: 'Prompt copied!',
   },
   prompt_edit: {
-    minimal: '[ edit ]',
+    minimal: 'edit',
     modern: 'Edit',
   },
   prompt_view: {
-    minimal: '[ view ]',
+    minimal: 'view',
     modern: 'View',
   },
   prompt_delete: {
-    minimal: '[ del ]',
+    minimal: 'delete',
     modern: 'Delete',
   },
   prompt_title_placeholder: {
-    minimal: 'prompt_title...',
+    minimal: 'prompt title...',
     modern: 'Prompt title...',
   },
   prompt_content_placeholder: {
-    minimal: 'type_prompt_content_here...',
+    minimal: 'type prompt content here...',
     modern: 'Type prompt content here...',
   },
   prompt_label_placeholder: {
@@ -109,43 +109,43 @@ export const themeTranslations = {
     modern: 'Label (optional)...',
   },
   prompt_editor_title_new: {
-    minimal: '> ./new_prompt',
+    minimal: 'new prompt',
     modern: 'New Prompt',
   },
   prompt_editor_title_edit: {
-    minimal: '> ./edit_prompt',
+    minimal: 'edit prompt',
     modern: 'Edit Prompt',
   },
   prompt_editor_title_view: {
-    minimal: '> ./view_prompt',
+    minimal: 'view prompt',
     modern: 'View Prompt',
   },
   prompt_save: {
-    minimal: '[ save ]',
+    minimal: 'save',
     modern: 'Save Prompt',
   },
   prompt_cancel: {
-    minimal: '[ cancel ]',
+    minimal: 'cancel',
     modern: 'Cancel',
   },
   version_current_label: {
-    minimal: '[current]',
+    minimal: 'current',
     modern: 'Current',
   },
   action_save_new: {
-    minimal: '[ > ./save_new ]',
+    minimal: 'save new',
     modern: 'Save as New Version',
   },
   action_restore: {
-    minimal: '[ > ./restore ]',
+    minimal: 'restore',
     modern: 'Restore Version',
   },
   action_update_current: {
-    minimal: '[ > ./update ]',
+    minimal: 'update',
     modern: 'Update Current',
   },
   version_history_title: {
-    minimal: 'version_history',
+    minimal: 'version history',
     modern: 'Version History',
   },
   version_badge_prefix: {
@@ -153,11 +153,11 @@ export const themeTranslations = {
     modern: 'Version ',
   },
   toggle_form_open: {
-    minimal: '> [ + add_new ]',
+    minimal: '+ add new',
     modern: 'Add New',
   },
   toggle_form_close: {
-    minimal: '> [ - close ]',
+    minimal: '- close',
     modern: 'Close',
   },
 
@@ -184,11 +184,11 @@ export const themeTranslations = {
     modern: 'Are you sure you want to log out?',
   },
   confirm_logout_yes: {
-    minimal: '[ yes ]',
+    minimal: 'yes',
     modern: 'Log out',
   },
   confirm_logout_no: {
-    minimal: '[ no ]',
+    minimal: 'no',
     modern: 'Cancel',
   },
   confirm_delete_message: {
@@ -196,11 +196,11 @@ export const themeTranslations = {
     modern: 'Delete this item permanently?',
   },
   confirm_delete_yes: {
-    minimal: '[ yes ]',
+    minimal: 'yes',
     modern: 'Delete',
   },
   confirm_delete_no: {
-    minimal: '[ no ]',
+    minimal: 'no',
     modern: 'Cancel',
   },
 
@@ -276,11 +276,11 @@ export const themeTranslations = {
 
   // ── Alerts ────────────────────────────────────────────────────────────────
   alert_dismiss: {
-    minimal: '[ dismiss ]',
+    minimal: 'dismiss',
     modern: 'Dismiss',
   },
   alert_allow: {
-    minimal: '[ allow notifications ]',
+    minimal: 'allow notifications',
     modern: 'Allow notifications',
   },
   alert_allowed: {
@@ -310,7 +310,7 @@ export const themeTranslations = {
     modern: 'Search... ( / )',
   },
   list_clear: {
-    minimal: '[ clear ]',
+    minimal: 'clear',
     modern: 'Clear',
   },
   list_loading: {
@@ -334,7 +334,7 @@ export const themeTranslations = {
     modern: 'No matches.',
   },
   list_add_first: {
-    minimal: '[ + add_first ]',
+    minimal: '+ add first',
     modern: 'Add your first one',
   },
 
@@ -348,15 +348,15 @@ export const themeTranslations = {
     modern: 'A browser bookmarks file or a TeNo export, up to 5 MB.',
   },
   import_choose: {
-    minimal: '[ choose_file ]',
+    minimal: 'choose file',
     modern: 'Choose file',
   },
   import_reading: {
-    minimal: '[ reading... ]',
+    minimal: 'reading...',
     modern: 'Reading...',
   },
   import_retry: {
-    minimal: '[ check_again ]',
+    minimal: 'check again',
     modern: 'Check again',
   },
   import_preview: {
@@ -364,15 +364,15 @@ export const themeTranslations = {
     modern: 'Import preview',
   },
   import_cancel: {
-    minimal: '[ cancel ]',
+    minimal: 'cancel',
     modern: 'Cancel',
   },
   import_save: {
-    minimal: '[ import {n} ]',
+    minimal: 'import {n}',
     modern: 'Import {n}',
   },
   import_saving: {
-    minimal: '[ importing... ]',
+    minimal: 'importing...',
     modern: 'Importing...',
   },
   import_counts: {
@@ -446,15 +446,15 @@ export const themeTranslations = {
     modern: 'Fill in the prompt',
   },
   variables_copy: {
-    minimal: '[ copy ]',
+    minimal: 'copy',
     modern: 'Copy',
   },
   variables_as_is: {
-    minimal: '[ copy as is ]',
+    minimal: 'copy as is',
     modern: 'Copy as is',
   },
   variables_cancel: {
-    minimal: '[ cancel ]',
+    minimal: 'cancel',
     modern: 'Cancel',
   },
   variables_blank: {
@@ -476,19 +476,19 @@ export const themeTranslations = {
 
   // ── Your name ─────────────────────────────────────────────────────────────
   name_edit: {
-    minimal: '[ edit_name ]',
+    minimal: 'edit name',
     modern: 'Edit name',
   },
   name_save: {
-    minimal: '[ save ]',
+    minimal: 'save',
     modern: 'Save',
   },
   name_saving: {
-    minimal: '[ saving... ]',
+    minimal: 'saving...',
     modern: 'Saving...',
   },
   name_cancel: {
-    minimal: '[ cancel ]',
+    minimal: 'cancel',
     modern: 'Cancel',
   },
   name_saved: {
@@ -506,7 +506,7 @@ export const themeTranslations = {
 
   // ── Undo delete ───────────────────────────────────────────────────────────
   undo_button: {
-    minimal: '[ undo ]',
+    minimal: 'undo',
     modern: 'Undo',
   },
   undo_deleted: {
@@ -536,11 +536,11 @@ export const themeTranslations = {
 
   // ── Completed reminders ───────────────────────────────────────────────────
   completed_show: {
-    minimal: '[ + completed: {n} ]',
+    minimal: '+ completed: {n}',
     modern: 'Show completed ({n})',
   },
   completed_hide: {
-    minimal: '[ - completed: {n} ]',
+    minimal: '- completed: {n}',
     modern: 'Hide completed ({n})',
   },
   completed_empty: {
@@ -552,15 +552,15 @@ export const themeTranslations = {
     modern: 'Completed: {when}',
   },
   completed_restore: {
-    minimal: '[ restore ]',
+    minimal: 'restore',
     modern: 'Restore',
   },
   completed_remove: {
-    minimal: '[ delete ]',
+    minimal: 'delete',
     modern: 'Delete',
   },
   completed_clear: {
-    minimal: '[ delete all completed ]',
+    minimal: 'delete all completed',
     modern: 'Delete all completed',
   },
   completed_confirm_one: {
@@ -600,11 +600,11 @@ export const themeTranslations = {
 
   // ── Cart: price and bought items ──────────────────────────────────────────
   bought_show: {
-    minimal: '[ + bought: {n} ]',
+    minimal: '+ bought: {n}',
     modern: 'Show bought ({n})',
   },
   bought_hide: {
-    minimal: '[ - bought: {n} ]',
+    minimal: '- bought: {n}',
     modern: 'Hide bought ({n})',
   },
   bought_empty: {
@@ -616,15 +616,15 @@ export const themeTranslations = {
     modern: 'Bought: {when}',
   },
   bought_restore: {
-    minimal: '[ to_cart ]',
+    minimal: 'to cart',
     modern: 'Back to cart',
   },
   bought_remove: {
-    minimal: '[ delete ]',
+    minimal: 'delete',
     modern: 'Delete',
   },
   bought_clear: {
-    minimal: '[ delete all bought ]',
+    minimal: 'delete all bought',
     modern: 'Delete all bought',
   },
   bought_confirm_one: {
@@ -654,27 +654,27 @@ export const themeTranslations = {
 
   // ── Due dates ─────────────────────────────────────────────────────────────
   due_add: {
-    minimal: '[ + due_date ]',
+    minimal: '+ due date',
     modern: 'Add a due date',
   },
   due_close: {
-    minimal: '[ - due_date ]',
+    minimal: '- due date',
     modern: 'Hide due date',
   },
   due_today: {
-    minimal: '[ today ]',
+    minimal: 'today',
     modern: 'Today',
   },
   due_tomorrow: {
-    minimal: '[ tomorrow ]',
+    minimal: 'tomorrow',
     modern: 'Tomorrow',
   },
   due_next_week: {
-    minimal: '[ next week ]',
+    minimal: 'next week',
     modern: 'Next week',
   },
   due_remove: {
-    minimal: '[ remove ]',
+    minimal: 'remove',
     modern: 'Remove',
   },
   due_invalid: {
@@ -714,15 +714,15 @@ export const themeTranslations = {
 
   // ── Share / Collaboration ─────────────────────────────────────────────────
   share_btn_label: {
-    minimal: '[ ↗ share ]',
+    minimal: '↗ share',
     modern: 'Share',
   },
   share_badge: {
-    minimal: '[shared]',
+    minimal: 'shared',
     modern: '● Shared',
   },
   share_badge_count: {
-    minimal: '[shared: {n}]',
+    minimal: 'shared: {n}',
     modern: '● {n} members',
   },
   share_modal_title: {
@@ -738,11 +738,11 @@ export const themeTranslations = {
     modern: 'Invite Link',
   },
   share_copy_link: {
-    minimal: '[ copy ]',
+    minimal: 'copy',
     modern: 'Copy Link',
   },
   share_copied: {
-    minimal: '[ copied! ]',
+    minimal: 'copied!',
     modern: 'Copied!',
   },
   share_members_label: {
@@ -754,7 +754,7 @@ export const themeTranslations = {
     modern: 'No other members yet.',
   },
   share_close_btn: {
-    minimal: '[ close ]',
+    minimal: 'close',
     modern: 'Close',
   },
   role_owner: {
@@ -770,11 +770,11 @@ export const themeTranslations = {
     modern: 'Viewer',
   },
   share_kick_member: {
-    minimal: '[ remove ]',
+    minimal: 'remove',
     modern: 'Remove',
   },
   share_leave_label: {
-    minimal: '[ leave ]',
+    minimal: 'leave',
     modern: 'Leave',
   },
   share_enable: {

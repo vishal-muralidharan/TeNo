@@ -47,7 +47,7 @@ describe('copying a prompt with variables', () => {
     expect(writeText).not.toHaveBeenCalled()
     type('topic', 'tea $& <b>\ncakes')
     type('tone', 'calm')
-    click('[ copy ]')
+    click('copy')
     await waitFor(() => expect(copiedText()).toBe('Write about tea $& <b>\ncakes in a calm tone. tea $& <b>\ncakes!'))
     await waitFor(() => expect(dialog()).toBeNull())
     expect(prompt).toEqual(makePrompt(TEXT))
@@ -59,7 +59,7 @@ describe('copying a prompt with variables', () => {
     expect(within(dialog()).getByRole('status').textContent).toBe('blank, stays in the text: {{topic}}, {{tone}}')
     type('topic', 'tea')
     expect(within(dialog()).getByRole('status').textContent).toBe('blank, stays in the text: {{tone}}')
-    click('[ copy ]')
+    click('copy')
     await waitFor(() => expect(copiedText()).toBe('Write about tea in a {{tone}} tone. tea!'))
   })
 
@@ -67,7 +67,7 @@ describe('copying a prompt with variables', () => {
     open(makePrompt(TEXT))
     copyCard()
     type('topic', 'tea')
-    click('[ copy as is ]')
+    click('copy as is')
     await waitFor(() => expect(copiedText()).toBe(TEXT))
   })
 
@@ -84,10 +84,10 @@ describe('copying a prompt with variables', () => {
     open(makePrompt(TEXT))
     copyCard()
     type('topic', 'tea')
-    click('[ copy ]')
+    click('copy')
     expect((await screen.findByRole('alert')).textContent).toBe('could not copy, try again.')
     expect(field('topic').value).toBe('tea')
-    click('[ copy ]')
+    click('copy')
     await waitFor(() => expect(dialog()).toBeNull())
   })
 
@@ -109,14 +109,14 @@ it('works for a viewer of a shared prompt', async () => {
   open(makePrompt(TEXT, { ownerId: 'someone-else' }), { readOnly: true, onEdit: vi.fn() })
   copyCard()
   type('topic', 'tea')
-  click('[ copy ]')
+  click('copy')
   await waitFor(() => expect(copiedText()).toContain('about tea'))
 })
 
 it('a click inside the dialog does not reach the card', () => {
   open(makePrompt(TEXT))
   copyCard()
-  click('[ cancel ]')
+  click('cancel')
   expect(dialog()).toBeNull()
 })
 

@@ -136,7 +136,7 @@ describe('edit link modal — alt URL payload', () => {
     const user = userEvent.setup()
     const { dbApi } = renderStorer()
 
-    fireEvent.click(screen.getByRole('button', { name: /add_new/ }))
+    fireEvent.click(screen.getByRole('button', { name: /add new/ }))
 
     await user.type(screen.getByPlaceholderText('Add Nickname'), 'Bowl')
     await user.type(screen.getByPlaceholderText('Enter URL'), 'amazon.com/bowl')
@@ -325,7 +325,7 @@ describe('click-outside closes add-link form', () => {
     const user = userEvent.setup()
     renderStorer()
 
-    await user.click(screen.getByRole('button', { name: /add_new/ }))
+    await user.click(screen.getByRole('button', { name: /add new/ }))
     expect(document.querySelector('.collapsible-form.open')).toBeTruthy()
   })
 
@@ -333,7 +333,7 @@ describe('click-outside closes add-link form', () => {
     const user = userEvent.setup()
     renderStorer()
 
-    await user.click(screen.getByRole('button', { name: /add_new/ }))
+    await user.click(screen.getByRole('button', { name: /add new/ }))
     expect(document.querySelector('.collapsible-form.open')).toBeTruthy()
 
     // Click the body — outside the form and toggle button
@@ -348,7 +348,7 @@ describe('click-outside closes add-link form', () => {
     const user = userEvent.setup()
     renderStorer()
 
-    await user.click(screen.getByRole('button', { name: /add_new/ }))
+    await user.click(screen.getByRole('button', { name: /add new/ }))
     // Click an input inside the form
     await user.click(screen.getByPlaceholderText('Add Nickname'))
 
@@ -359,7 +359,7 @@ describe('click-outside closes add-link form', () => {
     const user = userEvent.setup()
     renderStorer()
 
-    await user.click(screen.getByRole('button', { name: /add_new/ }))
+    await user.click(screen.getByRole('button', { name: /add new/ }))
     expect(document.querySelector('.collapsible-form.open')).toBeTruthy()
 
     await user.click(screen.getByRole('button', { name: /close/ }))

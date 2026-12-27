@@ -62,10 +62,10 @@ describe('PromptsTab save payload', () => {
 
     const section = screen.getByTestId('prompt-section-coding')
     fireEvent.click(section.querySelector('.prompt-card-btn-edit'))
-    fireEvent.change(screen.getByPlaceholderText('prompt_title...'), {
+    fireEvent.change(screen.getByPlaceholderText('prompt title...'), {
       target: { value: 'Code Refactor Prompt v2' },
     })
-    fireEvent.click(screen.getByRole('button', { name: /> \.\/update|Update Current/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^update$|Update Current/i }))
 
     await waitFor(() => expect(dbApi.updatePrompt).toHaveBeenCalledTimes(1))
     const [id, payload] = dbApi.updatePrompt.mock.calls[0]
@@ -78,13 +78,13 @@ describe('PromptsTab save payload', () => {
   it('creating under a shared label calls addPrompt with labelId and memberUids', async () => {
     render(<PromptsTab user={mockUser} dbApi={dbApi} />)
 
-    fireEvent.click(screen.getByRole('button', { name: '[+ add_prompt]' }))
-    fireEvent.change(screen.getByPlaceholderText('prompt_title...'), { target: { value: 'New Coder' } })
+    fireEvent.click(screen.getByRole('button', { name: '+ add prompt' }))
+    fireEvent.change(screen.getByPlaceholderText('prompt title...'), { target: { value: 'New Coder' } })
     fireEvent.change(screen.getByPlaceholderText('label...'), { target: { value: 'coding' } })
-    fireEvent.change(screen.getByPlaceholderText('type_prompt_content_here...'), {
+    fireEvent.change(screen.getByPlaceholderText('type prompt content here...'), {
       target: { value: 'Code prompt' },
     })
-    fireEvent.click(screen.getByRole('button', { name: '[ save ]' }))
+    fireEvent.click(screen.getByRole('button', { name: 'save' }))
 
     await waitFor(() => expect(dbApi.addPrompt).toHaveBeenCalledTimes(1))
     expect(dbApi.addPrompt).toHaveBeenCalledWith(

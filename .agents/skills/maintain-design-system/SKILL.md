@@ -31,9 +31,9 @@ Query codebase design tokens on demand:
 - **Minimalist Theme Specification (`[data-style="minimal"]`):**
   - **Typography:** `'Fira Code'`, monospace (`var(--font-mono)`).
   - **Border Radius:** Strictly `0px` (`--border-radius: 0px`). Flat elevation with `box-shadow: none`.
-  - **Action Buttons:** Bracket-enclosed monospaced text: e.g. `[ delete ]`, `[+ add_new]`, `[ shared ]`, `[ v1 ]`.
+  - **Action Buttons:** Plain monospaced text in boxes: e.g. `delete`, `+ add new`, `shared`, `v1`. No square brackets, no underscores.
   - **Terminal Prefixes:** Section headings use `> ./<section_name>` and input prompts use `$_ ` or `> `.
-  - **Prohibition of Graphical Icons:** Never render Lucide or SVG icons in Minimalist mode. All icons in `uiConfig.jsx` must evaluate to `null` for non-modern styles.
+  - **Graphical Icons:** Only item actions (copy, edit, delete, favourite, move, more) use Lucide icons, the same ones as on the link cards. All icons in `uiConfig.jsx` must evaluate to `null` for non-modern styles.
   - **Text Transform:** `lowercase` (`var(--text-transform): lowercase`).
 - **Modern Theme Specification (`[data-style="modern"]`):**
   - **Typography:** `'Plus Jakarta Sans'`, `'Inter'`, sans-serif.

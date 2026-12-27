@@ -15,6 +15,7 @@ import { useSectionLabels } from '../lib/useSectionLabels';
 import { findDuplicate } from '../lib/urlKey';
 import { matchesLink, statusAfter } from '../lib/search';
 import ListSearch from './ListSearch';
+import { TITLE_MAX, clipTitle } from '../lib/titles';
 import ListStatus from './ListStatus';
 import { doc, getDoc, serverTimestamp } from 'firebase/firestore';
 
@@ -157,7 +158,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
         if (result.pendingWebsiteAdd) {
           const { url, title } = result.pendingWebsiteAdd;
           setUrl(url || '');
-          setNickname(title || '');
+          setNickname(clipTitle(title));
           setIsFormOpen(true);
           chrome.storage.local.remove('pendingWebsiteAdd');
         }
@@ -168,7 +169,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
         if (areaName === 'local' && changes.pendingWebsiteAdd && changes.pendingWebsiteAdd.newValue) {
           const { url, title } = changes.pendingWebsiteAdd.newValue;
           setUrl(url || '');
-          setNickname(title || '');
+          setNickname(clipTitle(title));
           setIsFormOpen(true);
           chrome.storage.local.remove('pendingWebsiteAdd');
         }
@@ -876,7 +877,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
 
                   <div className="item-text-stack">
                     <span className="item-text">
-                      {!isModern && globalIndex < 9 && <span style={{ opacity: 0.5, marginRight: '6px', fontSize: '0.9em' }}>[{globalIndex + 1}]</span>}
+                      {!isModern && globalIndex < 9 && <span style={{ opacity: 0.5, marginRight: '6px', fontSize: '0.9em' }}>{globalIndex + 1}</span>}
                       {link.nickname}
                     </span>
                     {showLabelChip && link.label && <span className="label-chip">{link.label}</span>}
@@ -1018,7 +1019,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
         <div className="typing-caret-field" data-empty={!nickname}>
           <input
             id="add-nickname"
-            maxLength={200}
+            maxLength={TITLE_MAX}
             name="add-nickname"
             ref={nicknameInputRef}
             type="text"
@@ -1305,7 +1306,7 @@ export default function LinkStorer({ collectionName = 'saved_links', title = 'Sa
                <div className="typing-caret-field" data-empty={!editingItem.nickname}>
                  <input 
                    id="edit-nickname"
-                   maxLength={200}
+                   maxLength={TITLE_MAX}
                    name="edit-nickname"
                    type="text" 
                    value={editingItem.nickname} 

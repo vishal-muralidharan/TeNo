@@ -27,7 +27,7 @@ responsive:
   touch_target_px: 44
   breakpoints:
   - from: 320
-    layout: mobile dashboard, single column, bracketed actions, 16px font inputs
+    layout: mobile dashboard, single column, plain text actions, 16px font inputs
   - from: 600
     layout: horizontal phone and tablet adjustments
   - from: 900
@@ -421,8 +421,24 @@ rules:
   enforced_by: test
 - id: dual-theme-minimalist-integrity
   area: design
-  text: "Never soften or break the Minimalist theme: zero border radius, bracketed text buttons, no graphical icons, lowercase text."
+  text: "Never soften or break the Minimalist theme: zero border radius, text buttons, lowercase text. The only graphical icons are those on item actions."
   enforced_by: manual
+- id: ui-plain-labels
+  area: design
+  text: "Button, label, badge and placeholder text is plain words in both themes and both apps: no square brackets around it and no underscores between words."
+  enforced_by: test
+  enforced_by_ref:
+    file: teno-web/tests/config/plainLabels.test.js
+- id: ui-same-action-icons
+  area: design
+  text: The same item action (copy, edit, delete) uses the same icon on every card and list, in both themes.
+  enforced_by: manual
+- id: ui-title-length
+  area: design
+  text: Title and nickname fields of prompts, links and cart items take at most 20 characters, from TITLE_MAX in teno-web/src/lib/titles.js.
+  enforced_by: test
+  enforced_by_ref:
+    file: teno-web/tests/components/inputLimits.test.js
 - id: mobile-ios-input-16px
   area: responsive
   text: Form inputs must enforce at least 16px font-size on mobile viewports (< 600px) to prevent iOS Safari auto-zoom.

@@ -253,7 +253,7 @@ export default function PromptsTab({ user, dbApi }) {
           <p>
             {searchQuery
               ? (isModern ? 'No prompts matching search.' : 'no matching prompts.')
-              : (isModern ? 'No prompts yet. Click "+ Add Prompt" to create your first one.' : '$_ no prompts stored. use [+ add_prompt] to create.')}
+              : (isModern ? 'No prompts yet. Click "+ Add Prompt" to create your first one.' : '$_ no prompts stored. use + add prompt to create.')}
           </p>
         </div>
       ) : (
@@ -322,7 +322,7 @@ export default function PromptsTab({ user, dbApi }) {
                       textTransform: 'var(--text-transform)',
                     }}
                   >
-                    {isModern ? <Plus size={14} /> : '[+ add]'}
+                    {isModern ? <Plus size={14} /> : '+ add'}
                   </button>}
                 </h3>
 

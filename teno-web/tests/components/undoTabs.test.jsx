@@ -42,7 +42,7 @@ const show = (Tab, items, overrides, props) => {
   return dbApi
 }
 const click = (name) => fireEvent.click(screen.getAllByRole('button', { name })[0])
-const undo = async () => fireEvent.click(await screen.findByRole('button', { name: '[ undo ]' }))
+const undo = async () => fireEvent.click(await screen.findByRole('button', { name: 'undo' }))
 const deleteFirstLink = () => {
   fireEvent.click(document.querySelector('.menu-wrapper > button'))
   fireEvent.click(document.querySelector('.dropdown-menu .danger'))
@@ -92,13 +92,13 @@ it('offers no undo for a link someone else owns', async () => {
   show(LinkStorer, [{ ...LINKS[0], ownerId: 'u2' }], {}, { collectionName: 'saved_links' })
   deleteFirstLink()
   expect(await screen.findByText('deleted: Invoices')).toBeTruthy()
-  expect(screen.queryByRole('button', { name: '[ undo ]' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'undo' })).toBeNull()
 })
 
 it('restores deleted reminders with every field', async () => {
   const dbApi = show(Reminders, DONE)
-  click('[ + completed: 2 ]')
-  click('[ delete all completed ]')
+  click('+ completed: 2')
+  click('delete all completed')
   click('delete for good')
   expect(await screen.findByText('2 items deleted.')).toBeTruthy()
   await undo()
@@ -110,7 +110,7 @@ describe('undo in prompts', () => {
   const open = (item) => show(PromptsTab, [item], { subscribePrompts: sends([item]), deletePrompt: vi.fn(async () => {}), restorePrompt: vi.fn(async () => {}) })
   const remove = () => {
     fireEvent.click(document.querySelector('.prompt-card-btn-delete'))
-    click('[ yes ]')
+    click('yes')
   }
 
   it('restores a prompt with all its versions', async () => {
@@ -124,6 +124,6 @@ describe('undo in prompts', () => {
     open({ ...prompt, ownerId: 'u2' })
     remove()
     expect(await screen.findByText('prompt deleted')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: '[ undo ]' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'undo' })).toBeNull()
   })
 })

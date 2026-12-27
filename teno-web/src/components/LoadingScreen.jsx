@@ -19,7 +19,7 @@ const LoadingScreen = ({ styleMode = 'minimal' }) => {
   // Minimalist: terminal-style
   return (
     <div className="fullscreen-loading">
-      <div className="loading-pulse">system_init...</div>
+      <div className="loading-pulse">system init...</div>
     </div>
   );
 };

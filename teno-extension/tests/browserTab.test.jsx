@@ -91,7 +91,7 @@ describe('link form', () => {
   it('fills in the current tab', async () => {
     vi.stubGlobal('chrome', makeChrome())
     show()
-    fireEvent.click(screen.getByRole('button', { name: /save_tab/ }))
+    fireEvent.click(screen.getByRole('button', { name: /save tab/ }))
     await waitFor(() => expect(field('Enter URL')).toBe(PAGE.url))
     expect(field('Add Nickname')).toBe('A page')
   })
@@ -99,13 +99,13 @@ describe('link form', () => {
     vi.stubGlobal('chrome', makeChrome(undefined, { url: 'chrome://settings', title: 'Settings' }))
     show()
     fireEvent.change(screen.getByPlaceholderText('Add Nickname'), { target: { value: 'Mine' } })
-    fireEvent.click(screen.getByRole('button', { name: /save_tab/ }))
+    fireEvent.click(screen.getByRole('button', { name: /save tab/ }))
     expect((await screen.findByRole('alert')).textContent).toContain('no web address')
     expect(field('Add Nickname')).toBe('Mine')
   })
   it('has no tab button outside Chrome', () => {
     show()
-    expect(screen.queryByRole('button', { name: /save_tab/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /save tab/ })).toBeNull()
   })
   it('takes the page the background script left, once, and shows the links tab', () => {
     const chrome = makeChrome(PAGE)

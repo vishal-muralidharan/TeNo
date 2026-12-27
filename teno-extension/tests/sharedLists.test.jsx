@@ -142,7 +142,7 @@ describe.each([['saved_links', 'links'], ['cart_items', 'cart']])('sharing in %s
     const dbApi = open([link('a', { labelId: 'L1', memberUids: ['ann'], ownerId: 'ann' }), link('b')], [PRIVATE_LABEL])
     fireEvent.click(document.querySelector('[title^="Delete label"]'))
     fireEvent.click(screen.getByText(/just delete label/i))
-    fireEvent.click(await screen.findByRole('button', { name: '[ undo ]' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'undo' }))
     expect(dbApi.moveItem.mock.calls[0]).toEqual([collectionName, 'a', { labelId: 'default_ann', memberUids: ['ann'] }, { label: '' }])
     await waitFor(() => expect(dbApi.moveItem.mock.calls.slice(1)).toContainEqual([collectionName, 'a-moved', { labelId: 'L1', memberUids: ['ann'] }, { label: 'team' }]))
   })
@@ -186,7 +186,7 @@ describe('sharing reminders', () => {
     const done = { completedAt: time, boughtAt: time }
     const items = [link('theirs', { ...IN, ownerId: 'bob', ...done }), link('ours', { ...IN, ownerId: 'ann', ...done }), link('mine', { label: '', ...done })]
     const dbApi = showLinks(items, [as('editor')], 'cart_items')
-    fireEvent.click(screen.getByRole('button', { name: '[ + bought: 3 ]' }))
+    fireEvent.click(screen.getByRole('button', { name: '+ bought: 3' }))
     expect(document.querySelectorAll('.completed-actions')).toHaveLength(3)
     fireEvent.click([...document.querySelectorAll('.completed-section > .completed-toggle')].at(-1))
     fireEvent.click(screen.getByRole('button', { name: 'delete for good' }))
@@ -195,26 +195,26 @@ describe('sharing reminders', () => {
 
     const api = show(Reminders, items, [as('editor')])
     api.deleteAllReminders = vi.fn(async () => {})
-    fireEvent.click(screen.getByRole('button', { name: '[ + completed: 3 ]' }))
-    fireEvent.click(screen.getByRole('button', { name: '[ delete all completed ]' }))
+    fireEvent.click(screen.getByRole('button', { name: '+ completed: 3' }))
+    fireEvent.click(screen.getByRole('button', { name: 'delete all completed' }))
     fireEvent.click(screen.getByRole('button', { name: 'delete for good' }))
     await waitFor(() => expect(api.deleteAllReminders).toHaveBeenCalledWith(['ours', 'mine']))
     cleanup()
 
     show(Reminders, items.slice(0, 1), [as('editor')])
-    fireEvent.click(screen.getByRole('button', { name: '[ + completed: 1 ]' }))
-    expect(screen.queryByRole('button', { name: '[ delete all completed ]' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '+ completed: 1' }))
+    expect(screen.queryByRole('button', { name: 'delete all completed' })).toBeNull()
   })
 
   it('a viewer cannot complete, edit, restore or delete', async () => {
     const dbApi = show(Reminders, [link('a', { ...IN, ownerId: 'bob' }), link('b', { ...IN, ownerId: 'bob', ...DONE }), link('mine', { label: '', ...DONE })], [as('viewer')])
     expect(document.querySelector('.reminder-item [type="checkbox"]').disabled).toBe(true)
     expect(document.querySelectorAll('.reminder-item [class*="lucide-pen"]')).toHaveLength(0)
-    fireEvent.click(screen.getByRole('button', { name: '[ + completed: 2 ]' }))
+    fireEvent.click(screen.getByRole('button', { name: '+ completed: 2' }))
     expect(document.querySelectorAll('.completed-item')).toHaveLength(2)
     expect(document.querySelectorAll('.completed-actions')).toHaveLength(1)
     dbApi.deleteAllReminders = vi.fn(async () => {})
-    fireEvent.click(screen.getByRole('button', { name: '[ delete all completed ]' }))
+    fireEvent.click(screen.getByRole('button', { name: 'delete all completed' }))
     fireEvent.click(screen.getByRole('button', { name: 'delete for good' }))
     await waitFor(() => expect(dbApi.deleteAllReminders).toHaveBeenCalledWith(['mine']))
 

@@ -25,11 +25,11 @@ afterEach(() => vi.restoreAllMocks())
 describe('importing a file', () => {
   it('shows the counts first and saves only after a click', async () => {
     choose(JSON.stringify(DATA))
-    await waitFor(() => button('[ import 2 ]'))
+    await waitFor(() => button('import 2'))
     expect(screen.getByRole('group', { name: 'import preview' })).toHaveTextContent('links1 new, 1 duplicate, 1 skippedreminders1 new, 0 duplicate, 0 skipped')
     expect(dbApi.importItems).not.toHaveBeenCalled()
 
-    fireEvent.click(button('[ import 2 ]'))
+    fireEvent.click(button('import 2'))
     expect((await screen.findByRole('status')).textContent).toBe('2 items imported.')
     const [items] = dbApi.importItems.mock.calls[0]
     expect([items.links.length, items.reminders.length, items.cart.length]).toEqual([1, 1, 0])
@@ -38,8 +38,8 @@ describe('importing a file', () => {
 
   it('saves nothing on cancel', async () => {
     choose(JSON.stringify(DATA))
-    await waitFor(() => button('[ cancel ]'))
-    fireEvent.click(button('[ cancel ]'))
+    await waitFor(() => button('cancel'))
+    fireEvent.click(button('cancel'))
     expect(screen.queryByRole('group')).toBeNull()
     expect(dbApi.importItems).not.toHaveBeenCalled()
   })
@@ -72,20 +72,20 @@ describe('importing a file', () => {
     dbApi.loadForImport.mockRejectedValueOnce(new Error('offline'))
     choose(JSON.stringify(DATA))
     expect(await alertText()).toMatch('could not compare the file')
-    fireEvent.click(button('[ check_again ]'))
-    await waitFor(() => button('[ import 2 ]'))
+    fireEvent.click(button('check again'))
+    await waitFor(() => button('import 2'))
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('reports what was saved when it stops partway, and then imports the rest', async () => {
     dbApi.importItems.mockImplementationOnce(async (_items, onSaved) => { onSaved(1); throw new Error('denied') })
     choose(JSON.stringify(DATA))
-    await waitFor(() => button('[ import 2 ]'))
-    fireEvent.click(button('[ import 2 ]'))
+    await waitFor(() => button('import 2'))
+    fireEvent.click(button('import 2'))
     expect(await alertText()).toBe('the import stopped. 1 of 2 items were saved. check again to import the rest.')
 
     dbApi.loadForImport.mockResolvedValue({ ...EMPTY, links: [{ url: 'https://a.com' }, { url: 'https://b.com' }] })
-    fireEvent.click(button('[ check_again ]'))
-    await waitFor(() => button('[ import 1 ]'))
+    fireEvent.click(button('check again'))
+    await waitFor(() => button('import 1'))
   })
 })

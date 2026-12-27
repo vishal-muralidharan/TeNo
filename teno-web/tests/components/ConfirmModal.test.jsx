@@ -61,7 +61,7 @@ describe('ConfirmModal — rendering', () => {
 
   it('falls back to the logout confirm label when confirmLabel is not provided', () => {
     // no confirmLabel prop → resolves from ui.confirm.logout.confirm
-    // In minimal mode that is "[ yes ]"
+    // In minimal mode that is "yes"
     vi.mocked(useTheme).mockReturnValue({ styleMode: 'minimal' })
     render(
       <ConfirmModal
@@ -70,7 +70,7 @@ describe('ConfirmModal — rendering', () => {
         onCancel={vi.fn()}
       />
     )
-    expect(screen.getByRole('button', { name: '[ yes ]' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'yes' })).toBeInTheDocument()
   })
 
   it('falls back to the logout cancel label when cancelLabel is not provided', () => {
@@ -82,7 +82,7 @@ describe('ConfirmModal — rendering', () => {
         onCancel={vi.fn()}
       />
     )
-    expect(screen.getByRole('button', { name: '[ no ]' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'no' })).toBeInTheDocument()
   })
 
   it('falls back to the logout message when message is not provided', () => {

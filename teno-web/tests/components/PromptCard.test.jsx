@@ -34,20 +34,19 @@ describe('PromptCard', () => {
     expect(screen.getByText(/You are a meticulous technical editor/i)).toBeInTheDocument()
   })
 
-  it('renders minimal brutalist controls in minimal mode without icons', () => {
+  it('renders the same action icons as the link cards in minimal mode', () => {
     vi.mocked(useTheme).mockReturnValue({ styleMode: 'minimal' })
     render(<PromptCard prompt={mockPrompt} onEdit={vi.fn()} onDelete={vi.fn()} />)
 
     const card = screen.getByRole('button', { name: /Prompt: Revision Prompt/i })
     expect(card).toHaveClass('prompt-card--minimal')
 
-    // Bracketed text buttons in minimal
-    expect(screen.getByText('[ copy ]')).toBeInTheDocument()
-    expect(screen.getByText('[ edit ]')).toBeInTheDocument()
-    expect(screen.getByText('[ del ]')).toBeInTheDocument()
-
-    // No SVG icons inside buttons in minimal mode
-    expect(card.querySelector('svg')).toBeNull()
+    for (const name of ['copy', 'edit', 'delete']) {
+      const button = screen.getByRole('button', { name })
+      expect(button).toHaveClass('icon-btn')
+      expect(button.querySelector('svg')).toBeInTheDocument()
+      expect(button).toHaveTextContent('')
+    }
   })
 
   it('renders modern controls in modern mode', () => {
@@ -77,7 +76,7 @@ describe('PromptCard', () => {
 
     await waitFor(() => {
       expect(screen.getByText('prompt copied!')).toBeInTheDocument()
-      expect(screen.getByText('[ copied ]')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'copied' })).toBeInTheDocument()
     })
   })
 
@@ -107,7 +106,7 @@ describe('PromptCard', () => {
     const onCopySuccess = vi.fn()
     render(<PromptCard prompt={mockPrompt} onCopySuccess={onCopySuccess} />)
 
-    const copyBtn = screen.getByText('[ copy ]')
+    const copyBtn = screen.getByRole('button', { name: 'copy' })
     fireEvent.click(copyBtn)
 
     await waitFor(() => {
@@ -121,7 +120,7 @@ describe('PromptCard', () => {
     const onCopySuccess = vi.fn()
     render(<PromptCard prompt={mockPrompt} onEdit={onEdit} onCopySuccess={onCopySuccess} />)
 
-    const editBtn = screen.getByText('[ edit ]')
+    const editBtn = screen.getByRole('button', { name: 'edit' })
     fireEvent.click(editBtn)
 
     expect(onEdit).toHaveBeenCalledWith(mockPrompt)
@@ -133,7 +132,7 @@ describe('PromptCard', () => {
     const onCopySuccess = vi.fn()
     render(<PromptCard prompt={mockPrompt} onDelete={onDelete} onCopySuccess={onCopySuccess} />)
 
-    const deleteBtn = screen.getByText('[ del ]')
+    const deleteBtn = screen.getByRole('button', { name: 'delete' })
     fireEvent.click(deleteBtn)
 
     expect(onDelete).toHaveBeenCalledWith(mockPrompt)
@@ -170,7 +169,7 @@ describe('PromptCard', () => {
     render(<PromptCard prompt={versionedPrompt} />)
 
     const badge = screen.getByTestId('prompt-version-badge')
-    expect(badge).toHaveTextContent('[v2]')
+    expect(badge).toHaveTextContent('v2')
     expect(screen.getByText('Active v2 content')).toBeInTheDocument()
 
     const card = screen.getByRole('button', { name: /Prompt: Multi-version Prompt/i })

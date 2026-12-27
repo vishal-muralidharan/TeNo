@@ -1,7 +1,7 @@
 /**
  * components/ShareModal.theme.test.jsx
  *
- * The share window follows the theme rules: in minimal, no icons, no round shapes, bracketed text buttons.
+ * The share window follows the theme rules: in minimal, no icons, no round shapes, plain text buttons.
  */
 
 import React from 'react'
@@ -57,11 +57,11 @@ describe('ShareModal in the minimal theme', () => {
     expect(radii(open()).filter((value) => !/^0(px)?$/.test(value))).toEqual([])
   })
 
-  it('uses bracketed text for its controls, with one close button', () => {
+  it('uses plain text for its controls, with one close button', () => {
     open()
-    expect(screen.getAllByRole('button', { name: '[ close ]' })).toHaveLength(1)
-    expect(screen.getByRole('button', { name: '[ remove ]' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '[ copy ]' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'close' })).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'remove' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'copy' })).toBeInTheDocument()
     expect(screen.getByTitle('disable sharing')).toBeInTheDocument()
   })
 })
